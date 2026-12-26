@@ -13,7 +13,7 @@
 #define BYTES_REVERSED
 */
 
-#define ADDR_T		long
+#define ADDR_T		int64_t
 #define word_t		unsigned int
 
 #define ALIGNWORD	4
@@ -23,5 +23,6 @@
 /* Some character constants for scanner*/
 #define ASC_COMMENT     '#'
 #define CTRL(x)         ((x) & 037)
+#define ISALNUM(c)      (isalnum(c) || (c) == '_' || (c) == '.')
 
 #define OUTPUT_FORMAT	"hex"

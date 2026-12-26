@@ -214,10 +214,15 @@ swap a
 tnz a
 wfe" "2cfe474e4d728f"
 
-# RISC-V x7, sub, li sign-ext compensation (+0x800)
+# RISC-V x7, sub, li sign-ext compensation (+0x800), and RV64 (.rv64)
 check_bin riscv "fixes" ".sect .text
 sub x7, x1, x2
 li x7, 0x800" "b3832040b713000093830380"
+
+check_bin riscv "rv64" ".rv64
+ld a0, 16(sp)
+addw a0, a1, a2
+slli a0, a1, 40" "033501013b85c50013958502"
 
 # Thumb UXTH, BKPT, IT EQ
 check_bin thumb "fixes" ".sect .text

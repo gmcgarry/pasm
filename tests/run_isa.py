@@ -28,7 +28,7 @@ NON_MNEMONIC_TOKENS = {
     "A", "X", "Y", "ST", "RIP", "ACC", "EXTENSION", "DOT",
     "R8", "R8X", "R16", "R32", "R32X", "R64", "RSEG", "RSYSCR", "RSYSDR", "RSYSTR",
     "PREFIX", "ATOGGLE", "OTOGGLE", "REG", "REGW", "REG8", "REG16", "REG32",
-    "SREG", "CREG", "FREG", "XREG", "YREG", "ZREG", "COND", "SHFT",
+    "SREG", "CREG", "FREG", "XREG", "YREG", "ZREG", "COND", "SHFT", "CSR", "SIZE",
 }
 
 
@@ -362,9 +362,13 @@ def run_target(arch: str, use_oracle: bool, show_coverage: bool) -> Tuple[int, i
 def extract_mnemonics(arch: str) -> Set[str]:
     """Preprocess <arch>/keywords.inc with <arch>/machdef.h to get active mnemonics."""
     machdef = os.path.join(ROOT, arch, "machdef.h")
+    machh = os.path.join(ROOT, arch, "mach.h")
     kwfile = os.path.join(ROOT, arch, "keywords.inc")
     with tempfile.NamedTemporaryFile(mode="w", suffix=".c", delete=False) as f:
-        f.write(f'#include "{machdef}"\n#include "{kwfile}"\n')
+        f.write(f'#include "{machdef}"\n')
+        if os.path.exists(machh):
+            f.write(f'#include "{machh}"\n')
+        f.write(f'#include "{kwfile}"\n')
         wrapper = f.name
     try:
         r = subprocess.run(

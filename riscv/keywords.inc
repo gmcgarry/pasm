@@ -1,5 +1,8 @@
 /* https://github.com/jameslzhu/riscv-card/blob/master/riscv-card.pdf */
 
+{ 0,	PSEUDOOP_RV32,	0,			".rv32"	},
+{ 0,	PSEUDOOP_RV64,	0,			".rv64"	},
+
 { 0,	REG,		0,			"x0"	},
 { 0,	REG,		1,			"x1"	},
 { 0,	REG,		2,			"x2"	},
@@ -88,74 +91,73 @@
 { 0,	CSR,		0x304,			"mie"	},
 { 0,	CSR,		0x305,			"mtvec"	},
 { 0,	CSR,		0x320,			"mcountinhibit"	},
-{ 0,	CSR,		0x320,			"mucounteren"	},	/* XXXGJM: v1.1 */
-/* 0x323 - 0x33F mhpmevent */
+{ 0,	CSR,		0x320,			"mucounteren"	},
 { 0,	CSR,		0x341,			"mepc"	},
 { 0,	CSR,		0x342,			"mcause"	},
 { 0,	CSR,		0x7D0,			"mmisc_ctl"	},
 { 0,	CSR,		0xC00,			"cycle"	},
 { 0,	CSR,		0xC01,			"time"	},
 { 0,	CSR,		0xC02,			"instret"	},
-/* 0xC03 - 0xC1F hpmcounter */
 { 0,	CSR,		0xC80,			"cycleh"	},
 { 0,	CSR,		0xC81,			"timeh"	},
 { 0,	CSR,		0xC82,			"instreth"	},
-/* 0xC83 - 0xC9F hpmcounter */
 { 0,	CSR,		0xF11,			"mvendorid"	},
 { 0,	CSR,		0xF12,			"marchid"	},
 { 0,	CSR,		0xF13,			"mimpid"	},
 { 0,	CSR,		0xF14,			"mhartid"	},
 
 /*
- * Base Integer Instructions
+ * Base Integer Instructions (RV32I + RV64I)
  */
 
 /* op rd, rs1, rs2 */
-{ 0,	RTYPE,		rtype(0x00,0,0,0,0,0x33),	"add"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x20,0,0,0,0,0x33),	"sub"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,1,0,0x33),	"sll"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,2,0,0x33),	"slt"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,3,0,0x33),	"sltu"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,4,0,0x33),	"xor"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,5,0,0x33),	"srl"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x20,0,0,5,0,0x33),	"sra"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,6,0,0x33),	"or"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x00,0,0,7,0,0x33),	"and"	},	/* DONE */
+{ 0,	RTYPE,		rtype(0x00,0,0,0,0,0x33),	"add"	},
+{ 0,	RTYPE,		rtype(0x20,0,0,0,0,0x33),	"sub"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,1,0,0x33),	"sll"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,2,0,0x33),	"slt"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,3,0,0x33),	"sltu"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,4,0,0x33),	"xor"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,5,0,0x33),	"srl"	},
+{ 0,	RTYPE,		rtype(0x20,0,0,5,0,0x33),	"sra"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,6,0,0x33),	"or"	},
+{ 0,	RTYPE,		rtype(0x00,0,0,7,0,0x33),	"and"	},
+
+/* RV64I word-width R-type: op rd, rs1, rs2 */
+{ 0,	RTYPE64,	rtype(0x00,0,0,0,0,0x3B),	"addw"	},
+{ 0,	RTYPE64,	rtype(0x20,0,0,0,0,0x3B),	"subw"	},
+{ 0,	RTYPE64,	rtype(0x00,0,0,1,0,0x3B),	"sllw"	},
+{ 0,	RTYPE64,	rtype(0x00,0,0,5,0,0x3B),	"srlw"	},
+{ 0,	RTYPE64,	rtype(0x20,0,0,5,0,0x3B),	"sraw"	},
 
 /* op rd, rs1, imm12 */
-{ 0,	ITYPE,		itype(0x000,0,0,0,0x13),	"addi"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,7,0,0x13),	"andi"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,6,0,0x13),	"ori"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,4,0,0x13),	"xori"	},	/* DONE */
+{ 0,	ITYPE,		itype(0x000,0,0,0,0x13),	"addi"	},
+{ 0,	ITYPE,		itype(0x000,0,2,0,0x13),	"slti"	},
+{ 0,	ITYPE,		itype(0x000,0,3,0,0x13),	"sltiu"	},
+{ 0,	ITYPE,		itype(0x000,0,4,0,0x13),	"xori"	},
+{ 0,	ITYPE,		itype(0x000,0,6,0,0x13),	"ori"	},
+{ 0,	ITYPE,		itype(0x000,0,7,0,0x13),	"andi"	},
+{ 0,	ITYPE64,	itype(0x000,0,0,0,0x1B),	"addiw"	},
 
-/* op rd, rs1, imm5 */
-{ 0,	ITYPE,		itype(0x000,0,1,0,0x13),	"slli"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,2,0,0x13),	"slti"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,3,0,0x13),	"sltiu"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,5,0,0x13),	"srli"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x400,0,5,0,0x13),	"srai"	},	/* DONE */
+/* Shift immediate (5-bit in RV32, 6-bit in RV64) */
+{ 0,	SHIFTI,		itype(0x000,0,1,0,0x13),	"slli"	},
+{ 0,	SHIFTI,		itype(0x000,0,5,0,0x13),	"srli"	},
+{ 0,	SHIFTI,		itype(0x400,0,5,0,0x13),	"srai"	},
 
-/* jalr rd, imm12(rs1) */
-/* jalr imm12(rs1) - psuedo op */
-/* jalr rs1 - psuedo op */
-{ 0,	JALR,		itype(0x000,0,0,0,0x67),	"jalr"	},	/* DONE */
+/* RV64I word-width shift immediate (5-bit shamt) */
+{ 0,	SHIFTIW,	itype(0x000,0,1,0,0x1B),	"slliw"	},
+{ 0,	SHIFTIW,	itype(0x000,0,5,0,0x1B),	"srliw"	},
+{ 0,	SHIFTIW,	itype(0x400,0,5,0,0x1B),	"sraiw"	},
 
-/* op rs1 - pseudo op */
-/* op imm12(rs1) - pseudo op */
-{ 0,	JR,		itype(0x000,0,0,0,0x67),	"jr"	},	/* DONE */
+/* Jumps */
+{ 0,	JALR,		itype(0x000,0,0,0,0x67),	"jalr"	},
+{ 0,	JR,		itype(0x000,0,0,0,0x67),	"jr"	},
+{ 0,	JAL,		jtype(0x00000,0,0x6F),		"jal"	},
+{ 0,	JUMP,		jtype(0x00000,0,0x6F),		"j"	},
 
-/* op rd, imm20 */
-/* op imm20 - pseudo op */
-{ 0,	JAL,		jtype(0x00000,0,0x6F),		"jal"	},	/* DONE */
+/* System & CSR */
+{ 0,	IMPLICIT,	itype(0x000,0,0,0,0x73),	"ecall"	},
+{ 0,	IMPLICIT,	itype(0x001,0,0,0,0x73),	"ebreak"	},
 
-/* op imm20 - pseudo op */
-{ 0,	JUMP,		jtype(0x00000,0,0x6F),		"j"	},	/* DONE */
-
-/* op */
-{ 0,	IMPLICIT,	itype(0x000,0,0,0,0x73),	"ecall"	},	/* DONE */
-{ 0,	IMPLICIT,	itype(0x001,0,0,0,0x73),	"ebreak"	},	/* DONE */
-
-/* op rd, csr, rs1 */
 { 0,	CSROP,		itype(0x000,0,1,0,0x73),	"csrrw"	},
 { 0,	CSROP,		itype(0x000,0,2,0,0x73),	"csrrs"	},
 { 0,	CSROP,		itype(0x000,0,3,0,0x73),	"csrrc"	},
@@ -163,113 +165,122 @@
 { 0,	CSROPI,		itype(0x000,0,6,0,0x73),	"csrrsi"	},
 { 0,	CSROPI,		itype(0x000,0,7,0,0x73),	"csrrci"	},
 
-/* op rd, imm12(rs1) */
-/* op rd, symbol - pseudo op */
-{ 0,	ITYPE,		itype(0x000,0,0,0,0x03),	"lb"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,1,0,0x03),	"lh"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,2,0,0x03),	"lw"	},	/* DONE */
+/* Loads */
+{ 0,	ITYPE,		itype(0x000,0,0,0,0x03),	"lb"	},
+{ 0,	ITYPE,		itype(0x000,0,1,0,0x03),	"lh"	},
+{ 0,	ITYPE,		itype(0x000,0,2,0,0x03),	"lw"	},
+{ 0,	ITYPE64,	itype(0x000,0,3,0,0x03),	"ld"	},
+{ 0,	ITYPE,		itype(0x000,0,4,0,0x03),	"lbu"	},
+{ 0,	ITYPE,		itype(0x000,0,5,0,0x03),	"lhu"	},
+{ 0,	ITYPE64,	itype(0x000,0,6,0,0x03),	"lwu"	},
 
-/* op rd, imm12(rs1) */
-{ 0,	ITYPE,		itype(0x000,0,4,0,0x03),	"lbu"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,5,0,0x03),	"lhu"	},	/* DONE */
+/* Stores */
+{ 0,	STYPE,		stype(0x000,0,0,0,0x23),	"sb"	},
+{ 0,	STYPE,		stype(0x000,0,0,1,0x23),	"sh"	},
+{ 0,	STYPE,		stype(0x000,0,0,2,0x23),	"sw"	},
+{ 0,	STYPE64,	stype(0x000,0,0,3,0x23),	"sd"	},
 
-/* op rs1, imm12(rs2) */
-/* op rd, symbol, rt - pseudo op */
-{ 0,	STYPE,		stype(0x000,0,0,0,0x23),	"sb"	},	/* DONE */
-{ 0,	STYPE,		stype(0x000,0,0,1,0x23),	"sh"	},	/* DONE */
-{ 0,	STYPE,		stype(0x000,0,0,2,0x23),	"sw"	},	/* DONE */
+/* Branches */
+{ 0,	BRANCH,		btype(0,0,0,0,0x63),		"beq"	},
+{ 0,	BRANCH,		btype(0,0,0,1,0x63),		"bne"	},
+{ 0,	BRANCH,		btype(0,0,0,4,0x63),		"blt"	},
+{ 0,	BRANCH,		btype(0,0,0,5,0x63),		"bge"	},
+{ 0,	BRANCH,		btype(0,0,0,6,0x63),		"bltu"	},
+{ 0,	BRANCH,		btype(0,0,0,7,0x63),		"bgeu"	},
 
-/* op rs1, rs2, imm13 */
-{ 0,	BRANCH,		btype(0,0,0,0,0x63),		"beq"	},	/* DONE */
-{ 0,	BRANCH,		btype(0,0,0,1,0x63),		"bne"	},	/* DONE */
-{ 0,	BRANCH,		btype(0,0,0,4,0x63),		"blt"	},	/* DONE */
-{ 0,	BRANCH,		btype(0,0,0,5,0x63),		"bge"	},	/* DONE */
-{ 0,	BRANCH,		btype(0,0,0,6,0x63),		"bltu"	},	/* DONE */
-{ 0,	BRANCH,		btype(0,0,0,7,0x63),		"bgeu"	},	/* DONE */
+{ 0,	BRANCHSW,	btype(0,0,0,4,0x63),		"bgt"	},
+{ 0,	BRANCHSW,	btype(0,0,0,5,0x63),		"ble"	},
+{ 0,	BRANCHSW,	btype(0,0,0,6,0x63),		"bgtu"	},
+{ 0,	BRANCHSW,	btype(0,0,0,7,0x63),		"bleu"	},
 
-/* op rs2, rs1, imm13 - pseudo op */
-{ 0,	BRANCHSW,		btype(0,0,0,4,0x63),	"bgt"	},	/* DONE */
-{ 0,	BRANCHSW,		btype(0,0,0,5,0x63),	"ble"	},	/* DONE */
-{ 0,	BRANCHSW,		btype(0,0,0,6,0x63),	"bgtu"	},	/* DONE */
-{ 0,	BRANCHSW,		btype(0,0,0,7,0x63),	"bleu"	},	/* DONE */
+{ 0,	BRANCHZ,	btype(0,0,0,0,0x63),		"beqz"	},
+{ 0,	BRANCHZ,	btype(0,0,0,1,0x63),		"bnez"	},
+{ 0,	BRANCHZ,	btype(0,0,0,4,0x63),		"bltz"	},
+{ 0,	BRANCHZ,	btype(0,0,0,5,0x63),		"bgez"	},
 
-/* op rs1, imm13 - pseudo ops */
-{ 0,	BRANCHZ,		btype(0,0,0,0,0x63),	"beqz"	},	/* DONE */
-{ 0,	BRANCHZ,		btype(0,0,0,1,0x63),	"bnez"	},	/* DONE */
-{ 0,	BRANCHZ,		btype(0,0,0,4,0x63),	"bltz"	},	/* DONE */
-{ 0,	BRANCHZ,		btype(0,0,0,5,0x63),	"bgez"	},	/* DONE */
+{ 0,	BRANCHZSW,	btype(0,0,0,4,0x63),		"bgtz"	},
+{ 0,	BRANCHZSW,	btype(0,0,0,5,0x63),		"blez"	},
 
-/* op rs2, imm13 - pseudo ops */
-{ 0,	BRANCHZSW,		btype(0,0,0,4,0x63),	"bgtz"	},	/* DONE */
-{ 0,	BRANCHZSW,		btype(0,0,0,5,0x63),	"blez"	},	/* DONE */
-
-/* op rd, imm20 - upper 20 bits */
-{ 0,	UTYPE,		utype(0x00000,0,0x37),		"lui"	},	/* DONE */
-{ 0,	UTYPE,		utype(0x00000,0,0x17),		"auipc"	},	/* DONE */
+/* Upper immediate */
+{ 0,	UTYPE,		utype(0x00000,0,0x37),		"lui"	},
+{ 0,	UTYPE,		utype(0x00000,0,0x17),		"auipc"	},
 
 /*
- * Multiply Instructions
+ * Multiply / Divide Instructions (RV32M + RV64M)
  */
+{ 0,	RTYPE,		rtype(0x01,0,0,0,0,0x33),	"mul"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,1,0,0x33),	"mulh"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,2,0,0x33),	"mulsu"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,2,0,0x33),	"mulhsu"},
+{ 0,	RTYPE,		rtype(0x01,0,0,3,0,0x33),	"mulu"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,3,0,0x33),	"mulhu"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,4,0,0x33),	"div"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,5,0,0x33),	"divu"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,6,0,0x33),	"rem"	},
+{ 0,	RTYPE,		rtype(0x01,0,0,7,0,0x33),	"remu"	},
 
-/* op rd, rs1, rs2 */
-{ 0,	RTYPE,		rtype(0x01,0,0,0,0,0x33),	"mul"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,1,0,0x33),	"mulh"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,2,0,0x33),	"mulsu"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,3,0,0x33),	"mulu"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,4,0,0x33),	"div"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,5,0,0x33),	"divu"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,6,0,0x33),	"rem"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x01,0,0,7,0,0x33),	"remu"	},	/* DONE */
+{ 0,	RTYPE64,	rtype(0x01,0,0,0,0,0x3B),	"mulw"	},
+{ 0,	RTYPE64,	rtype(0x01,0,0,4,0,0x3B),	"divw"	},
+{ 0,	RTYPE64,	rtype(0x01,0,0,5,0,0x3B),	"divuw"	},
+{ 0,	RTYPE64,	rtype(0x01,0,0,6,0,0x3B),	"remw"	},
+{ 0,	RTYPE64,	rtype(0x01,0,0,7,0,0x3B),	"remuw"	},
 
 /*
- * Atomic Instructions
+ * Atomic Instructions (RV32A + RV64A)
  */
+{ 0,	LRTYPE,		rtype((0x02<<2)|3,0,0,2,0,0x2F),	"lr"		},
+{ 0,	LRTYPE,		rtype((0x02<<2)|3,0,0,2,0,0x2F),	"lr.w"		},
+{ 0,	LRTYPE64,	rtype((0x02<<2)|3,0,0,3,0,0x2F),	"lr.d"		},
 
-/* op rd, rs1 */
-{ 0,	RTYPE,		rtype((0x02<<2)|3,0,0,2,0,0x2F),	"lr"	},	/* DONE */
+{ 0,	RTYPE,		rtype((0x03<<2)|3,0,0,2,0,0x2F),	"sr"		},
+{ 0,	RTYPE,		rtype((0x03<<2)|3,0,0,2,0,0x2F),	"sc.w"		},
+{ 0,	RTYPE64,	rtype((0x03<<2)|3,0,0,3,0,0x2F),	"sc.d"		},
 
-/* op rd, rs1, rs2 */
-{ 0,	RTYPE,		rtype((0x03<<2)|3,0,0,2,0,0x2F),	"sr"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap"	},
 { 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap.w"	},
+{ 0,	RTYPE64,	rtype((0x01<<2)|3,0,0,3,0,0x2F),	"amoswap.d"	},
 { 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd"	},
 { 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd.w"	},
+{ 0,	RTYPE64,	rtype((0x00<<2)|3,0,0,3,0,0x2F),	"amoadd.d"	},
 { 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand"	},
 { 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand.w"	},
+{ 0,	RTYPE64,	rtype((0x0C<<2)|3,0,0,3,0,0x2F),	"amoand.d"	},
 { 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor"		},
 { 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor.w"	},
+{ 0,	RTYPE64,	rtype((0x08<<2)|3,0,0,3,0,0x2F),	"amoor.d"	},
 { 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor"	},
 { 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor.w"	},
+{ 0,	RTYPE64,	rtype((0x04<<2)|3,0,0,3,0,0x2F),	"amoxor.d"	},
 { 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin"	},
 { 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin.w"	},
+{ 0,	RTYPE64,	rtype((0x10<<2)|3,0,0,3,0,0x2F),	"amomin.d"	},
 { 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax"	},
 { 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax.w"	},
+{ 0,	RTYPE64,	rtype((0x14<<2)|3,0,0,3,0,0x2F),	"amomax.d"	},
+{ 0,	RTYPE,		rtype((0x18<<2)|3,0,0,2,0,0x2F),	"amominu.w"	},
+{ 0,	RTYPE64,	rtype((0x18<<2)|3,0,0,3,0,0x2F),	"amominu.d"	},
+{ 0,	RTYPE,		rtype((0x1C<<2)|3,0,0,2,0,0x2F),	"amomaxu.w"	},
+{ 0,	RTYPE64,	rtype((0x1C<<2)|3,0,0,3,0,0x2F),	"amomaxu.d"	},
 
 /*
- * pseudo instructions
+ * Pseudo instructions
  */
+{ 0,	IMPLICIT,	itype(0x000,0,0,0,0x13),	"nop"	},
+{ 0,	IMPLICIT,	itype(0x000,1,0,0,0x67),	"ret"	},
 
-{ 0,	IMPLICIT,	itype(0x000,0,0,0,0x13),	"nop"	},	/* DONE */
-{ 0,	IMPLICIT,	itype(0x000,1,0,0,0x67),	"ret"	},	/* DONE */
+{ 0,	CSRW,		itype(0x000,0,1,0,0x73),	"csrw"	},
+{ 0,	CSRW,		itype(0x000,0,2,0,0x73),	"csrs"	},
+{ 0,	CSRW,		itype(0x000,0,3,0,0x73),	"csrc"	},
+{ 0,	CSRW,		itype(0x000,0,5,0,0x73),	"csrwi"	},
+{ 0,	CSRW,		itype(0x000,0,6,0,0x73),	"csrsi"	},
+{ 0,	CSRW,		itype(0x000,0,7,0,0x73),	"csrci"	},
+{ 0,	CSRR,		itype(0x000,0,2,0,0x73),	"csrr"	},
 
-/* op csr, rs */
-{ 0,	CSRW,		itype(0x000,0,1,0,0x73),	"csrw"	},	/* DONE */
-{ 0,	CSRW,		itype(0x000,0,2,0,0x73),	"csrs"	},	/* DONE */
-{ 0,	CSRW,		itype(0x000,0,3,0,0x73),	"csrc"	},	/* DONE */
-
-/* op csr, imm12 */
-{ 0,	CSRW,		itype(0x000,0,5,0,0x73),	"csrwi"	},	/* DONE */
-{ 0,	CSRW,		itype(0x000,0,6,0,0x73),	"csrsi"	},	/* DONE */
-{ 0,	CSRW,		itype(0x000,0,7,0,0x73),	"csrci"	},	/* DONE */
-
-/* op rd, csr */
-{ 0,	CSRR,		itype(0x000,0,2,0,0x73),	"csrr"	},	/* DONE */
-
-/* op imm32 */
 { 0,	LI,		0x00000000,			"li"	},
 { 0,	LA,		0x00000000,			"la"	},
 
-/* op rd, rs */
-{ 0,	LOGICOP,	itype(0x000,0,0,0,0x13),	"mv"	},	/* DONE */
-{ 0,	LOGICOP,	itype(0xFFF,0,4,0,0x13),	"not"	},	/* DONE */
-{ 0,	NEG,		rtype(0x20,0,0,0,0,0x33),	"neg"	},	/* DONE */
+{ 0,	LOGICOP,	itype(0x000,0,0,0,0x13),	"mv"	},
+{ 0,	LOGICOP,	itype(0xFFF,0,4,0,0x13),	"not"	},
+{ 0,	LOGICOP64,	itype(0x000,0,0,0,0x1B),	"sext.w"},
+{ 0,	NEG,		rtype(0x20,0,0,0,0,0x33),	"neg"	},
+{ 0,	NEG64,		rtype(0x20,0,0,0,0,0x3B),	"negw"	},
