@@ -1,0 +1,65 @@
+# Intel 8080 Instruction Set Tests
+
+# No-arg instructions
+@loop op={nop:0x00, rlc:0x07, rrc:0x0f, ral:0x17, rar:0x1f, daa:0x27, cma:0x2f, stc:0x37, cmc:0x3f, hlt:0x76, rnz:0xc0, rz:0xc8, ret:0xc9, rnc:0xd0, rc:0xd8, rpo:0xe0, xthl:0xe3, rpe:0xe8, pchl:0xe9, xchg:0xeb, rp:0xf0, di:0xf3, rm:0xf8, sphl:0xf9, ei:0xfb}
+  {op}          => {op:02x}
+@end
+
+# Data movement & immediate
+mov a, b        => 78
+mov b, m        => 46
+mov m, a        => 77
+mvi a, 0x42     => 3e 42
+mvi m, 0xff     => 36 ff
+lxi b, 0x1234   => 01 34 12
+lxi d, 0x5678   => 11 78 56
+lxi h, 0x9abc   => 21 bc 9a
+lxi sp, 0xf000  => 31 00 f0
+lda 0x1234      => 3a 34 12
+sta 0x1234      => 32 34 12
+lhld 0x1234     => 2a 34 12
+shld 0x1234     => 22 34 12
+ldax b          => 0a
+stax d          => 12
+
+# ALU, inc/dec, stack, jumps, calls, I/O
+add b           => 80
+adc c           => 89
+sub d           => 92
+sbb e           => 9b
+ana h           => a4
+xra l           => ad
+ora m           => b6
+cmp a           => bf
+adi 0x10        => c6 10
+sui 0x01        => d6 01
+ani 0x0f        => e6 0f
+ori 0xf0        => f6 f0
+cpi 0x42        => fe 42
+inr a           => 3c
+dcr b           => 05
+inx h           => 23
+dcx sp          => 3b
+dad b           => 09
+dad sp          => 39
+push b          => c5
+push psw        => f5
+pop d           => d1
+pop psw         => f1
+jmp 0x1234      => c3 34 12
+jz 0x1234       => ca 34 12
+call 0x5678     => cd 78 56
+rst 0           => c7
+rst 7           => ff
+in 0x10         => db 10
+out 0x20        => d3 20
+
+# Negative tests (M, SP, PSW distinction)
+@error mov m, m
+@error mov sp, a
+@error mov psw, a
+@error push sp
+@error pop sp
+@error lxi psw, 0x1234
+@error inx psw
+@error dad psw

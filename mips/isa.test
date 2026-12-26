@@ -1,0 +1,49 @@
+# MIPS32 Instruction Set Tests
+
+# Basic integer R-type & I-type
+nop                     => 00 00 00 00
+add r1, r2, r3          => 20 08 43 00
+addu r1, r2, r3         => 21 08 43 00
+sub r1, r2, r3          => 22 08 43 00
+subu r1, r2, r3         => 23 08 43 00
+and r1, r2, r3          => 24 08 43 00
+or r1, r2, r3           => 25 08 43 00
+xor r1, r2, r3          => 26 08 43 00
+nor r1, r2, r3          => 27 08 43 00
+slt r1, r2, r3          => 2a 08 43 00
+sltu r1, r2, r3         => 2b 08 43 00
+sll r1, r2, 4           => 00 09 02 00
+srl r1, r2, 4           => 02 09 02 00
+sra r1, r2, 4           => 03 09 02 00
+addi r1, r2, 100        => 64 00 41 20
+addiu r1, r2, -1        => ff ff 41 24
+andi r1, r2, 0xff       => ff 00 41 30
+ori r1, r2, 0x1234      => 34 12 41 34
+xori r1, r2, 0x55       => 55 00 41 38
+lui r1, 0x1234          => 34 12 01 3c
+li r1, 42               => 2a 00 01 24
+li r1, 0x12345678       => 34 12 01 3c 78 56 21 34
+
+# Load / Store / Multiply / Divide / Jumps / Branches
+lw r1, 16(r2)           => 10 00 41 8c
+sw r1, 16(r2)           => 10 00 41 ac
+lb r1, 4(r2)            => 04 00 41 80
+sb r1, 4(r2)            => 04 00 41 a0
+mult r1, r2             => 18 00 22 00
+div r1, r2              => 1a 00 22 00
+mfhi r3                 => 10 18 00 00
+mflo r4                 => 12 20 00 00
+jr r31                  => 08 00 e0 03
+jr.hb r31               => 08 04 e0 03
+jalr r31, r4            => 09 f8 80 00
+jalr.hb r31, r4         => 09 fc 80 00
+beq r1, r2, target\nnop\ntarget: => 01 00 22 10 00 00 00 00
+bne r1, r2, target\nnop\ntarget: => 01 00 22 14 00 00 00 00
+
+# Bitfield & FPU (including fcond)
+ext r1, r2, 4, 8        => 00 39 41 7c
+ins r1, r2, 4, 8        => 04 59 41 7c
+add.s f0, f2, f4        => 00 10 04 46
+sub.d f0, f2, f4        => 01 10 24 46
+c.eq.s 0, f2, f4        => 32 10 04 46
+c.lt.d 0, f2, f4        => 3c 10 24 46

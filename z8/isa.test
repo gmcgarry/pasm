@@ -1,0 +1,52 @@
+# Zilog Z8 / Samsung SAM88RC Instruction Set Tests
+
+# Implied
+nop             => ff
+ret             => af
+iret            => bf
+di              => 8f
+ei              => 9f
+rcf             => cf
+scf             => df
+ccf             => ef
+
+# Working register & direct loads (SAM88RC WREG_BASE = 0xC0)
+ld r0, #0x42    => 0c 42
+ld r1, r2       => 18 c2
+ld 0x30, r4     => 49 30
+ld 0x30, #0x55  => e6 30 55
+ld r0, @r1      => c7 01
+ld @r1, r2      => d7 12
+
+# ALU & RMW
+add r0, r1      => 02 01
+add r0, #0x10   => 06 c0 10
+sub r2, r3      => 22 23
+and r4, r5      => 52 45
+or r6, r7       => 42 67
+xor r8, r9      => b2 89
+cp r0, #0x00    => a6 c0 00
+inc r3          => 3e
+inc 0x30        => 20 30
+dec r3          => 00 c3
+clr r0          => b0 c0
+push r1         => 70 c1
+pop r1          => 50 c1
+
+# LDC / LDE distinction
+ldc r0, @rr2    => c3 02
+lde r0, @rr2    => 82 02
+ldc @rr2, r0    => d3 02
+lde @rr2, r0    => 92 02
+
+# Calls, jumps, relative branches
+call 0x1234     => f6 12 34
+jp 0x5678       => 8d 56 78
+jp z, 0x5678    => 6d 56 78
+jz 0x5678       => 6d 56 78
+jnz 0x5678      => ed 56 78
+jr target\nnop\ntarget:    => 8b 01 ff
+jr z, target\nnop\ntarget: => 6b 01 ff
+
+# Negative test: Jcc does not accept extra condition prefix
+@error jz eq, 0x5678

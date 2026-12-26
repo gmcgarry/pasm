@@ -1,0 +1,48 @@
+# TI MSP430 Instruction Set Tests
+
+# Basic & emulated single-operand
+nop             => 03 43
+ret             => 30 41
+reti            => 00 13
+clrc            => 12 c3
+setc            => 12 d3
+dint            => 32 c2
+eint            => 32 d2
+
+# Format I (two-operand) & constant generator
+mov #0, r4      => 04 43
+mov #1, r4      => 14 43
+mov #2, r4      => 24 43
+mov #4, r4      => 24 42
+mov #8, r4      => 34 42
+mov #-1, r4     => 34 43
+mov #0x1234, r4 => 34 40 34 12
+mov r4, r5      => 05 44
+mov.b r4, r5    => 45 44
+add r4, r5      => 05 54
+sub r4, r5      => 05 84
+and r4, r5      => 05 f4
+xor r4, r5      => 05 e4
+bis r4, r5      => 05 d4
+bic r4, r5      => 05 c4
+cmp r4, r5      => 05 94
+mov &0x0200, r4 => 14 42 00 02
+clr &0x0200     => 82 43 00 02
+rla r4          => 04 54
+rlc r5          => 05 65
+
+# Format II (single-operand)
+rrc r4          => 04 10
+swpb r4         => 84 10
+rra r4          => 04 11
+sxt r4          => 84 11
+push r4         => 04 12
+call r4         => 84 12
+
+# Jumps
+jmp target\nnop\ntarget: => 01 3c 03 43
+jz target\nnop\ntarget:  => 01 24 03 43
+jnz target\nnop\ntarget: => 01 20 03 43
+
+# Negative tests (#imm not allowed in dst)
+@error mov r4, #1

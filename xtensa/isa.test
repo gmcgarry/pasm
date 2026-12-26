@@ -1,0 +1,35 @@
+# Tensilica Xtensa Instruction Set Tests
+
+# 16-bit narrow instructions
+nop.n                   => 3d f0
+ret.n                   => 0d f0
+mov.n a2, a3            => 2d 03
+movi.n a2, 10           => 0c a2
+add.n a2, a3, a4        => 4a 23
+addi.n a2, a3, 1        => 1b 23
+addi.n a2, a3, -1       => 0b 23
+l32i.n a2, a3, 8        => 28 23
+s32i.n a2, a3, 8        => 29 23
+
+# 24-bit core ALU, shifts, moves
+ret                     => 80 00 00
+add a2, a3, a4          => 40 23 80
+sub a2, a3, a4          => 40 23 c0
+and a2, a3, a4          => 40 23 10
+or a2, a3, a4           => 40 23 20
+xor a2, a3, a4          => 40 23 30
+movi a2, -1             => 22 af ff
+movi a2, 0x123          => 22 a1 23
+addi a2, a3, 16         => 22 c3 10
+l32i a2, a3, 16         => 22 23 04
+s32i a2, a3, 16         => 22 63 04
+slli a2, a3, 4          => c0 23 11
+srli a2, a3, 4          => 30 24 41
+srai a2, a3, 4          => 30 24 21
+ssai 8                  => 00 48 40
+
+# Branches (including b4const and b4constu)
+beq a2, a3, target\nnop.n\ntarget:      => 37 12 01 3d f0
+bne a2, a3, target\nnop.n\ntarget:      => 37 92 01 3d f0
+bgeui a2, 16, target\nnop.n\ntarget:    => f6 b2 01 3d f0
+bltui a2, 32, target\nnop.n\ntarget:    => b6 c2 01 3d f0

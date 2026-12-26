@@ -1,0 +1,49 @@
+# ARM Thumb (T16 / Thumb-2) Instruction Set Tests
+
+# Shifts & ADD / SUB (register & immediate)
+lsl r0, r1, #3          => c8 00
+lsr r2, r3, #4          => 1a 09
+asr r4, r5, #2          => ac 10
+add r0, r1, r2          => 88 18
+sub r0, r1, r2          => 88 1a
+add r0, r1, #5          => 48 1d
+sub r0, r1, #5          => 48 1f
+add r0, #0x42           => 42 30
+sub r0, #0x42           => 42 38
+add sp, #16             => 04 b0
+sub sp, #16             => 84 b0
+add r0, sp, #8          => 02 a8
+add r0, pc, #8          => 02 a0
+add r0, r8              => 40 44
+
+# MOV, CMP, ALU, extend, hints
+mov r0, #0x55           => 55 20
+cmp r0, #0x10           => 10 28
+mov r0, r8              => 40 46
+and r0, r1              => 08 40
+eor r2, r3              => 5a 40
+orr r4, r5              => 2c 43
+mul r0, r1              => 48 43
+uxth r0, r1             => 88 b2
+uxtb r0, r1             => c8 b2
+bkpt #1                 => 01 be
+nop                     => 00 bf
+it eq                   => 08 bf
+it le                   => d8 bf
+cpsie i                 => 62 b6
+cpsid if                => 73 b6
+
+# Load / Store / Stack / Branches
+ldr r0, [r1, #4]        => 48 68
+str r0, [r1, #4]        => 48 60
+ldr r0, [sp, #8]        => 02 98
+str r0, [sp, #8]        => 02 90
+push {r0, r1, lr}       => 03 b5
+pop {r0, r1, pc}        => 03 bd
+bx lr                   => 70 47
+b target\nnop\ntarget:  => 00 e0 00 bf
+beq target\nnop\ntarget: => 00 d0 00 bf
+
+# Negative tests (PUSH {PC} and POP {LR} rejected)
+@error push {pc}
+@error pop {lr}

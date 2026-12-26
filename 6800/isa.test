@@ -1,0 +1,37 @@
+# Motorola 6800 Instruction Set Tests
+
+# No-arg instructions
+@loop op={nop:0x01, tap:0x06, tpa:0x07, inx:0x08, dex:0x09, clv:0x0a, sev:0x0b, clc:0x0c, sec:0x0d, cli:0x0e, sei:0x0f, sba:0x10, cba:0x11, tab:0x16, tba:0x17, daa:0x19, aba:0x1b, tsx:0x30, ins:0x31, pula:0x32, pulb:0x33, des:0x34, txs:0x35, psha:0x36, pshb:0x37, rts:0x39, rti:0x3b, wai:0x3e, swi:0x3f}
+  {op}          => {op:02x}
+@end
+
+# Accumulator A/B ALU immediate, direct, extended, indexed
+ldaa #0x42      => 86 42
+ldaa <0x20      => 96 20
+ldaa 0x1234     => b6 12 34
+ldaa 4, x       => a6 04
+staa 0x20       => 97 20
+staa 0x1234     => b7 12 34
+stab 0x1234     => f7 12 34
+adda #0x10      => 8b 10
+subb #0x05      => c0 05
+ldx #0x1234     => ce 12 34
+lds #0x01ff     => 8e 01 ff
+jmp 0x1234      => 7e 12 34
+jsr 0x1234      => bd 12 34
+
+# Branches
+bra target\nnop\ntarget: => 20 01 01
+beq target\nnop\ntarget: => 27 01 01
+bne target\nnop\ntarget: => 26 01 01
+bsr target\nnop\ntarget: => 8d 01 01
+
+# Negative tests (invalid #imm and <dp on stores/jumps)
+@error staa #0x12
+@error stab #0x12
+@error stx #0x1234
+@error sts #0x1234
+@error jmp #0x1234
+@error jsr #0x1234
+@error jmp <0x20
+@error jsr <0x20

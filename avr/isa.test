@@ -1,0 +1,53 @@
+# Atmel / Microchip AVR Instruction Set Tests
+
+# Basic & implied
+nop             => 00 00
+ret             => 08 95
+reti            => 18 95
+sec             => 08 94
+clc             => 88 94
+sei             => 78 94
+cli             => f8 94
+sleep           => 88 95
+wdr             => a8 95
+
+# Immediate & ALU
+ldi r16, 0x42   => 02 e4
+ldi r31, 0xff   => ff ef
+add r0, r1      => 01 0c
+adc r2, r3      => 23 1c
+sub r4, r5      => 45 18
+and r16, r17    => 01 23
+or r16, r17     => 01 2b
+eor r16, r17    => 01 27
+mov r0, r1      => 01 2c
+movw r0, r2     => 01 01
+adiw r24, 5     => 05 96
+sbiw r26, 3     => 13 97
+cbr r16, 0x0f   => 00 7f
+muls r16, r17   => 01 02
+clr r16         => 00 27
+tst r16         => 00 23
+ser r16         => 0f ef
+
+# I/O, bit ops, load/store, branches
+in r16, 0x10    => 00 b3
+out 0x10, r16   => 00 bb
+sbi 0x05, 3     => 2b 9a
+cbi 0x05, 3     => 2b 98
+bset 2          => 28 94
+bclr 2          => a8 94
+ld r16, X       => 0c 91
+ld r16, Y+      => 09 91
+st Z, r16       => 00 83
+ldd r16, Y+4    => 0c 81
+std Z+2, r16    => 02 83
+lpm r16, Z+     => 05 91
+rjmp target\nnop\ntarget: => 01 c0 00 00
+breq target\nnop\ntarget: => 09 f0 00 00
+brne target\nnop\ntarget: => 09 f4 00 00
+
+# Negative tests (LDD/STD X rejected, ldi r0 rejected)
+@error ldd r16, X+1
+@error std X+1, r16
+@error ldi r0, 0x42

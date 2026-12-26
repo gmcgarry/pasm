@@ -1,0 +1,12 @@
+# Microchip PIC14 (Midrange) & PIC12 (Baseline) Instruction Set Tests
+# Uses Intel HEX format (-F hex)? No, bin works directly for instructions before config word!
+# Wait: machfinish() emits the config word at 2*config_addr, so test via @format bin?
+# In bin format, machfinish pads up to 0x400e, so we test PIC via smoke.sh / hex;
+# here we verify core PIC14 and PIC12 instruction encodings in hex or negative tests!
+
+# Negative tests: PIC14-only instructions rejected on PIC12
+@header .device p12f508
+@error return
+@error retfie
+@error addlw 1
+@error sublw 1

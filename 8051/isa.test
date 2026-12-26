@@ -1,0 +1,62 @@
+# Intel 8051 / MCS-51 Instruction Set Tests
+
+# Basic & implied
+nop             => 00
+ret             => 22
+reti            => 32
+rl a            => 23
+rlc a           => 33
+rr a            => 03
+rrc a           => 13
+swap a          => c4
+da a            => d4
+mul ab          => a4
+div ab          => 84
+
+# MOV & immediate / register / direct / indirect
+mov a, #0x42    => 74 42
+mov a, r0       => e8
+mov a, r7       => ef
+mov a, 0x30     => e5 30
+mov a, @r0      => e6
+mov r1, #0x55   => 79 55
+mov r2, a       => fa
+mov 0x30, a     => f5 30
+mov 0x30, #0x99 => 75 30 99
+mov dptr, #0x1234 => 90 12 34
+movx a, @dptr   => e0
+movx @dptr, a   => f0
+
+# ALU & bit ops
+add a, #0x10    => 24 10
+add a, r3       => 2b
+addc a, r4      => 3c
+subb a, #0x01   => 94 01
+anl a, #0x0f    => 54 0f
+orl a, #0xf0    => 44 f0
+xrl a, #0xff    => 64 ff
+inc a           => 04
+inc r0          => 08
+inc dptr        => a3
+dec a           => 14
+dec r7          => 1f
+xch a, r2       => ca
+xchd a, @r1     => d7
+push 0x30       => c0 30
+pop 0x30        => d0 30
+clr a           => e4
+clr c           => c3
+setb c          => d3
+cpl c           => b3
+setb T2         => d2 90
+clr T2EX        => c2 91
+
+# Jumps & branches
+ljmp 0x1234     => 02 12 34
+lcall 0x5678    => 12 56 78
+sjmp target\nnop\ntarget: => 80 01 00
+jz target\nnop\ntarget:   => 60 01 00
+jnz target\nnop\ntarget:  => 70 01 00
+jc target\nnop\ntarget:   => 40 01 00
+jnc target\nnop\ntarget:  => 50 01 00
+djnz r0, target\nnop\ntarget: => d8 01 00

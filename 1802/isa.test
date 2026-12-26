@@ -1,0 +1,33 @@
+# RCA CDP1802 Instruction Set Tests
+
+# Register ops (XOP: ldn, inc, dec, glo, ghi, plo, phi, sep, sex, lda, str)
+@loop op={ldn:0x00, inc:0x10, dec:0x20, lda:0x40, str:0x50, glo:0x80, ghi:0x90, plo:0xa0, phi:0xb0, sep:0xd0, sex:0xe0}
+  {op} r1       => {op|1:02x}
+  {op} rf       => {op|15:02x}
+@end
+
+# Immediate ops
+@loop op={ldi:0xf8, ori:0xf9, ani:0xfa, xri:0xfb, adi:0xfc, sdi:0xfd, smi:0xff, adci:0x7c, sdbi:0x7d, smbi:0x7f}
+  {op} 0x42     => {op:02x} 42
+@end
+
+# I/O (ports 1..7)
+out 1           => 61
+out 7           => 67
+in 1            => 69
+in 7            => 6f
+
+# No-arg instructions
+@loop op={idl:0x00, irx:0x60, ret:0x70, dis:0x71, ldxa:0x72, stxd:0x73, adc:0x74, sdb:0x75, shrc:0x76, smb:0x77, sav:0x78, mark:0x79, req:0x7a, seq:0x7b, ldx:0xf0, or:0xf1, and:0xf2, xor:0xf3, add:0xf4, sd:0xf5, shr:0xf6, sm:0xf7, shl:0xfe, nop:0xc4}
+  {op}          => {op:02x}
+@end
+
+# Short branches
+br target\nnop\ntarget:  => 30 03 c4
+bz target\nnop\ntarget:  => 32 03 c4
+bnz target\nnop\ntarget: => 3a 03 c4
+
+# Negative tests (LDN 0, OUT 0, IN 0 rejected)
+@error ldn r0
+@error out 0
+@error in 0

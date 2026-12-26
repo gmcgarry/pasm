@@ -1,0 +1,43 @@
+# DEC PDP-11 Instruction Set Tests
+
+# Implied / no-operand
+nop             => a0 00
+halt            => 00 00
+wait            => 01 00
+rti             => 02 00
+bpt             => 03 00
+iot             => 04 00
+reset           => 05 00
+rtt             => 06 00
+
+# Single-operand & double-operand
+clr r0          => 00 0a
+inc r1          => 81 0a
+dec r2          => c2 0a
+neg r3          => 03 0b
+tst r4          => c4 0b
+mov r0, r1      => 01 10
+mov $0x1234, r2 => c2 15 34 12
+add r0, r1      => 01 60
+sub r2, r3      => 83 e0
+cmp r0, r1      => 01 20
+bis r0, r1      => 01 50
+bic r0, r1      => 01 40
+mov (r0)+, -(r1) => 21 14
+
+# Control flow
+rts pc          => 87 00
+jsr pc, (r0)    => c8 09
+br target\nnop\ntarget:  => 01 01 a0 00
+beq target\nnop\ntarget: => 01 03 a0 00
+bne target\nnop\ntarget: => 01 02 a0 00
+trap 1          => 01 89
+spl 3           => 9b 00
+
+# Floating point (fr0..fr3 valid, r4..r7 rejected)
+movf (r0), fr1  => 48 f5
+movf fr2, (r3)  => 8b f8
+
+# Negative tests
+@error movf (r0), r4
+@error movf r5, (r0)

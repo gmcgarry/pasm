@@ -1,0 +1,31 @@
+# C-SKY 16-bit Instruction Set Tests
+
+# Implied
+bkpt                    => 00 00
+rts                     => 3c 78
+
+# Two-register & compare (CMPOP operand order)
+addu r1, r2             => 48 60
+subu r1, r2             => 4a 60
+addc r1, r2             => 49 60
+subc r1, r2             => 4b 60
+and r1, r2              => 48 68
+or r1, r2               => 48 6c
+xor r1, r2              => 49 6c
+mov r1, r2              => 4b 6c
+cmphs r1, r2            => 84 64
+cmplt r1, r2            => 85 64
+cmpne r1, r2            => 86 64
+
+# Immediate & bit ops
+movi r1, 0x42           => 42 31
+addi r1, 5              => 04 21
+subi r1, 5              => 04 29
+cmpnei r1, 0            => 40 39
+cmphsi r1, 1            => 00 39
+
+# Load / Store / Jump / Branch
+ld.w r1, (r2, 8)        => 22 92
+st.w r1, (r2, 8)        => 22 b2
+jsr r1                  => c5 7b
+br target\nbkpt\ntarget: => 02 04 00 00

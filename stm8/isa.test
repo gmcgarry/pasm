@@ -1,0 +1,68 @@
+# STMicroelectronics STM8 Instruction Set Tests
+
+# Implied
+nop             => 9d
+ret             => 81
+iret            => 80
+wfi             => 8f
+wfe             => 72 8f
+rim             => 9a
+sim             => 9b
+rcf             => 98
+scf             => 99
+
+# MOV, LDW, CPW
+mov 0x1234, #0x56 => 35 56 12 34
+mov 0x10, 0x20    => 45 20 10
+mov 0x1000, 0x2000 => 55 20 00 10 00
+ldw x, #0x1234    => ae 12 34
+ldw y, x          => 90 93
+ldw x, y          => 93
+ldw x, (0x10, x)  => ee 10
+ldw (0x10, x), y  => ef 10
+cpw x, #0x1000    => a3 10 00
+cpw y, #0x1000    => 90 a3 10 00
+
+# LD, ALU, RMW, stack, word ops
+ld a, #0x42       => a6 42
+ld 0x10, a        => b7 10
+ld a, (0x04, sp)  => 7b 04
+ld (0x04, sp), a  => 6b 04
+add a, #0x10      => ab 10
+sub a, #0x01      => a0 01
+and a, #0x0f      => a4 0f
+or a, #0xf0       => aa f0
+xor a, #0xff      => a8 ff
+add sp, #8        => 5b 08
+sub sp, #8        => 52 08
+addw x, #0x1234   => 1c 12 34
+subw x, #0x1234   => 1d 12 34
+inc 0x10          => 3c 10
+inc 0x1234        => 72 5c 12 34
+sra a             => 47
+swap a            => 4e
+tnz a             => 4d
+tnzw x            => 5d
+tnzw y            => 90 5d
+incw x            => 5c
+decw y            => 90 5a
+push a            => 88
+pop a             => 84
+pushw x           => 89
+popw y            => 90 85
+
+# Two-reg & far/near jumps & LDF
+mul x, a          => 42
+mul y, a          => 90 42
+div x, a          => 62
+exg a, xl         => 41
+exgw x, y         => 51
+jp 0x1234         => cc 12 34
+call 0x5678       => cd 56 78
+jpf 0x012345      => ac 01 23 45
+callf 0x012345    => 8d 01 23 45
+ldf a, 0x012345   => bc 01 23 45
+ldf 0x012345, a   => bd 01 23 45
+jra target\nnop\ntarget:  => 20 01 9d
+jreq target\nnop\ntarget: => 27 01 9d
+jrne target\nnop\ntarget: => 26 01 9d

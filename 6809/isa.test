@@ -1,0 +1,47 @@
+# Motorola 6809 Instruction Set Tests
+
+# No-arg instructions
+@loop op={nop:0x12, sync:0x13, daa:0x19, sex:0x1d, rts:0x39, abx:0x3a, rti:0x3b, mul:0x3d, swi:0x3f}
+  {op}          => {op:02x}
+@end
+
+# Loads, stores, ALU, indexed modes
+lda #0x42       => 86 42
+ldb #0x55       => c6 55
+ldd #0x1234     => cc 12 34
+ldx #0x5678     => 8e 56 78
+ldy #0x9abc     => 10 8e 9a bc
+sta <0x20       => 97 20
+sta >0x1234     => b7 12 34
+lda ,x          => a6 84
+lda 5,x         => a6 05
+lda -5,x        => a6 1b
+lda 0x40,y      => a6 a8 40
+lda ,x+         => a6 80
+lda ,x++        => a6 81
+lda ,-x         => a6 82
+lda ,--x        => a6 83
+lda a,x         => a6 86
+lda [0x1234]    => a6 9f 12 34
+leax 4,s        => 30 64
+leay -2,u       => 31 5e
+
+# Stack & register transfers
+pshs a,b,x,u    => 34 56
+puls a,b,x,pc   => 35 96
+pshu a,b,s      => 36 46
+tfr d,x         => 1f 01
+exg a,b         => 1e 89
+
+# Branches
+bra target\nnop\ntarget: => 20 01 12
+beq target\nnop\ntarget: => 27 01 12
+bne target\nnop\ntarget: => 26 01 12
+
+# Negative tests
+@error pshs s
+@error puls s
+@error pshu u
+@error pulu u
+@error leax #0x10
+@error leax <0x20

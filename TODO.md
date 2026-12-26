@@ -7,9 +7,8 @@
 - Add 64-bit relocation support (`RELO8` in `as.h` / `reloc.c`) for 64-bit targets (e.g., x86-64 `.quad sym` and `movabsq $sym, %rax`).
 - Add GAS/GCC directive compatibility gated behind ELF/target macros (`COMPAT_ELF` or per-target where appropriate): `.globl`, `.string`, standalone `.text`/`.data`/`.bss`/`.rodata`, `.section name,"flags",@type`, `.type`, `.size`, `.file`, and `.ident`.
 
-### General Assembler & Testing
-- Decide whether `nofit()` in `error.c` (called by `fit(...)`) should become a hard error (`serror`) instead of a pass-3 `warning("too big")` (and audit signed vs. unsigned `fitx()` callers across targets).
-- Add `<arch>/isa.test` suites (with `@oracle` where GNU binutils is available) for the remaining 18 targets (currently `i386` and `6502` have `isa.test`) and expand `i386/isa.test` mnemonic coverage (`make test-coverage`).
+### Mach-O Output Format
+- Evaluate whether to add a minimal relocatable Mach-O (`MH_OBJECT`) output backend for Apple Silicon (`aarch64` / `x86_64`) alongside ELF, or rely on ELF + converter/linker workflows; define required load commands (`LC_SEGMENT_64`, `LC_SYMTAB`, `LC_BUILD_VERSION`) and Apple relocation types (`ARM64_RELOC_PAGE21`, `ARM64_RELOC_PAGEOFF12`, `ARM64_RELOC_BRANCH26`, etc.).
 
 ---
 
