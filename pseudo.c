@@ -302,8 +302,8 @@ new_common(item_t *ip)
 #endif
 static struct {
 	FILE *fp;
-	int lineno;
-	char *module;
+	long lineno;
+	const char *module;
 } include_stack[INCDEPTH];
 static int include_stack_top;
 

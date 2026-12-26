@@ -64,7 +64,7 @@ short	hllino;
 short	nerrors;
 short	sflag = SYM_DEF;
 const char	*progname;
-char	*modulename;
+const char	*modulename;
 common_t	*commons;
 short	uflag;
 #ifdef LISTING
@@ -95,13 +95,13 @@ FILE	*listfile;
 #endif
 
 static void pass_1(int, char **);
-static void parse(char *);
+static void parse(const char *);
 static void pass_23(int);
 static void commfinish(void);
 
 extern item_t *hashtab[H_TOTAL];
 
-char *aoutpath = "a.out";
+const char *aoutpath = "a.out";
 
 extern int nsect;
 extern int nsymb;
@@ -110,7 +110,7 @@ extern int nsymb;
 #define OUTPUT_FORMAT "bin"
 #endif
 
-char* output_format = OUTPUT_FORMAT;
+const char* output_format = OUTPUT_FORMAT;
 
 void
 stop(void)
@@ -291,13 +291,13 @@ pass_1(int argc, char **argv)
 }
 
 static void
-parse(char *s)
+parse(const char *s)
 {
 	DPRINTF(("--- start of parse of \"%s\" ---\n", s));
 
 	int i;
 	item_t *ip;
-	char *p;
+	const char *p;
 
 	for (p = s; *p; )
 		if (*p++ == '/')
@@ -379,7 +379,7 @@ pass_23(int n)
 }
 
 void
-newmodule(char *s)
+newmodule(const char *s)
 {
 	static char nmbuf[STRINGMAX];
 

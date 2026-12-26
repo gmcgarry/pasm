@@ -5,8 +5,8 @@
 
 #include "emitter.h"
 
-extern char *aoutpath;
-extern char *output_format;
+extern const char *aoutpath;
+extern const char *output_format;
 
 void
 outstart(void)

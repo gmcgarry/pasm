@@ -276,7 +276,7 @@ extern short	hllino;		/* high-level language line number */
 extern short	nerrors;	/* terminate at end of pass if set */
 extern short	sflag;		/* -s option (symbol table info) */
 extern const char	*progname;	/* for error messages */
-extern char	*modulename;	/* for error messages */
+extern const char	*modulename;	/* for error messages */
 extern common_t	*commons;	/* header of commons list */
 
 extern short	uflag;		/* if 1 make undefineds extern */
@@ -347,7 +347,7 @@ item_t	*fb_alloc(int);
 item_t	*fb_shift(int);
 
 /* pseuodo.c -> main.c */
-void	 newmodule(char *);
+void	 newmodule(const char *);
 void	 newequate(item_t *, int);
 void	 newident(item_t *, int);
 void	 newlabel(item_t *);

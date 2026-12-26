@@ -14,7 +14,7 @@ extern int nshstrtab;
 
 extern int nrelo;
 
-extern char *aoutpath;
+extern const char *aoutpath;
 
 static int reloc_partno;
 static int symtab_partno;

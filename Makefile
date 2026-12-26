@@ -3,8 +3,9 @@ YACC      ?= yacc
 
 COPTIONS  ?= -Wall -Wextra -Wstrict-prototypes -Wmissing-prototypes \
              -Wold-style-definition -Wshadow -Wformat=2 -Wpointer-arith \
-             -Wundef -Wredundant-decls -g
+             -Wundef -Wredundant-decls -Wwrite-strings -Wcast-qual -g
 LDOPTIONS ?=
+WERROR    ?= 0
 
 MACH      ?= i386
 TARGETS   := 1802 6502 6800 6809 68k 8051 8080 aarch64 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
@@ -18,6 +19,9 @@ endif
 BUILDDIR  := build/$(MACH)
 INCL      := -I$(BUILDDIR) -I. -I./$(MACH)
 CFLAGS    := $(INCL) $(COPTIONS) -DYYDEBUG=1 -Dmach_$(MACH) -DMACH=$(MACH)
+ifeq ($(WERROR),1)
+CFLAGS    += -Werror
+endif
 YFLAGS    := -d -l
 LDFLAGS   := $(LDOPTIONS)
 
