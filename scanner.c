@@ -53,7 +53,6 @@ static int instring(int);
 static int inescape(void);
 static int infbsym(const char*);
 
-static int nextchar(void);
 static void putval(int c);
 static int getval(int c);
 
@@ -85,6 +84,11 @@ yylex(void)
 		do {
 			c = nextchar();
 		} while (isspace(c) && c != '\n');
+#ifdef MACH_LEX
+		if ((c0 = mach_lex(c)) != 0) {
+			c = c0;
+		} else
+#endif
 		if (ISALPHA(c)) {
 			c = inident(c);
 		} else if (isdigit(c)) {
@@ -335,7 +339,7 @@ getval(int c)
 
 /* ---------- lexical scan in pass 1 ---------- */
 
-static int
+int
 nextchar(void)
 {
 	int c;
@@ -549,7 +553,7 @@ innumber(int c)
 #endif
 		}
 	}
-	if (radix == DEFAULT_RADIX && (c == 'f' || c == 'b'))
+	if (radix == default_radix && radix <= 10 && (c == 'f' || c == 'b'))
 		return infbsym(num);
 	v = 0;
 	while ((c = *p++)) {

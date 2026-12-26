@@ -350,6 +350,7 @@ int	pop_include();
 
 /* scanner.c */
 int	 hash(const char *);
+int	 nextchar(void);
 
 /* misc.c */
 VALUE_T	 load(const item_t *);
@@ -375,6 +376,9 @@ void	 emitf(int size, int negative);
 void mflag(const char *flag);
 void machstart(int pass);
 void machfinish(int pass);
+#ifdef MACH_LEX
+int mach_lex(int c);
+#endif
 
 /* out.c */
 void outstart();
