@@ -126,11 +126,37 @@ cpw y, #0x1000
 push a
 pop a" "a642b7107b046b043c10725c1234a3100090a310008884"
 
-# PIC 4-bank BANKSEL (banks 0, 1, 2, 3 -> RP0=STATUS<5>, RP1=STATUS<6>)
+# PIC14 4-bank BANKSEL (banks 0, 1, 2, 3 -> RP0=STATUS<5>, RP1=STATUS<6>)
 check_format pic hex ":1000000083120313831603138312031783160317" "banksel 0x000
 banksel 0x085
 banksel 0x105
 banksel 0x185"
+
+# PIC12 baseline runtime ISA selection via .device p12f508
+check_format pic hex ":10000000420C2500C501E501A3051009200A0600" ".device p12f508
+movlw 0x42
+movwf 0x05
+addwf 0x05, w
+addwf 0x05, f
+bsf 0x03, 5
+call 0x10
+goto 0x20
+tris 6"
+
+check_format pic hex ":0800000002004108A405C404" ".device p12f508
+option
+.dt 0x41
+banksel 0x20"
+
+# Negative test: PIC14-only instruction rejected on PIC12
+printf '.device p12f508\nreturn\n' > "$TMPDIR/pic12_bad.s"
+if ./pasm-pic -F hex -o "$TMPDIR/pic12_bad.hex" "$TMPDIR/pic12_bad.s" >/dev/null 2>&1; then
+	echo "FAIL [pic/pic12-reject-return]: expected error for PIC14-only instruction"
+	FAIL=$((FAIL + 1))
+else
+	echo "PASS [pic/pic12-reject-return]"
+	PASS=$((PASS + 1))
+fi
 
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"

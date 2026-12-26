@@ -20,7 +20,7 @@
 | `mips` | MIPS | `bin` |
 | `msp430` | TI MSP430 | `hex` |
 | `pdp11` | DEC PDP-11 | `bin` |
-| `pic` | Microchip PIC (midrange) | `hex` |
+| `pic` | Microchip PIC (PIC12 baseline & PIC14 midrange) | `hex` |
 | `riscv` | RISC-V | `hex` |
 | `stm8` | STMicroelectronics STM8 / ST7 / MC6805 | `hex` |
 | `thumb` | ARM Thumb | `bin` |

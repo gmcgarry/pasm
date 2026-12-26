@@ -14,22 +14,6 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-#if PIC_ISA == PIC14
-#define RETLW		0x3400
-#define FILEBITS	7
-#define OFFBITS		11
-#elif PIC_ISA == PIC12
-#define RETLW		0x800
-#define FILEBITS	5
-#define OFFBITS		9
-#else
-#error unrecognised ISA
-#endif
-
-#define FILEMASK	((1<<FILEBITS)-1)
-#define OFFMASK		(1<<OFFBITS)-1	/* 11-bit offsets */
-#define BITSHIFT	FILEBITS
-
 operation
 	: label
 	| label instr
@@ -55,47 +39,44 @@ rg	: NUMBER8 '-' NUMBER8
 	;
 #endif
 
-dtlist: expr					{ fit(fitx($1.val,8)); emit2(RETLW|$1.val); }
-	| dtlist ',' expr			{ fit(fitx($3.val,8)); emit2(RETLW|$3.val); }
-	| STRING				{ int i; for (i = 0; i < stringlen; i++) emit2(RETLW|stringbuf[i]); }
-	| dtlist ',' STRING			{ int i; for (i = 0; i < stringlen; i++) emit1(RETLW|stringbuf[i]); }
+dtlist: expr					{ emit_dt($1.val); }
+	| dtlist ',' expr			{ emit_dt($3.val); }
+	| STRING				{ int i; for (i = 0; i < stringlen; i++) emit_dt(stringbuf[i]); }
+	| dtlist ',' STRING			{ int i; for (i = 0; i < stringlen; i++) emit_dt(stringbuf[i]); }
 	;
 
 label	: IDENT					{ newident($1, DOTSCT); newlabel($1); }
 	;
 
-instr	: NOOP					{ emit2($1); }
-	| BYTEOP f optdir			{ emit2($1 | $3 | $2); }
-	| ONEOP f 				{ emit2($1 | $2); }
-	| BITOP f ',' b				{ emit2($1 | $4 | $2); }
-	| LITOP k8				{ emit2($1 | $2); }
-	| JMPOP off				{ emit2($1 | $2); }
-	| TRIS k3				{ emit2($1 | $2); }
+instr	: NOOP					{ emit_noop($1); }
+	| BYTEOP f optdir			{ emit_byteop($1, $2, $3); }
+	| ONEOP f				{ emit_oneop($1, $2); }
+	| BITOP f ',' b				{ emit_bitop($1, $2, $4); }
+	| LITOP k8				{ emit_litop($1, $2); }
+	| JMPOP expr				{ emit_jmpop($1, $2); }
+	| TRIS k3				{ emit_tris($2); }
 	;
 
-optdir	: /* empty  */				{ $$ = 0x80; if (pass == PASS_1) warning("using default destination of 1 (file)"); }
+optdir	: /* empty */				{ $$ = 1; if (pass == PASS_1) warning("using default destination of 1 (file)"); }
 	| ',' d					{ $$ = $2; }
 	;
 
-d	: expr					{ $$ = $1.val ? 0x80 : 0; }
+d	: expr					{ $$ = $1.val ? 1 : 0; }
 	| D					{ $$ = $1; }
 	;
 
-b	: expr					{ $$ = ($1.val & 0x07) << BITSHIFT; }
+b	: expr					{ $$ = $1.val & 0x07; }
 	;
 
-f	: expr					{ $$ = $1.val & FILEMASK; /* fit(fitx($$,FILEBITS)); */ }
-	| PSEUDOOP_BANKMASK '(' expr ')'	{ $$ = $3.val & FILEMASK; }
+f	: expr					{ $$ = $1.val; }
+	| PSEUDOOP_BANKMASK '(' expr ')'	{ $$ = $3.val; }
 	;
 
 k8	: expr					{ int v = $1.val; if ($1.typ != S_ABS) v >>= 1; $$ = v; fit(fitx($$,8)||fitx($$+128,8)); }
-        | SHIFTFUNC expr			{ int v = $2.val; if ($2.typ != S_ABS) v >>= 1; $$ = (v >> $1) & 0xff; fit(fitx($$,8)||fitx($$+128,8)); }
+	| SHIFTFUNC expr			{ int v = $2.val; if ($2.typ != S_ABS) v >>= 1; $$ = (v >> $1) & 0xff; fit(fitx($$,8)||fitx($$+128,8)); }
 	;
 
 k3	: absexp				{ $$ = $1; fit(fitx($1,3)); }
-	;
-
-off	: expr 					{ $$ = ($1.typ & S_ABS ? $1.val : $1.val >> 1); fit(fitx($$,OFFBITS)); }
 	;
 
 expr	: '$' absexp				{ $$.typ = S_ABS; $$.val = $2; }

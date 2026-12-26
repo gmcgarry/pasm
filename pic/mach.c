@@ -16,7 +16,7 @@
 
 #include <assert.h>
 #include <stdio.h>
-#include <strings.h> /* strncasecmp() */
+#include <strings.h> /* strcasecmp(), strncasecmp() */
 
 #include "as.h"
 #include "error.h"
@@ -25,25 +25,130 @@ extern sect_t sect[];
 
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
 
+int pic_isa = PIC14;
 static int config_addr = 0x2007;	/* word address */
 static int config_word = 0x3fff;
 
-static const struct { const char* name; int config_address; } devices[] = {
-	{ "p12f508", 0xFFF },
-	{ "p16f84", 0x2007 },
-	{ "p16f84a", 0x2007 },
-	{ "p16f627", 0x2007 },
-	{ "p16f628", 0x2007 },
-	{ "p16f628a", 0x2007 },
-	{ "p16f630", 0x2007 },
-	{ "p16f676", 0x2007 },
-	{ "p16f887", 0x2007 },
-	{ "p16f887a", 0x2007 },
+static const struct {
+	const char *name;
+	int isa;
+	int config_address;
+	int default_config;
+} devices[] = {
+	/* PIC12 (12-bit baseline) */
+	{ "p10f200", PIC12, 0x0FFF, 0x0FFF },
+	{ "p10f202", PIC12, 0x0FFF, 0x0FFF },
+	{ "p10f206", PIC12, 0x0FFF, 0x0FFF },
+	{ "p12f508", PIC12, 0x0FFF, 0x0FFF },
+	{ "p12f509", PIC12, 0x0FFF, 0x0FFF },
+	{ "p16f54",  PIC12, 0x0FFF, 0x0FFF },
+	{ "p16f57",  PIC12, 0x0FFF, 0x0FFF },
+
+	/* PIC14 (14-bit midrange) */
+	{ "p16f84",   PIC14, 0x2007, 0x3FFF },
+	{ "p16f84a",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f627",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f628",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f628a", PIC14, 0x2007, 0x3FFF },
+	{ "p16f630",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f676",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f887",  PIC14, 0x2007, 0x3FFF },
+	{ "p16f887a", PIC14, 0x2007, 0x3FFF },
+};
+
+/* { PIC14 opcode, PIC12 opcode }; -1 = unsupported on that ISA */
+static const int pic_opcodes[OP_COUNT][2] = {
+	/* byte-oriented */
+	[OP_ADDWF]  = { 0x0700, 0x01C0 },
+	[OP_ANDWF]  = { 0x0500, 0x0140 },
+	[OP_COMF]   = { 0x0900, 0x0240 },
+	[OP_DECF]   = { 0x0300, 0x00C0 },
+	[OP_DECFSZ] = { 0x0B00, 0x02C0 },
+	[OP_INCF]   = { 0x0A00, 0x0280 },
+	[OP_INCFSZ] = { 0x0F00, 0x03C0 },
+	[OP_IORWF]  = { 0x0400, 0x0100 },
+	[OP_MOVF]   = { 0x0800, 0x0200 },
+	[OP_RLF]    = { 0x0D00, 0x0340 },
+	[OP_RRF]    = { 0x0C00, 0x0300 },
+	[OP_SUBWF]  = { 0x0200, 0x0080 },
+	[OP_SWAPF]  = { 0x0E00, 0x0380 },
+	[OP_XORWF]  = { 0x0600, 0x0180 },
+	[OP_ADDWFC] = { 0x3D00, -1 },
+	[OP_ASRF]   = { 0x3700, -1 },
+	[OP_LSLF]   = { 0x3500, -1 },
+	[OP_LSRF]   = { 0x3600, -1 },
+	[OP_SUBWFB] = { 0x3B00, -1 },
+
+	/* single-operand */
+	[OP_CLRF]   = { 0x0180, 0x0060 },
+	[OP_MOVWF]  = { 0x0080, 0x0020 },
+
+	/* bit-oriented */
+	[OP_BCF]    = { 0x1000, 0x0400 },
+	[OP_BSF]    = { 0x1400, 0x0500 },
+	[OP_BTFSC]  = { 0x1800, 0x0600 },
+	[OP_BTFSS]  = { 0x1C00, 0x0700 },
+
+	/* literal */
+	[OP_ADDLW]  = { 0x3E00, -1 },
+	[OP_ANDLW]  = { 0x3900, 0x0E00 },
+	[OP_IORLW]  = { 0x3800, 0x0D00 },
+	[OP_MOVLW]  = { 0x3000, 0x0C00 },
+	[OP_RETLW]  = { 0x3400, 0x0800 },
+	[OP_SUBLW]  = { 0x3C00, -1 },
+	[OP_XORLW]  = { 0x3A00, 0x0F00 },
+
+	/* control */
+	[OP_CLRWDT] = { 0x0064, 0x0004 },
+	[OP_RETFIE] = { 0x0009, -1 },
+	[OP_RETURN] = { 0x0008, -1 },
+	[OP_SLEEP]  = { 0x0063, 0x0003 },
+	[OP_NOP]    = { 0x0000, 0x0000 },
+	[OP_CLRW]   = { 0x0100, 0x0040 },
+	[OP_OPTION] = { 0x0062, 0x0002 },
+	[OP_BRW]    = { 0x000B, -1 },
+	[OP_CALLW]  = { 0x000A, -1 },
+	[OP_RESET]  = { 0x0001, -1 },
+
+	/* jump/call */
+	[OP_CALL]   = { 0x2000, 0x0900 },
+	[OP_GOTO]   = { 0x2800, 0x0A00 },
+
+	/* tris */
+	[OP_TRIS]   = { 0x0060, 0x0000 },
 };
 
 #ifndef __TABLE_SIZE
 #define __TABLE_SIZE(x)	(sizeof(x)/sizeof((x)[0]))
 #endif
+
+static int
+pic_filebits(void)
+{
+	return (pic_isa == PIC12) ? 5 : 7;
+}
+
+static int
+pic_filemask(void)
+{
+	return (1 << pic_filebits()) - 1;
+}
+
+static int
+lookup_opcode(int op)
+{
+	int col = (pic_isa == PIC12) ? 1 : 0;
+	int opc;
+
+	assert(op >= 0 && op < OP_COUNT);
+	opc = pic_opcodes[op][col];
+	if (opc < 0) {
+		serror("instruction not supported on %s",
+		       pic_isa == PIC12 ? "PIC12" : "PIC14");
+		return 0;
+	}
+	return opc;
+}
 
 void
 setdevice(const char *name)
@@ -52,7 +157,9 @@ setdevice(const char *name)
 
 	for (i = 0; i < (int)__TABLE_SIZE(devices); i++) {
 		if (strcasecmp(name, devices[i].name) == 0) {
+			pic_isa = devices[i].isa;
 			config_addr = devices[i].config_address;
+			config_word = devices[i].default_config;
 			return;
 		}
 	}
@@ -69,6 +176,20 @@ setconfig(int word)
 void
 banksel(int regno)
 {
+	if (pic_isa == PIC12) {
+		/* Baseline PIC12 bank selection via FSR<5> and FSR<6> (FSR = 0x04) */
+		if (regno & 0x20)
+			emit2(0x05A4);	/* bsf FSR, 5 */
+		else
+			emit2(0x04A4);	/* bcf FSR, 5 */
+
+		if (regno & 0x40)
+			emit2(0x05C4);	/* bsf FSR, 6 */
+		else
+			emit2(0x04C4);	/* bcf FSR, 6 */
+		return;
+	}
+
 	/* Midrange PIC14 bank selection: RP0 = STATUS<5>, RP1 = STATUS<6> */
 	if (regno & 0x080)
 		emit2(0x1683);	/* bsf STATUS, 5: 01 01 101 0000011 */
@@ -82,10 +203,85 @@ banksel(int regno)
 }
 
 void
+emit_noop(int op)
+{
+	emit2(lookup_opcode(op));
+}
+
+void
+emit_byteop(int op, int f, int d)
+{
+	int bits = pic_filebits();
+	int mask = pic_filemask();
+	emit2(lookup_opcode(op) | ((d ? 1 : 0) << bits) | (f & mask));
+}
+
+void
+emit_oneop(int op, int f)
+{
+	emit2(lookup_opcode(op) | (f & pic_filemask()));
+}
+
+void
+emit_bitop(int op, int f, int b)
+{
+	int bits = pic_filebits();
+	int mask = pic_filemask();
+	emit2(lookup_opcode(op) | ((b & 0x07) << bits) | (f & mask));
+}
+
+void
+emit_litop(int op, int k8)
+{
+	emit2(lookup_opcode(op) | (k8 & 0xFF));
+}
+
+void
+emit_jmpop(int op, expr_t exp)
+{
+	int offbits;
+	int off = (exp.typ & S_ABS) ? exp.val : (exp.val >> 1);
+
+	if (pic_isa == PIC12)
+		offbits = (op == OP_CALL) ? 8 : 9;
+	else
+		offbits = 11;
+
+	fit(fitx(off, offbits));
+	emit2(lookup_opcode(op) | (off & ((1 << offbits) - 1)));
+}
+
+void
+emit_tris(int k3)
+{
+	emit2(lookup_opcode(OP_TRIS) | (k3 & 0x07));
+}
+
+void
+emit_dt(int val)
+{
+	fit(fitx(val, 8));
+	emit2(lookup_opcode(OP_RETLW) | (val & 0xFF));
+}
+
+void
 mflag(const char *flag)
 {
-	if (strncasecmp(flag, "cpu=", 4) == 0)
+	if (strncasecmp(flag, "cpu=", 4) == 0) {
 		setdevice(&flag[4]);
+	} else if (strncasecmp(flag, "isa=", 4) == 0) {
+		if (strcasecmp(&flag[4], "pic12") == 0) {
+			pic_isa = PIC12;
+			config_addr = 0x0FFF;
+			config_word = 0x0FFF;
+		} else if (strcasecmp(&flag[4], "pic14") == 0) {
+			pic_isa = PIC14;
+			config_addr = 0x2007;
+			config_word = 0x3FFF;
+		} else {
+			fatal("unrecognised PIC ISA \"%s\"", &flag[4]);
+		}
+	}
 }
 
 void

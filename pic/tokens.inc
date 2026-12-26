@@ -21,8 +21,6 @@
 %token <y_word> PSEUDOOP_DEVICE
 %token <y_word> PSEUDOOP_DT
 
-%token <y_word> W
-
 %token <y_word> SHIFTFUNC
 
 %token <y_word> BYTEOP
@@ -34,6 +32,6 @@
 %token <y_word> D
 %token <y_word> TRIS
 
-%type <y_word> b d f k8 k3 off
+%type <y_word> b d f k8 k3
 %type <y_word> optdir
 %type <y_word> dtlist
