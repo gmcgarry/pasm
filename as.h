@@ -55,7 +55,6 @@
  *	LISTING:	include listing facilities
  *	DEBUG:		for debugging purposes only
  *	TMPDIR:		directory for temporary files
- *      ASLD:           combined assembler/linker
  */
 
 /* ========== Machine dependent option/constant settings ========== */
@@ -340,9 +339,6 @@ extern FILE	*listfile;	/* copy of source text */
 #endif
 
 /* scanner.c */
-#ifdef ASLD
-char*	readident(int c);
-#endif
 item_t	*item_search(const char *);
 void	 item_insert(item_t *, int);
 void	 item_remove(item_t *);

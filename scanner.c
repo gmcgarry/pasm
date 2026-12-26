@@ -458,26 +458,6 @@ inident(int c)
 	return IDENT;
 }
 
-
-#ifdef ASLD
-char*
-readident(int c)
-{
-	int n = NAMEMAX;
-	char* p = name;
-
-	do
-	{
-		if (--n >= 0)
-			*p++ = c;
-		c = nextchar();
-	} while (ISALNUM(c));
-	*p++ = '\0';
-	peekc = c;
-	return (name);
-}
-#endif
-
 static void
 need_stringbuf()
 {

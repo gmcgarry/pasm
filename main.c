@@ -292,24 +292,6 @@ pass_1(int argc, char **argv)
 	machfinish(PASS_1);
 	commfinish();
 
-#ifdef ASLD
-	if (unresolved) {
-		int i;
-
-		nerrors++;
-		fflush(stdout);
-		fprintf(stderr, "%d unresolved references:\n", unresolved);
-		for (i = 0; i < H_SIZE; i++) {
-			item_t *ip = hashtab[H_GLOBAL+i];
-			while (ip != 0) {
-				if ((ip->i_type & (S_EXTERN|S_SCTMASK)) == (S_EXTERN|S_UND))
-					fprintf(stderr, "\t%s\n", ip->i_name);
-				ip = ip->i_next;
-			}
-		}
-	}
-#endif
-
 	DPRINTF(("------------- end of pass %d (1) -------------\n", pass));
 }
 
@@ -366,9 +348,6 @@ pass_23(int n)
 
 	int i;
 	sect_t *sp;
-#ifdef ASLD
-	ADDR_T base = 0;
-#endif
 
 	if (nerrors)
 		stop();
@@ -385,22 +364,6 @@ pass_23(int n)
 #endif
 	for (i = 0; i < FB_SIZE; i++)
 		fb_ptr[FB_FORW+i] = fb_ptr[FB_HEAD+i];
-#ifdef ASLD
-	for (i = 1; i < nsect; i++) {
-		sp = &sect[i];
-		if (sp->s_flag & BASED) {
-			base = sp->s_base;
-			if (base % sp->s_align)
-				fatal("base not aligned");
-		} else {
-			base += (sp->s_align - 1);
-			base -= (base % sp->s_align);
-			sp->s_base = base;
-		}
-		base += sp->s_size;
-		base += sp->s_comm;
-	}
-#endif
 	if (pass == PASS_3)
 		outstart();
 	for (sp = sect; sp < &sect[nsect]; sp++) {
@@ -473,10 +436,6 @@ commfinish(void)
 				ip->i_valu = addr;
 				ip->i_type &= ~S_TYPEMASK;
 			}
-#ifdef ASLD
-                        if ((sflag & SYM_EXT) && PASS_SYMB)
-                               newsymb(ip->i_name, ip->i_type & (S_EXTERN|S_SCTMASK), load(ip));
-#endif
 #ifdef THREE_PASS
                         if (pass == PASS_2) {
                                 ip->i_valu -= sp->s_gain;

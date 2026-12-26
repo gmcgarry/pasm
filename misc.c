@@ -53,26 +53,16 @@
 VALUE_T
 load(const item_t* ip)
 {
-        int sct = ip->i_type & S_SCTMASK;
+	int sct = ip->i_type & S_SCTMASK;
 	int typ = ip->i_type & S_TYPEMASK;
-#ifdef ASLD
-        if (sct == S_UND || sct ==  S_ABS)
-                return (ip->i_valu);
-        return (ip->i_valu + sect[sct].s_base);
-#else
 	if (sct == S_UND || typ == S_COMMON) {
-#if 0
-		DPRINTF(("!!!! symbol \"%s\" is undefined, needs to be relocated (type=0x%x)\n", ip->i_name, ip->i_type));
-#endif
 		if (pass == PASS_3) {
 			if (relonami != RELO_UNDEF)
-				//serror("relocation error (symbol='%s', relonami=%d, type=%08x)", ip->i_name ? ip->i_name : "<unknown>", relonami, ip->i_type);
 				serror("relocation error");
 			relonami = ip->i_valu;
 		}
 		return 0;
 	}
-#endif
 	return ip->i_valu;
 }
 
@@ -81,14 +71,9 @@ store(item_t* ip, VALUE_T val)
 {
 	DPRINTF(("store(%s, type=%x, val=%lx)\n", ip->i_name, ip->i_type, val));
 
-        int sct = ip->i_type & S_SCTMASK;
-#if 0 /* def ASLD */
-        if (sct != S_UND && sct != S_ABS)
-                val -= sect[sct].s_base;
-#else
+	int sct = ip->i_type & S_SCTMASK;
 	if (sct == S_UND)
 		return 0;
-#endif
 	assert(pass != PASS_3 || (ip->i_type & S_VAR) || ip->i_valu == val);
 	ip->i_valu = val;
 

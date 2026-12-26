@@ -169,9 +169,6 @@ program	: /* empty */
 #undef RELODONE
 
 operation: /* empty */
-#ifdef ASLD
-	| PSEUDOOP_MODULE IDENT			{ newmodule($2->i_name); }
-#endif
 #ifdef LISTING
 	| PSEUDOOP_LIST				{ if ($1) listtemp = listmode; else if ((dflag & 01000) == 0) listtemp = 0; }
 #endif
