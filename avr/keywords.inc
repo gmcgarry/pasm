@@ -17,6 +17,7 @@
 { 0,	PSEUDOOP_DEVICE,	0,		".device" },
 { 0,	PSEUDOOP_DEFINE,	0,		".def" },
 { 0,	PSEUDOOP_DATA,		1,		".db" },
+{ 0,	PSEUDOOP_DATA,		2,		".dw" },
 
 { 0,	PSEUDOOP_SEGMENT,	CSEG,		".cseg" },
 { 0,	PSEUDOOP_SEGMENT,	DSEG,		".dseg" },

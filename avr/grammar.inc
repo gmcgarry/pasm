@@ -19,12 +19,13 @@ operation
 	| BRANCHOP expr				{ branch($1, $2); }
 	| BRANCHOP_SREG imm3 ',' expr		{ branch($1 | $2, $4); }
 	| ONEOP reg8				{ emit2($1 | ($2 << 4)); }
-	| ONEOPI reg8 ',' imm8			{ emit2($1 | (($2 & 0x0f) << 4) | (($4 & 0xf0) << 4) | ($4 & 0x0f)); }
+	| ONEOPI regU ',' imm8			{ emit2($1 | (($2 & 0x0f) << 4) | (($4 & 0xf0) << 4) | ($4 & 0x0f)); }
+
 	| TWOOP reg8 ',' reg8			{ emit2($1 | ($2 << 4) | (($4 & 0x0f) << 0) | (($4 & 0x10) << 5)); }
 	| TWOOP_1 reg8				{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
 
-	| MNEMONIC_RJMP expr			{ jump($1, $2); }
-	| MNEMONIC_JMP expr			{ jump($1, $2); }
+	| MNEMONIC_RJMP expr			{ jump($1 & 0xffff, $2); }
+	| MNEMONIC_JMP expr			{ jump($1 & 0xffff, $2); }
 
 	| SKIPBITOP reg8 ',' imm3		{ emit2($1 | ($2 << 4) | $4); }
 
@@ -60,7 +61,7 @@ operation
 	| BITSET imm3				{ emit2($1 | ($1 << 4)); }
 	| BITLOAD reg8 ',' imm3			{ emit2($1 | ($1 << 4) | $4); }
 
-	| MNEMONIC_CBR reg8 ',' imm8		{ emit2($1 | ($2 << 4) | ($4 & 0x0f) | (($4 & 0xf0) << 4)); }
+	| MNEMONIC_CBR regU ',' imm8		{ emit2($1 | ($2 << 4) | ($4 & 0x0f) | (($4 & 0xf0) << 4)); }
 
 	/* aliases */
         | MNEMONIC_CLR reg8			{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
@@ -70,7 +71,7 @@ operation
         | MNEMONIC_ROL reg8           		{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
 
 	| PSEUDOOP_DEVICE IDENT			{ setdevice($2->i_name); }
-	| PSEUDOOP_DEFINE IDENT '=' REG8	{ $2->i_type = S_ABS; $2->i_valu = $4; }
+	| PSEUDOOP_DEFINE IDENT '=' reg8	{ $2->i_type = S_ABS; $2->i_valu = $4; }
 	| PSEUDOOP_SEGMENT			{
 							static const char *Names[] = { ".text", ".data", ".rodata" };
 							if ($1 >= (int)(sizeof(Names) / sizeof(Names[0]))) fatal("internal error, bad segment");
@@ -110,8 +111,8 @@ regw:	REG8					{ if ($1 != 24 && $1 != 26 && $1 != 28 && $1 != 30) serror("bad r
 	| IDENT					{ if (($1->i_type & S_SCTMASK) != S_ABS) serror("bad register alias"); $$ = ($1->i_valu - 24) / 2; }
 	;
 
-regU:	REG8					{ if ($1 < 16) serror("invalid register"); }
+regU:	reg8					{ if ($1 < 16) serror("invalid register"); }
 	;
 
-regV:	REG8					{ if ($1 < 16 || $1 > 23) serror("invalid register"); }
+regV:	reg8					{ if ($1 < 16 || $1 > 23) serror("invalid register"); }
 	;
