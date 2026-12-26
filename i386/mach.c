@@ -38,7 +38,6 @@
 
 #include "as.h"
 #include "error.h"
-#include "obj.h"
 
 #include "y.tab.h"
 
@@ -193,40 +192,6 @@ ea_1_16(int param)
 	}
 }
 
-static void
-emit_i386_reloc(expr_t exp, int rflags, int size, int pcrel_adj)
-{
-#ifdef OBJECT_FORMAT
-	if (obj_is_active() && relo_needed(exp.typ, rflags)) {
-		int64_t addend;
-
-		if (rflags & RELPC)
-			addend = (int64_t)exp.val - (int64_t)(size + pcrel_adj);
-		else
-			addend = (int64_t)exp.val;
-		if (obj_uses_rela()) {
-			newrelo_addend(exp.typ, rflags, addend);
-			exp.val = 0;
-		} else {
-			newrelo_addend(exp.typ, rflags, 0);
-			exp.val = (VALUE_T)addend;
-		}
-		if (size == 8)
-			emit8(exp.val);
-		else
-			emitx(exp.val, size);
-		return;
-	}
-#endif
-	if (rflags & RELPC)
-		exp.val -= (DOTVAL + size + pcrel_adj);
-	newrelo(exp.typ, rflags);
-	if (size == 8)
-		emit8(exp.val);
-	else
-		emitx(exp.val, size);
-}
-
 #ifdef ELF
 int
 mach_elf_info(struct elf_target_info *info)
@@ -322,9 +287,9 @@ ea_1_imm(int param, int imm_bytes)
 	if ((mod_1 == 0 && (reg_1 & 07) == 5) || mod_1 == 2) {
 		RELOMOVE(relonami, rel_1);
 		if (rip_rel_1)
-			emit_i386_reloc(exp_1, RELO4 | RELPC, 4, imm_bytes);
+			emit_reloc_val(exp_1, RELO4 | RELPC, 4, imm_bytes);
 		else
-			emit_i386_reloc(exp_1, RELO4, 4, 0);
+			emit_reloc_val(exp_1, RELO4, 4, 0);
 	} else if (mod_1 == 1) {
 		emit1((int)(exp_1.val));
 	}
@@ -470,7 +435,7 @@ ebranch(int opc, expr_t exp)
 			emit1(0x0F);
 			emit1(opc | 0x80);
 		}
-		emit_i386_reloc(exp, (address_long ? RELO4 : RELO2) | RELPC | RELPLT, address_long ? 4 : 2, 0);
+		emit_reloc_val(exp, (address_long ? RELO4 : RELO2) | RELPC | RELPLT, address_long ? 4 : 2, 0);
 	} else {
 		if (opc == 0xeb)
 			emit1(opc);
@@ -542,11 +507,11 @@ void
 opsize_exp(expr_t exp, int nobyte)
 {
 	if (!nobyte) {
-		emit_i386_reloc(exp, RELO1, 1, 0);
+		emit_reloc_val(exp, RELO1, 1, 0);
 	} else if (operand_long) {
-		emit_i386_reloc(exp, RELO4, 4, 0);
+		emit_reloc_val(exp, RELO4, 4, 0);
 	} else {
-		emit_i386_reloc(exp, RELO2, 2, 0);
+		emit_reloc_val(exp, RELO2, 2, 0);
 	}
 }
 
@@ -554,9 +519,9 @@ void
 adsize_exp(expr_t exp, int relpc)
 {
 	if (address_long) {
-		emit_i386_reloc(exp, RELO4 | relpc, 4, 0);
+		emit_reloc_val(exp, RELO4 | relpc, 4, 0);
 	} else {
-		emit_i386_reloc(exp, RELO2 | relpc, 2, 0);
+		emit_reloc_val(exp, RELO2 | relpc, 2, 0);
 	}
 }
 
@@ -702,7 +667,7 @@ callop(int opc)
 	} else {
 		emit1(opc >> 8);
 		RELOMOVE(relonami, rel_1);
-		emit_i386_reloc(exp_1, (address_long ? RELO4 : RELO2) | RELPC | RELPLT, address_long ? 4 : 2, 0);
+		emit_reloc_val(exp_1, (address_long ? RELO4 : RELO2) | RELPC | RELPLT, address_long ? 4 : 2, 0);
 	}
 }
 
@@ -797,7 +762,7 @@ mov(int opc)
 					emit1(0307);
 					ea_1(0 << 3);
 					RELOMOVE(relonami, rel_2);
-					emit_i386_reloc(exp_2, RELO4, 4, 0);
+					emit_reloc_val(exp_2, RELO4, 4, 0);
 				}
 			} else {
 				emit_prefixes(opc, -1, &op_1, 0);

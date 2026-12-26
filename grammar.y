@@ -57,30 +57,6 @@ _include "obj.h"
 
 static item_t	*last_it;
 
-static void
-emit_data_expr(expr_t e, int sz)
-{
-	int rflags = sz | MACHREL_BWR;
-
-	if (PASS_RELO) {
-#ifdef OBJECT_FORMAT
-		if (obj_is_active() && obj_uses_rela() && relo_needed(e.typ, rflags)) {
-			newrelo_addend(e.typ, rflags, (int64_t)e.val);
-			if (sz == QUADSIZE)
-				emit8(0);
-			else
-				emitx(0, sz);
-			return;
-		}
-#endif
-		newrelo(e.typ, rflags);
-	}
-	if (sz == QUADSIZE)
-		emit8(e.val);
-	else
-		emitx(e.val, sz);
-}
-
 %}
 
 /* ========== Machine independent Yacc definitions ========== */
@@ -402,15 +378,15 @@ sdcc_flags
 	;
 #endif
 
-datalist: expr					{ emit_data_expr($1, (int)$<y_word>0); }
-	| datalist ',' expr			{ emit_data_expr($3, (int)$<y_word>0); }
+datalist: expr					{ emit_reloc_val($1, (int)$<y_word>0 | MACHREL_BWR, (int)$<y_word>0, 0); }
+	| datalist ',' expr			{ emit_reloc_val($3, (int)$<y_word>0 | MACHREL_BWR, (int)$<y_word>0, 0); }
 	| STRING				{ int i; for (i = 0; i < stringlen; i++) emit1(stringbuf[i]); }
 	| datalist ',' STRING			{ int i; for (i = 0; i < stringlen; i++) emit1(stringbuf[i]); }
 	;
 
 data8list
-	: expr					{ emit_data_expr($1, QUADSIZE); }
-	| data8list ',' expr			{ emit_data_expr($3, QUADSIZE); }
+	: expr					{ emit_reloc_val($1, RELO8 | MACHREL_BWR, QUADSIZE, 0); }
+	| data8list ',' expr			{ emit_reloc_val($3, RELO8 | MACHREL_BWR, QUADSIZE, 0); }
 	;
 
 #ifdef USE_FLOAT

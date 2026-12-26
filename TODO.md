@@ -9,11 +9,6 @@
 - Preserve `.comm name, size, align` alignment (`optsize` in `grammar.y`) on `SHN_COMMON` symbols (`st_value`) instead of defaulting to `ALIGNSECT`.
 - Target the symbol itself (rather than `STT_SECTION`) for relocations referencing `STB_WEAK` (or `STB_GLOBAL`) symbols so weak symbol overrides across object files work with `ld`.
 
-### Core Simplifications & Cleanups
-- Add standard `#ifndef` include guards to `as.h`, `error.h`, and `emitter.h`.
-- Remove obsolete `strtab` linked list / `new_string()` in `symtab.c` and unused `nstrtab` / `nshstrtab` / `nrelo` globals now superseded by `obj.c`.
-- Extract a shared `REL`/`RELA` relocation-emission helper in `obj.c`/`out.c` (deduplicating the pattern shared by `grammar.y:emit_data_expr()` and `i386/mach.c:emit_i386_reloc()`) before wiring up additional ELF targets.
-
 ### Mach-O Output Format
 - Evaluate whether to add a minimal relocatable Mach-O (`MH_OBJECT`) output backend for Apple Silicon (`aarch64` / `x86_64`) alongside ELF, or rely on ELF + converter/linker workflows; define required load commands (`LC_SEGMENT_64`, `LC_SYMTAB`, `LC_BUILD_VERSION`) and Apple relocation types (`ARM64_RELOC_PAGE21`, `ARM64_RELOC_PAGEOFF12`, `ARM64_RELOC_BRANCH26`, etc.).
 - Guard all Mach-O-specific logic and directives behind `#ifdef COMPAT_MACHO` (including Apple Mach-O directives/relocations in `aarch64/` and any core Mach-O hooks).

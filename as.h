@@ -1,7 +1,5 @@
-/*
-#define ELF
-#define ELF64
-*/
+#ifndef AS_H
+#define AS_H
 
 /*
  * Copyright (c) 1987, 1990, 1993, 2005 Vrije Universiteit, Amsterdam, The Netherlands.
@@ -371,7 +369,7 @@ void	 align(int, int, int);
 void	 newrelo(int, int);
 void	 newrelo_addend(int, int, int64_t);
 int	 relo_needed(int, int);
-long	 new_string(const char *);
+void	 emit_reloc_val(expr_t, int, int, int);
 void	 newsymb(const char *, int, VALUE_T);
 void	 newsymb_sized(const char *, int, VALUE_T, VALUE_T);
 void	 ignore_ident(item_t *);
@@ -485,3 +483,5 @@ int	 mach_elf_reloc(int, int, int, int64_t *);
 #else
 #define DPRINTF(x)	do { } while (0)
 #endif
+
+#endif /* AS_H */

@@ -33,6 +33,9 @@
  * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#ifndef ERROR_H
+#define ERROR_H
+
 void yyerror(const char *);
 void nosect(void);
 void nofit(void);
@@ -48,3 +51,5 @@ void nofit(void);
 void serror(const char *, ...) PASM_PRINTF(1, 2);
 void warning(const char *, ...) PASM_PRINTF(1, 2);
 void fatal(const char *, ...) PASM_PRINTF(1, 2);
+
+#endif /* ERROR_H */

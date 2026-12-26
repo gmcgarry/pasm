@@ -6,8 +6,6 @@
 #include "error.h"
 #include "obj.h"
 
-int nrelo = 0;
-
 int
 relo_needed(int s, int typ)
 {
@@ -38,10 +36,8 @@ newrelo_addend(int s, int typ, int64_t addend)
 		return;
 	}
 
-	if (pass != PASS_3) {
-		nrelo++;
+	if (pass != PASS_3)
 		return;
-	}
 
 	iscomm = ((s & S_TYPEMASK) == S_COMMON);
 	sct = s & S_SCTMASK;
@@ -76,4 +72,39 @@ void
 newrelo(int s, int typ)
 {
 	newrelo_addend(s, typ, 0);
+}
+
+void
+emit_reloc_val(expr_t exp, int rflags, int size, int pcrel_adj)
+{
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(exp.typ, rflags)) {
+		int64_t addend;
+
+		if (rflags & RELPC)
+			addend = (int64_t)exp.val - (int64_t)(size + pcrel_adj);
+		else
+			addend = (int64_t)exp.val;
+		if (obj_uses_rela()) {
+			newrelo_addend(exp.typ, rflags, addend);
+			exp.val = 0;
+		} else {
+			newrelo_addend(exp.typ, rflags, 0);
+			exp.val = (VALUE_T)addend;
+		}
+		if (size == QUADSIZE)
+			emit8(exp.val);
+		else
+			emitx((ADDR_T)exp.val, size);
+		return;
+	}
+#endif
+	if (rflags & RELPC)
+		exp.val -= (DOTVAL + size + pcrel_adj);
+	if (PASS_RELO)
+		newrelo(exp.typ, rflags);
+	if (size == QUADSIZE)
+		emit8(exp.val);
+	else
+		emitx((ADDR_T)exp.val, size);
 }
