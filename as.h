@@ -247,6 +247,7 @@ typedef	struct sect sect_t;
 #define S_EXTERN	0x1000
 #define S_DOT		0x2000
 #define S_VAR		0x3000
+#define S_USED		0x4000
 
 #ifdef BYTES_REVERSED
 #ifdef WORDS_REVERSED
@@ -275,8 +276,10 @@ extern long	lineno;		/* input line number */
 extern short	hllino;		/* high-level language line number */
 extern short	nerrors;	/* terminate at end of pass if set */
 extern short	sflag;		/* -s option (symbol table info) */
+extern short	wflag;		/* -w / -W warning level */
 extern const char	*progname;	/* for error messages */
 extern const char	*modulename;	/* for error messages */
+extern const char	*current_filepath; /* full path of active source file */
 extern common_t	*commons;	/* header of commons list */
 
 extern short	uflag;		/* if 1 make undefineds extern */
@@ -361,6 +364,7 @@ void	 newrelo(int, int);
 long	 new_string(const char *);
 void	 newsymb(const char *, int, VALUE_T);
 
+void	add_include_path(const char* dir);
 void	push_include(const char* filename);
 int	pop_include(void);
 void	stop(void);

@@ -81,7 +81,7 @@ newident(item_t *ip, int typ)
 
 	if (pass == PASS_1) {
 		/* DPRINTF(("declare %s: %o\n", ip->i_name, typ)); */
-		if (ip->i_type & ~S_EXTERN)
+		if (ip->i_type & ~(S_EXTERN | S_USED))
 			serror("%s multiple declared", ip->i_name);
 		else
 			--unresolved;
@@ -195,7 +195,7 @@ newcomm(item_t *ip, ADDR_T val)
 			ip->i_type = S_COMMON|DOTSCT|(ip->i_type&S_EXTERN);
 			ip->i_valu = val;
 			new_common(ip);
-		} else if (ip->i_type == (S_COMMON|DOTSCT|(ip->i_type&S_EXTERN))) {
+		} else if ((ip->i_type & ~S_USED) == (S_COMMON|DOTSCT|(ip->i_type&S_EXTERN))) {
 			if (ip->i_valu < val)
 				ip->i_valu = val;
 		} else
@@ -300,30 +300,92 @@ new_common(item_t *ip)
 #ifndef INCDEPTH
 #define INCDEPTH	16
 #endif
+#ifndef MAXINCPATHS
+#define MAXINCPATHS	32
+#endif
+
+static const char *incpaths[MAXINCPATHS];
+static int nincpaths;
+
 static struct {
 	FILE *fp;
 	long lineno;
 	const char *module;
+	const char *filepath;
 } include_stack[INCDEPTH];
 static int include_stack_top;
 
 void
+add_include_path(const char *dir)
+{
+	if (nincpaths >= MAXINCPATHS)
+		fatal("too many -I include paths");
+	incpaths[nincpaths++] = dir;
+}
+
+static FILE *
+open_in_dir(const char *dir, size_t dirlen, const char *filename, char *outbuf, size_t outsz)
+{
+	int n;
+
+	if (dirlen > 0 && dir[dirlen - 1] == '/')
+		n = snprintf(outbuf, outsz, "%.*s%s", (int)dirlen, dir, filename);
+	else
+		n = snprintf(outbuf, outsz, "%.*s/%s", (int)dirlen, dir, filename);
+	if (n < 0 || (size_t)n >= outsz)
+		return NULL;
+	return fopen(outbuf, "r");
+}
+
+void
 push_include(const char* filename)
 {
-	FILE *fp;
+	FILE *fp = NULL;
+	char pathbuf[1024];
+	const char *opened = filename;
+	const char *slash;
+	int i;
 
-	DPRINTF(("push_include: stack=%d module=%s line=%d -> %s\n", include_stack_top, modulename, lineno, filename));
+	DPRINTF(("push_include: stack=%d module=%s line=%ld -> %s\n", include_stack_top, modulename, lineno, filename));
 
 	if (include_stack_top >= INCDEPTH)
 		fatal("too many nested include statements");
 
-	fp = fopen(filename, "r");
+	if (filename[0] == '/') {
+		fp = fopen(filename, "r");
+	} else {
+		/* 1. Relative to the directory of the currently active source file */
+		if (current_filepath != NULL) {
+			slash = strrchr(current_filepath, '/');
+			if (slash != NULL) {
+				fp = open_in_dir(current_filepath, (size_t)(slash - current_filepath),
+						 filename, pathbuf, sizeof(pathbuf));
+				if (fp != NULL)
+					opened = pathbuf;
+			}
+		}
+		/* 2. Relative to current working directory */
+		if (fp == NULL) {
+			fp = fopen(filename, "r");
+		}
+		/* 3. Search -I directories in order */
+		for (i = 0; fp == NULL && i < nincpaths; i++) {
+			fp = open_in_dir(incpaths[i], strlen(incpaths[i]),
+					 filename, pathbuf, sizeof(pathbuf));
+			if (fp != NULL)
+				opened = pathbuf;
+		}
+	}
 	if (!fp)
 		fatal("cannot open %s", filename);
 	include_stack[include_stack_top].fp = input;
 	include_stack[include_stack_top].lineno = lineno;
 	include_stack[include_stack_top].module = modulename;
+	include_stack[include_stack_top].filepath = current_filepath;
 	include_stack_top++;
+	current_filepath = remember(opened);
+	slash = strrchr(current_filepath, '/');
+	modulename = slash ? slash + 1 : current_filepath;
 	lineno = 0;
 	input = fp;
 }
@@ -342,8 +404,9 @@ pop_include(void)
 	input = include_stack[include_stack_top].fp;
 	lineno = include_stack[include_stack_top].lineno;
 	modulename = include_stack[include_stack_top].module;
+	current_filepath = include_stack[include_stack_top].filepath;
 
-	DPRINTF(("pop_include: returning to %s at line %d\n", modulename, lineno));
+	DPRINTF(("pop_include: returning to %s at line %ld\n", modulename, lineno));
 
 	return 1;
 }

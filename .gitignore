@@ -1,9 +1,19 @@
-**/*.o
-**/a.out
-**/*.swp
-/build/
-/pasm
-/pasm-*
-/parser.c
-/parser.y
-/y.tab.h
+# Build outputs
+build/
+pasm
+pasm-*
+a.out
+
+# Legacy / stray parser outputs
+parser.c
+parser.o
+parser.y
+y.tab.c
+y.tab.h
+
+# Assembled artifacts
+*.o
+*.bin
+*.hex
+*.srec
+*.tmp

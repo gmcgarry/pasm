@@ -90,6 +90,8 @@ fatal(const char* s, ...)
 	va_end(ap);
 }
 
+#define MAXERRORS 20
+
 /* VARARGS1 */
 void
 serror(const char* s, ...)
@@ -99,9 +101,11 @@ serror(const char* s, ...)
 
 	nerrors++;
 	diag("\n", s, ap);
-	stop();
 
 	va_end(ap);
+
+	if (nerrors >= MAXERRORS)
+		fatal("too many errors");
 }
 
 /* VARARGS1 */
@@ -109,11 +113,12 @@ void
 warning(const char* s, ...)
 {
 	va_list ap;
+
+	if (wflag < 0)
+		return;
 	va_start(ap, s);
 
-/*	nerrors++; */
 	diag(" (warning)\n", s, ap);
-/*	stop(); */
 
 	va_end(ap);
 }

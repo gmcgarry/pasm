@@ -63,8 +63,10 @@ long	lineno;
 short	hllino;
 short	nerrors;
 short	sflag = SYM_DEF;
+short	wflag = 0;
 const char	*progname;
 const char	*modulename;
+const char	*current_filepath;
 common_t	*commons;
 short	uflag;
 #ifdef LISTING
@@ -136,6 +138,21 @@ static void
 usage(void)
 {
 	banner();
+	printf("Usage: %s [options] file ...\n", progname ? progname : "pasm");
+	printf("Options:\n");
+	printf("  -o <file>   Output file (default: a.out)\n");
+	printf("  -F <fmt>    Output format (bin, hex, hex32, srec2, srec3, srec4, ti, tdr, byte, od, oct)\n");
+	printf("  -I <dir>    Add directory to .include search path\n");
+	printf("  -m <arg>    Target-specific option\n");
+	printf("  -d[octal]   Enable listing (default 0700)\n");
+	printf("  -b          Disable branch/size optimization\n");
+	printf("  -u          Treat undefined symbols as external\n");
+	printf("  -s[octal]   Symbol table verbosity\n");
+	printf("  -w          Suppress warnings\n");
+	printf("  -W / -Wall  Enable extra warnings (e.g. unused local symbols)\n");
+	printf("  -D          Enable parser debug trace\n");
+	printf("  -v          Print version banner\n");
+	printf("  -h          Print this help and exit\n");
 	stop();
 }
 
@@ -223,6 +240,22 @@ main(int argc, char **argv)
 			bflag = 1;
 #endif
 			break;
+		case 'I':
+			if (*p != '\0') {
+				add_include_path(p);
+				break;
+			}
+			argv[i] = 0;
+			if (++i >= argc)
+				fatal("-I needs directory");
+			add_include_path(argv[i]);
+			break;
+		case 'w':
+			wflag = -1;
+			break;
+		case 'W':
+			wflag = 1;
+			break;
 		case 'h':
 			usage();
 			break;
@@ -275,11 +308,13 @@ pass_1(int argc, char **argv)
 			continue;
 		if (p[0] == '-' && p[1] == '\0') {
 			input = stdin;
+			current_filepath = NULL;
 			parse("STDIN");
 			continue;
 		}
 		if ((input = fopen(p, "r")) == NULL)
 			fatal("cannot open %s", p);
+		current_filepath = p;
 		parse(p);
 		fclose(input);
 	}
@@ -314,11 +349,15 @@ parse(const char *s)
 		for (ip = hashtab[H_LOCAL+i]; ip; ip = ip->i_next) {
 			if (ip->i_type & S_EXTERN)
 				continue;
-			if (ip->i_type != S_UND)
-				continue;
-			if (!uflag)
-				serror("undefined symbol %s", ip->i_name);
-			ip->i_type |= S_EXTERN;
+			if ((ip->i_type & ~S_USED) == S_UND) {
+				if (!uflag)
+					serror("undefined symbol %s", ip->i_name);
+				ip->i_type |= S_EXTERN;
+			} else if (wflag > 0 &&
+				   (ip->i_type & (S_USED | S_SECTION)) == 0 &&
+				   ip->i_name[0] != '.') {
+				warning("unused local symbol %s", ip->i_name);
+			}
 		}
 	}
 

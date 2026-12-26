@@ -1,5 +1,10 @@
 CC        ?= gcc
 YACC      ?= yacc
+INSTALL   ?= install
+PREFIX    ?= /usr/local
+BINDIR    ?= $(PREFIX)/bin
+MANDIR    ?= $(PREFIX)/share/man/man1
+DESTDIR   ?=
 
 COPTIONS  ?= -Wall -Wextra -Wstrict-prototypes -Wmissing-prototypes \
              -Wold-style-definition -Wshadow -Wformat=2 -Wpointer-arith \
@@ -10,7 +15,7 @@ WERROR    ?= 0
 MACH      ?= i386
 TARGETS   := 1802 6502 6800 6809 68k 8051 8080 aarch64 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
 
-ifeq ($(filter all-targets list-targets test test-isa test-coverage distclean,$(MAKECMDGOALS)),)
+ifeq ($(filter all-targets list-targets test test-isa test-coverage install-all uninstall distclean,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(MACH)/machdef.h),)
 $(error Unknown target '$(MACH)'. Valid targets: $(TARGETS))
 endif
@@ -50,7 +55,7 @@ CORE_OBJ  := $(addprefix $(BUILDDIR)/,$(CORE_SRC:.c=.o))
 MACH_OBJ  := $(BUILDDIR)/mach.o
 OBJS      := $(BUILDDIR)/parser.o $(CORE_OBJ) $(MACH_OBJ)
 
-.PHONY: all all-targets list-targets test test-isa test-coverage clean distclean
+.PHONY: all all-targets list-targets test test-isa test-coverage install install-all uninstall clean distclean
 
 all: pasm-$(MACH)
 
@@ -98,6 +103,24 @@ $(BUILDDIR)/%.o: %.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.
 
 $(MACH_OBJ): $(MACH)/mach.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.h
 	$(CC) $(CFLAGS) -c $< -o $@
+
+install: pasm-$(MACH)
+	$(INSTALL) -d $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)
+	$(INSTALL) -m 755 pasm-$(MACH) $(DESTDIR)$(BINDIR)/pasm-$(MACH)
+	$(INSTALL) -m 644 pasm.1 $(DESTDIR)$(MANDIR)/pasm.1
+
+install-all: all-targets
+	$(INSTALL) -d $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)
+	@for m in $(TARGETS); do \
+		$(INSTALL) -m 755 pasm-$$m $(DESTDIR)$(BINDIR)/pasm-$$m || exit 1; \
+	done
+	$(INSTALL) -m 644 pasm.1 $(DESTDIR)$(MANDIR)/pasm.1
+
+uninstall:
+	@for m in $(TARGETS); do \
+		rm -f $(DESTDIR)$(BINDIR)/pasm-$$m; \
+	done
+	rm -f $(DESTDIR)$(MANDIR)/pasm.1
 
 clean:
 	rm -rf $(BUILDDIR) pasm-$(MACH)

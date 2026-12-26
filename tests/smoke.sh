@@ -298,5 +298,47 @@ nop" "1f2003d5"
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"
 
+# Driver checks: -I search path, relative .include, multi-error reporting, -W/-w
+inc_dir="$TMPDIR/inc"
+sub_dir="$TMPDIR/sub"
+mkdir -p "$inc_dir" "$sub_dir"
+printf '.equ VAL, 0x42\n' > "$inc_dir/defs.inc"
+printf '.byte VAL\n' > "$sub_dir/rel.inc"
+printf '.include "defs.inc"\n.include "rel.inc"\n' > "$sub_dir/main.s"
+if ./pasm-i386 -I "$inc_dir" -F bin -o "$TMPDIR/inc.bin" "$sub_dir/main.s" 2>"$TMPDIR/err"; then
+	got=$(od -An -tx1 -v "$TMPDIR/inc.bin" | tr -d ' \n')
+	if [ "$got" = "42" ]; then
+		echo "PASS [driver/include-path]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [driver/include-path]: got $got expected 42"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [driver/include-path]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+printf '.byte undef_a\n.byte undef_b\n' > "$TMPDIR/multi.s"
+if ./pasm-i386 -F bin -o "$TMPDIR/multi.bin" "$TMPDIR/multi.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [driver/multi-error]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+elif grep -q "undef_a" "$TMPDIR/err" && grep -q "undef_b" "$TMPDIR/err"; then
+	echo "PASS [driver/multi-error]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [driver/multi-error]: expected both errors, got: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+printf 'unused_sym:\n.byte 1\n' > "$TMPDIR/warn.s"
+if ./pasm-i386 -W -F bin -o "$TMPDIR/warn.bin" "$TMPDIR/warn.s" 2>"$TMPDIR/err" && grep -q "unused local symbol unused_sym" "$TMPDIR/err"; then
+	echo "PASS [driver/warn-unused]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [driver/warn-unused]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

@@ -160,7 +160,7 @@ program	: /* empty */
 	| program operation '\n'		{ lineno++; LISTLINE(1); RELODONE; }
 	| program '#' NUMBER8 STRING '\n'	{ lineno = $3; modulename = remember(stringbuf); LISTLINE(1); RELODONE; }
 	| program error '\n'			{ serror("syntax error"); yyerrok; lineno++; LISTLINE(1); RELODONE; }
-	| program PSEUDOOP_INCLUDE STRING	{ push_include(stringbuf); }
+	| program PSEUDOOP_INCLUDE STRING	{ if (pass == PASS_1) push_include(stringbuf); }
 	;
 #undef LISTLINE
 #undef RELODONE
@@ -327,7 +327,7 @@ expr	: error					{ serror("expr syntax err"); $$.val = 0; $$.typ = S_UND; }
 	;
 
 sexpr	: NUMBER8				{ $$.val = $1; $$.typ = S_ABS; }
-	| id_fb					{ $$.val = load($1); last_it = $1; $$.typ = $1->i_type & S_SCTMASK; }
+	| id_fb					{ $1->i_type |= S_USED; $$.val = load($1); last_it = $1; $$.typ = $1->i_type & S_SCTMASK; }
 	| expr OP_OO expr			{ $$.val = ($1.val || $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
 	| expr OP_AA expr			{ $$.val = ($1.val && $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
 	| expr '|' expr				{ $$.val = ($1.val | $3.val); $$.typ = combine($1.typ, $3.typ, 0); }

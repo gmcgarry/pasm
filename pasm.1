@@ -1,0 +1,200 @@
+.TH PASM 1 "2026" "pasm" "User Commands"
+.SH NAME
+pasm \- portable cross-platform assembler
+.SH SYNOPSIS
+.BI pasm- arch
+.RI [ options ]
+.IR file " ..."
+.SH DESCRIPTION
+.B pasm
+is a portable cross-platform assembler based on the Amsterdam Compiler Kit (ACK)
+assembler framework paired with multi-format binary, Intel HEX, and Motorola
+S-Record output emitters.
+Each target architecture is built as a standalone executable named
+.BI pasm- arch\fR.
+.PP
+Supported architectures include:
+.BR 1802 ,
+.BR 6502 ,
+.BR 6800 ,
+.BR 6809 ,
+.BR 68k ,
+.BR 8051 ,
+.BR 8080 ,
+.BR aarch64 ,
+.BR arm ,
+.BR avr ,
+.BR csky ,
+.BR i386 ,
+.BR mips ,
+.BR msp430 ,
+.BR pdp11 ,
+.BR pic ,
+.BR riscv ,
+.BR stm8 ,
+.BR thumb ,
+.BR xtensa ,
+and
+.BR z8 .
+.SH OPTIONS
+.TP
+.BI \-o " file"
+Write output to
+.I file
+(default:
+.BR a.out ).
+.TP
+.BI \-F " fmt"
+Select output format, overriding the target default.
+Supported formats are
+.BR bin ,
+.BR hex ,
+.BR hex32 ,
+.BR srec2 ,
+.BR srec3 ,
+.BR srec4 ,
+.BR ti ,
+.BR tdr ,
+.BR byte ,
+.BR od ,
+and
+.BR oct .
+.TP
+.BI \-I " dir"
+Add
+.I dir
+to the search path for
+.B .include
+directives.
+Relative
+.B .include
+paths are searched first relative to the directory of the including file,
+then relative to the current working directory, and finally in each
+.B \-I
+directory in order.
+.TP
+.BI \-m " arg"
+Pass a target-specific option to the backend (for example,
+.B \-m32
+or
+.B \-m64
+on
+.B i386
+and
+.BR riscv ,
+or
+.B \-m cpu=...
+on targets that support CPU selection).
+.TP
+.BI \-d [ octal ]
+Enable assembly listing controlled by an octal bitmask (default
+.BR 0700 ).
+Bits
+.BR 0001 / 0002
+enable pass-1 addresses/bytes;
+.BR 0010 / 0020 / 0040
+enable pass-2 addresses/bytes/source;
+.BR 0100 / 0200 / 0400
+enable pass-3 addresses/bytes/source;
+.B 1000
+forces listing regardless of
+.BR .list / .nolist .
+.TP
+.B \-b
+Disable three-pass branch and size optimization.
+.TP
+.B \-u
+Treat undefined symbols as external instead of reporting errors.
+.TP
+.BI \-s [ octal ]
+Control symbol table verbosity (octal bitmask).
+.TP
+.B \-w
+Suppress assembler warnings.
+.TP
+.BR \-W ", " \-Wall
+Enable extra assembler diagnostics (such as warnings for unused local symbols).
+.TP
+.B \-D
+Enable yacc parser debug trace (when compiled with
+.BR YYDEBUG=1 ).
+.TP
+.BR \-v ", " \-r
+Print the version and target architecture banner.
+.TP
+.B \-h
+Print usage summary and exit.
+.SH DIRECTIVES
+Common core directives available across targets:
+.TP
+.B Data
+.BR .byte ,
+.BR .word ,
+.BR .dword ,
+.BR .long ,
+.BR .quad ,
+.BR .ascii ,
+.BR .asciz ,
+.BR .string ,
+.BR .zero ,
+.BR .fill ,
+.BR .space
+.TP
+.B Location and alignment
+.BR .org ,
+.BR .base ,
+.BR .align ,
+.BR .seek
+(plus
+.BR .p2align ,
+.B .balign
+under
+.BR COMPAT_GAS )
+.TP
+.B Sections and symbols
+.BR .sect ,
+.BR .section ,
+.BR .comm ,
+.BR .equ ,
+.BR .set ,
+.BR .local ,
+.BR .export ,
+.BR .extern ,
+.BR .define
+(plus
+.BR .global ,
+.BR .globl ,
+.BR .weak ,
+.BR .size ,
+.B .type
+under
+.BR COMPAT_GAS )
+.TP
+.B Control
+.BR .include ,
+.BR .radix ,
+.BR .assert ,
+.BR .list ,
+.BR .nolist ,
+.BR .message ,
+.BR .end
+.SH EXAMPLES
+Assemble a 6502 program to raw binary with a pass-3 listing:
+.PP
+.RS
+.nf
+pasm-6502 -d1700 -F bin -o prog.bin prog.s
+.fi
+.RE
+.PP
+Assemble an x86-64 program using an include directory:
+.PP
+.RS
+.nf
+pasm-i386 -m64 -I include/ -F bin -o prog.bin prog.s
+.fi
+.RE
+.SH EXIT STATUS
+Returns 0 on success, or non-zero if any assembly or I/O error occurred.
+.SH SEE ALSO
+.BR as (1)

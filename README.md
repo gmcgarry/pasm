@@ -48,8 +48,14 @@ This builds per-target intermediates under `build/6502/` and produces `pasm-6502
 
 Useful targets:
 - `make all-targets` — build all 21 target assemblers
+- `make WERROR=1 all-targets` — build all 21 targets treating compiler warnings as errors (works with both `CC=gcc` and `CC=clang`)
 - `make list-targets` — print all valid `MACH` values
-- `make test` — run the smoke test suite across representative targets and output formats
+- `make test` — run the smoke test suite (`tests/smoke.sh`) and all 21 per-target ISA test suites (`tests/run_isa.py`)
+- `make test-isa` — run all `<arch>/isa.test` instruction encoding suites
+- `make test-coverage` — run ISA tests and report mnemonic coverage vs each target's `keywords.inc`
+- `python3 tests/run_isa.py --oracle aarch64 arm riscv msp430 avr i386` — cross-verify `isa.test` encodings byte-for-byte against `clang` / GNU `as`
+- `python3 tests/run_isa.py --fuzz 100 aarch64 i386 arm riscv` — run randomized operand-combination cross-checks against `clang`
+- `make MACH=6502 install` / `make install-all` — install `pasm-<arch>` and `pasm.1` (respects `PREFIX` and `DESTDIR`)
 - `make MACH=6502 clean` — remove `build/6502/` and `pasm-6502`
 - `make distclean` — remove `build/` and all `pasm-*` binaries
 
@@ -65,14 +71,17 @@ pasm-<arch> [options] input.s [...]
 | --- | --- |
 | `-o <file>` | Output file path (default: `a.out`). |
 | `-F <fmt>` | Output format (overrides the target's default). |
-| `-m <arg>` | Pass a target-specific flag (e.g., `-m cpu=<device>`). |
+| `-I <dir>` | Add `<dir>` to the `.include` search path (relative `.include` paths are resolved relative to the including file first, then CWD, then `-I` directories). |
+| `-m <arg>` | Pass a target-specific flag (e.g., `-m32`, `-m64`, `-m cpu=<device>`). |
 | `-d[onum]` | Enable assembly listing using an octal bitmask (default `0700` when `-d` is given without a value; bit `1000` forces listing without `.list`). |
 | `-b` | Disable three-pass branch/size optimization. |
 | `-u` | Treat undefined symbols as external. |
 | `-s[onum]` | Control symbol table verbosity (octal bitmask). |
+| `-w` | Suppress assembler warnings. |
+| `-W` / `-Wall` | Enable extra assembler diagnostics (e.g., unused local symbols). |
 | `-D` | Enable parser debug output (when built with `YYDEBUG=1`). |
 | `-v` | Print version and target banner. |
-| `-h` | Print banner and exit. |
+| `-h` | Print usage summary and exit. |
 
 ### Listing Bitmask (`-d`)
 
