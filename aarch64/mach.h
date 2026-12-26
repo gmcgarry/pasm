@@ -47,6 +47,19 @@
 #define SH_ASR		2
 #define SH_ROR		3
 
+/* AArch64 target-specific relocation tags (packed into bits 4..11 of reltype) */
+#define A64_RELO_MASK		0x0FF0
+#define A64_RELO_CALL26		(1 << 4)
+#define A64_RELO_JUMP26		(2 << 4)
+#define A64_RELO_CONDBR19	(3 << 4)
+#define A64_RELO_TSTBR14	(4 << 4)
+#define A64_RELO_ADR21		(5 << 4)
+#define A64_RELO_ADRP21		(6 << 4)
+#define A64_RELO_ADD_LO12	(7 << 4)
+#define A64_RELO_LDST_LO12	(8 << 4)
+#define A64_RELO_LD_LIT19	(9 << 4)
+#define A64_RELO_LDST128	(10 << 4)
+
 /* Apple Mach-O / ELF relocation modifier tags */
 #define MOD_NONE	0
 #define MOD_PAGE	1
@@ -133,4 +146,3 @@ void emit_vec_fp_bin(int opc, int vd, int vn, int vm);
 void emit_vec_fp_un(int opc, int vd, int vn);
 void emit_vec_dup(int vd, int rn);
 void emit_sys_imm(int opc, int64_t imm16);
-void emit_p2align(int64_t p2);

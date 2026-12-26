@@ -17,6 +17,10 @@
  */
 
 #define COMPAT_APPLE		/* Apple Silicon / Mach-O assembler syntax */
+#define COMPAT_GAS
+#define COMPAT_ELF
+#define ELF
+#define ELFM		"%"
 
 #define LISTING
 #define THREE_PASS
@@ -33,7 +37,7 @@
 
 /* Apple assembler uses ';' and '//' for comments */
 #define ASC_COMMENT	';'
-#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.')
+#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.' || (c) == '%')
 #define ISALNUM(c)	(isalnum(c) || (c) == '_' || (c) == '.')
 
 #define OUTPUT_FORMAT	"bin"

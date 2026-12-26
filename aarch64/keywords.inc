@@ -17,10 +17,6 @@
  */
 
 /* Apple Mach-O / GAS compatibility directives */
-{ 0,	PSEUDOOP_GLOBAL,	0,	".globl"	},
-{ 0,	PSEUDOOP_P2ALIGN,	0,	".p2align"	},
-{ 0,	PSEUDOOP_TEXT,		0,	".text"		},
-{ 0,	PSEUDOOP_DATASECT,	0,	".data"		},
 { 0,	PSEUDOOP_CONST,		0,	".const"	},
 { 0,	PSEUDOOP_DATA,		2,	".short"	},
 { 0,	PSEUDOOP_DATA,		2,	".hword"	},
@@ -28,9 +24,10 @@
 { 0,	PSEUDOOP_BUILDVER,	0,	".build_version" },
 { 0,	PSEUDOOP_PRIVATE_EXTERN,0,	".private_extern" },
 
-/* Apple Mach-O relocation modifiers (@PAGE, @PAGEOFF, @GOTPAGE, @GOTPAGEOFF) */
+/* Apple Mach-O (@PAGE/@PAGEOFF) and ELF (:lo12:) relocation modifiers */
 { 0,	RELOC_MOD,	MOD_PAGE,	"page"		},
 { 0,	RELOC_MOD,	MOD_PAGEOFF,	"pageoff"	},
+{ 0,	RELOC_MOD,	MOD_PAGEOFF,	"lo12"		},
 { 0,	RELOC_MOD,	MOD_GOTPAGE,	"gotpage"	},
 { 0,	RELOC_MOD,	MOD_GOTPAGEOFF,	"gotpageoff"	},
 

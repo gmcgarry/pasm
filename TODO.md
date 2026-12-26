@@ -3,7 +3,7 @@
 ## Core / Cross-Target
 
 ### Minimal ELF Backend
-- Enable `#define ELF`, `COMPAT_GAS` / `COMPAT_ELF`, and `mach_elf_info()` / `mach_elf_reloc()` hooks on remaining ELF-capable targets (`riscv`, `arm`, `thumb`, `68k`, `mips`, `aarch64`, `msp430`, `avr`, `xtensa`, `csky`).
+- Enable `#define ELF`, `COMPAT_GAS` / `COMPAT_ELF`, and `mach_elf_info()` / `mach_elf_reloc()` hooks on remaining ELF-capable targets (`riscv`, `arm`, `thumb`, `68k`, `mips`, `msp430`, `avr`, `xtensa`, `csky`).
 - Add `movabsq $sym, %rax` (`RELO8` / `R_X86_64_64`) support in `i386/mach.c` if full 64-bit absolute code-model immediates are needed.
 - Optionally emit an empty `.note.GNU-stack` (`SHT_PROGBITS`, flags `0`) section in `elf.c` (when not explicitly defined) to silence modern GNU `ld` executable-stack warnings.
 - Preserve `.comm name, size, align` alignment (`optsize` in `grammar.y`) on `SHN_COMMON` symbols (`st_value`) instead of defaulting to `ALIGNSECT`.

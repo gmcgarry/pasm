@@ -21,6 +21,7 @@
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 #include "y.tab.h"
 
 struct a64_mem cur_mem;
@@ -60,15 +61,55 @@ mach_lex(int c)
 	return 0;
 }
 
-void
-emit_p2align(int64_t p2)
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
 {
-	if (p2 < 0 || p2 > 16) {
-		serror("invalid .p2align value");
-		return;
-	}
-	align(1 << (int)p2, 0, 0);
+	info->elf_class = ELFCLASS64;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_AARCH64;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
 }
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	int tag = reltype & A64_RELO_MASK;
+
+	(void)addend;
+	switch (tag) {
+	case A64_RELO_CALL26:   return R_AARCH64_CALL26;
+	case A64_RELO_JUMP26:   return R_AARCH64_JUMP26;
+	case A64_RELO_CONDBR19: return R_AARCH64_CONDBR19;
+	case A64_RELO_TSTBR14:  return R_AARCH64_TSTBR14;
+	case A64_RELO_ADR21:    return R_AARCH64_ADR_PREL_LO21;
+	case A64_RELO_ADRP21:   return R_AARCH64_ADR_PREL_PG_HI21;
+	case A64_RELO_ADD_LO12: return R_AARCH64_ADD_ABS_LO12_NC;
+	case A64_RELO_LD_LIT19: return R_AARCH64_LD_PREL_LO19;
+	case A64_RELO_LDST128:  return R_AARCH64_LDST128_ABS_LO12_NC;
+	case A64_RELO_LDST_LO12:
+		if (size == 1) return R_AARCH64_LDST8_ABS_LO12_NC;
+		if (size == 2) return R_AARCH64_LDST16_ABS_LO12_NC;
+		if (size == 4) return R_AARCH64_LDST32_ABS_LO12_NC;
+		if (size == 8) return R_AARCH64_LDST64_ABS_LO12_NC;
+		return -1;
+	default:
+		break;
+	}
+	if (is_pcrel) {
+		if (size == 8) return R_AARCH64_PREL64;
+		if (size == 4) return R_AARCH64_PREL32;
+		if (size == 2) return R_AARCH64_PREL16;
+	} else {
+		if (size == 8) return R_AARCH64_ABS64;
+		if (size == 4) return R_AARCH64_ABS32;
+		if (size == 2) return R_AARCH64_ABS16;
+	}
+	return -1;
+}
+#endif
 
 static void
 check_same_width(int r1, int r2)
@@ -143,8 +184,17 @@ emit_addsub_imm(int opc, int rd, int rn, expr_t imm, int shift, int mod)
 		serror("sp/wsp not valid as destination for adds/subs immediate");
 
 	if (mod == MOD_PAGEOFF || mod == MOD_GOTPAGEOFF) {
-		v = imm.val & 0xFFF;
-		shift = 0;
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && (imm.typ & S_SCTMASK) != S_ABS) {
+			newrelo_addend(imm.typ, RELO4 | A64_RELO_ADD_LO12, (int64_t)imm.val);
+			v = 0;
+			shift = 0;
+		} else
+#endif
+		{
+			v = imm.val & 0xFFF;
+			shift = 0;
+		}
 	} else if (v < 0 && v >= -4095 && shift == 0) {
 		/* Convert add #-k -> sub #k and vice versa */
 		opc ^= 2;
@@ -444,8 +494,15 @@ emit_unary(int opc, int rd, int rn)
 void
 emit_branch26(int is_link, expr_t target)
 {
+	int rflags = RELO4 | RELPC | (is_link ? A64_RELO_CALL26 : A64_RELO_JUMP26);
 	int64_t off = target.val - DOTVAL;
 
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(target.typ, rflags)) {
+		newrelo_addend(target.typ, rflags, (int64_t)target.val);
+		off = 0;
+	} else
+#endif
 	if (pass != PASS_1) {
 		if (off & 3)
 			serror("misaligned branch target");
@@ -459,8 +516,15 @@ emit_branch26(int is_link, expr_t target)
 void
 emit_bcond(int cond, expr_t target)
 {
+	int rflags = RELO4 | RELPC | A64_RELO_CONDBR19;
 	int64_t off = target.val - DOTVAL;
 
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(target.typ, rflags)) {
+		newrelo_addend(target.typ, rflags, (int64_t)target.val);
+		off = 0;
+	} else
+#endif
 	if (pass != PASS_1) {
 		if (off & 3)
 			serror("misaligned branch target");
@@ -473,9 +537,16 @@ emit_bcond(int cond, expr_t target)
 void
 emit_cbz(int is_nz, int rt, expr_t target)
 {
+	int rflags = RELO4 | RELPC | A64_RELO_CONDBR19;
 	uint32_t sf = IS_64(rt) ? 1U : 0U;
 	int64_t off = target.val - DOTVAL;
 
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(target.typ, rflags)) {
+		newrelo_addend(target.typ, rflags, (int64_t)target.val);
+		off = 0;
+	} else
+#endif
 	if (pass != PASS_1) {
 		if (off & 3)
 			serror("misaligned branch target");
@@ -489,10 +560,17 @@ emit_cbz(int is_nz, int rt, expr_t target)
 void
 emit_tbz(int is_nz, int rt, int bit, expr_t target)
 {
+	int rflags = RELO4 | RELPC | A64_RELO_TSTBR14;
 	int64_t off = target.val - DOTVAL;
 
 	if (bit < 0 || bit >= (IS_64(rt) ? 64 : 32))
 		serror("tbz/tbnz bit number out of range");
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(target.typ, rflags)) {
+		newrelo_addend(target.typ, rflags, (int64_t)target.val);
+		off = 0;
+	} else
+#endif
 	if (pass != PASS_1) {
 		if (off & 3)
 			serror("misaligned branch target");
@@ -517,6 +595,20 @@ emit_adr(int is_page, int rd, expr_t target, int mod)
 
 	(void)mod;
 
+#ifdef OBJECT_FORMAT
+	if (obj_is_active()) {
+		if (is_page && (target.typ & S_SCTMASK) != S_ABS) {
+			newrelo_addend(target.typ, RELO4 | A64_RELO_ADRP21, (int64_t)target.val);
+			imm = 0;
+			goto emit;
+		}
+		if (!is_page && relo_needed(target.typ, RELO4 | RELPC | A64_RELO_ADR21)) {
+			newrelo_addend(target.typ, RELO4 | RELPC | A64_RELO_ADR21, (int64_t)target.val);
+			imm = 0;
+			goto emit;
+		}
+	}
+#endif
 	if (is_page) {
 		int64_t tpage = target.val & ~0xFFFLL;
 		int64_t ppage = DOTVAL & ~0xFFFLL;
@@ -526,7 +618,7 @@ emit_adr(int is_page, int rd, expr_t target, int mod)
 	}
 	if (pass != PASS_1 && (imm < -(1LL << 20) || imm >= (1LL << 20)))
 		serror("adr/adrp target out of range");
-
+emit:
 	emit4(((uint32_t)(is_page ? 1 : 0) << 31) |
 	      (((uint32_t)imm & 3U) << 29) | (0x10U << 24) |
 	      ((((uint32_t)(imm >> 2)) & 0x7FFFFU) << 5) | (uint32_t)REG_NUM(rd));
@@ -578,8 +670,15 @@ emit_ldst(int flags, int rt, const struct a64_mem *m)
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
 	} else if (m->mode == AM_UOFF) {
 		int64_t scale = (int64_t)1 << size;
-		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
-			off &= 0xFFF;
+		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF) {
+#ifdef OBJECT_FORMAT
+			if (obj_is_active() && (m->exp.typ & S_SCTMASK) != S_ABS) {
+				newrelo_addend(m->exp.typ, (int)scale | A64_RELO_LDST_LO12, (int64_t)m->exp.val);
+				off = 0;
+			} else
+#endif
+				off &= 0xFFF;
+		}
 		if (off < 0 || (off & (scale - 1)) != 0 || (off >> size) > 4095)
 			serror("unsigned load/store offset out of range or misaligned");
 		emit4((size << 30) | (0x39U << 24) | (opc << 22) |
@@ -615,9 +714,16 @@ emit_ldur(int flags, int rt, const struct a64_mem *m)
 void
 emit_ldr_lit(int rt, expr_t target)
 {
+	int rflags = RELO4 | RELPC | A64_RELO_LD_LIT19;
 	uint32_t opc = IS_64(rt) ? 1U : 0U;
 	int64_t off = target.val - DOTVAL;
 
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(target.typ, rflags)) {
+		newrelo_addend(target.typ, rflags, (int64_t)target.val);
+		off = 0;
+	} else
+#endif
 	if (pass != PASS_1) {
 		if (off & 3)
 			serror("misaligned literal offset");
@@ -677,8 +783,16 @@ emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	} else if (m->mode == AM_UOFF) {
 		int64_t scale = (int64_t)1 << shift;
-		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
-			off &= 0xFFF;
+		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF) {
+#ifdef OBJECT_FORMAT
+			if (obj_is_active() && (m->exp.typ & S_SCTMASK) != S_ABS) {
+				int rtag = IS_128(ft) ? (RELO4 | A64_RELO_LDST128) : ((int)scale | A64_RELO_LDST_LO12);
+				newrelo_addend(m->exp.typ, rtag, (int64_t)m->exp.val);
+				off = 0;
+			} else
+#endif
+				off &= 0xFFF;
+		}
 		if (off < 0 || (off & (scale - 1)) != 0 || (off >> shift) > 4095)
 			serror("unsigned FP/SIMD load/store offset out of range or misaligned");
 		emit4((size << 30) | (0x3DU << 24) | (opc << 22) |

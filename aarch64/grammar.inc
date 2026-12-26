@@ -18,19 +18,7 @@
 
 operation
 	/* Apple Mach-O / GAS directives */
-	: PSEUDOOP_P2ALIGN absexp
-		{ emit_p2align($2); }
-	| PSEUDOOP_P2ALIGN absexp ',' absexp
-		{ emit_p2align($2); }
-	| PSEUDOOP_TEXT
-		{
-			switch_named_sect(".text", 0, NULL);
-		}
-	| PSEUDOOP_DATASECT
-		{
-			switch_named_sect(".data", 0, NULL);
-		}
-	| PSEUDOOP_CONST
+	: PSEUDOOP_CONST
 		{
 			switch_named_sect(".const", 0, NULL);
 		}
@@ -46,12 +34,26 @@ operation
 		{ ignore_ident($2); }
 	| PSEUDOOP_PRIVATE_EXTERN IDENT
 		{ $2->i_type |= S_EXTERN; }
+	| PSEUDOOP_TYPE IDENT ',' '@' IDENT
+		{
+			if (PASS_SYMB) {
+				if (strcmp($5->i_name, "function") == 0)
+					$2->i_type |= S_FUNC;
+				else if (strcmp($5->i_name, "object") == 0)
+					$2->i_type |= S_OBJECT;
+			}
+			ignore_ident($5);
+		}
 
 	/* Add / Subtract */
 	| ADDSUB gpr_sp ',' gpr_sp ',' imm_expr opt_lsl12
 		{ emit_addsub_imm($1, $2, $4, $6, $7, MOD_NONE); }
 	| ADDSUB gpr_sp ',' gpr_sp ',' expr '@' RELOC_MOD
 		{ emit_addsub_imm($1, $2, $4, $6, 0, $8); }
+	| ADDSUB gpr_sp ',' gpr_sp ',' ':' RELOC_MOD ':' expr
+		{ emit_addsub_imm($1, $2, $4, $9, 0, $7); }
+	| ADDSUB gpr_sp ',' gpr_sp ',' '#' ':' RELOC_MOD ':' expr
+		{ emit_addsub_imm($1, $2, $4, $10, 0, $8); }
 	| ADDSUB gpr_sp ',' gpr_sp ',' gpr
 		{ emit_addsub_reg($1, $2, $4, $6, SH_LSL, 0); }
 	| ADDSUB gpr_sp ',' gpr_sp ',' gpr ',' SHIFT imm_expr
@@ -227,6 +229,10 @@ mem
 		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $4; }
 	| '[' reg64_sp ',' expr '@' RELOC_MOD ']'
 		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = $6; cur_mem.exp = $4; }
+	| '[' reg64_sp ',' ':' RELOC_MOD ':' expr ']'
+		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = $5; cur_mem.exp = $7; }
+	| '[' reg64_sp ',' '#' ':' RELOC_MOD ':' expr ']'
+		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = $6; cur_mem.exp = $8; }
 	| '[' reg64_sp ',' imm_expr ']' '!'
 		{ cur_mem.mode = AM_PRE; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $4; }
 	| '[' reg64_sp ']' ',' imm_expr

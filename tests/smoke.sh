@@ -640,5 +640,57 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+cat << 'EOF' > "$TMPDIR/aarch64_elf.s"
+.file "aarch64_elf.s"
+.rodata
+ro_val:
+	.long 10
+.data
+data_val:
+	.long 20
+ptr_to_ro:
+	.quad ro_val
+.bss
+bss_acc:
+	.space 4
+.text
+.globl compute
+.type compute, %function
+compute:
+	stp x29, x30, [sp, #-16]!
+	mov x29, sp
+	adrp x0, ro_val
+	ldr w1, [x0, :lo12:ro_val]
+	adrp x0, data_val
+	add x0, x0, :lo12:data_val
+	ldr w2, [x0]
+	add w0, w1, w2
+	adrp x1, bss_acc
+	str w0, [x1, :lo12:bss_acc]
+	bl add_twelve
+	ldp x29, x30, [sp], #16
+	ret
+.size compute, . - compute
+EOF
+if ./pasm-aarch64 -u -F elf -o "$TMPDIR/aarch64_elf.o" "$TMPDIR/aarch64_elf.s" 2>"$TMPDIR/err"; then
+	if command -v readelf >/dev/null 2>&1 && \
+	   readelf -h "$TMPDIR/aarch64_elf.o" | grep -q "AArch64" && \
+	   readelf -W -r "$TMPDIR/aarch64_elf.o" | grep -q "R_AARCH64_ABS64" && \
+	   readelf -W -r "$TMPDIR/aarch64_elf.o" | grep -q "R_AARCH64_ADR_PREL_PG_HI21" && \
+	   readelf -W -r "$TMPDIR/aarch64_elf.o" | grep -q "R_AARCH64_ADD_ABS_LO12_NC" && \
+	   readelf -W -r "$TMPDIR/aarch64_elf.o" | grep -q "R_AARCH64_LDST32_ABS_LO12_NC" && \
+	   readelf -W -r "$TMPDIR/aarch64_elf.o" | grep -q "R_AARCH64_CALL26" && \
+	   readelf -W -s "$TMPDIR/aarch64_elf.o" | grep -q "52 FUNC.*GLOBAL.*compute"; then
+		echo "PASS [aarch64/elf64-readelf]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [aarch64/elf64-readelf]: unexpected readelf output"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [aarch64/elf64-readelf]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
