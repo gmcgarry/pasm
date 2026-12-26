@@ -356,6 +356,9 @@ void	push_include(const char* filename);
 int	pop_include();
 
 
+/* scanner.c */
+int	 hash(const char *);
+
 /* misc.c */
 VALUE_T	 load(const item_t *);
 int	 store(item_t *, VALUE_T);
@@ -396,12 +399,6 @@ void outfinish();
 #define RELBR   0x4000		/* High order byte lowest address. */
 #define RELWR   0x8000		/* High order word lowest address. */
 
-#ifdef RELOCATIONS
-#define RELOMOVE(a,b)	{ a = b; b = 0; }
-#else
-#define RELOMOVE(a,b)	/* empty */
-#endif
-
 #include "elf.h"
 
 #ifndef ELFM
@@ -435,6 +432,14 @@ typedef Elf32_Sym Elf_Sym;
 /* ========== Machine dependent C declarations ========== */
 
 #include "mach.h"
+
+#ifndef RELOMOVE
+#ifdef RELOCATIONS
+#define RELOMOVE(a,b)	{ a = b; b = 0; }
+#else
+#define RELOMOVE(a,b)	/* empty */
+#endif
+#endif
 
 #if YYDEBUG && 0
 #define DPRINTF(x)	do { printf("line %ld: ", lineno); printf x; } while(0)

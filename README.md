@@ -40,11 +40,16 @@
 Specify the target architecture via `MACH`:
 
 ```sh
-make MACH=6502 clean
 make MACH=6502
 ```
 
-This produces `pasm-6502` (and `pasm`).
+This builds per-target intermediates under `build/6502/` and produces `pasm-6502`. Because objects and generated parser files are isolated per target, you can build multiple targets side-by-side without running `make clean` between them.
+
+Useful targets:
+- `make all-targets` — build all 20 target assemblers
+- `make list-targets` — print all valid `MACH` values
+- `make MACH=6502 clean` — remove `build/6502/` and `pasm-6502`
+- `make distclean` — remove `build/` and all `pasm-*` binaries
 
 ## Usage
 
