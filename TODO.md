@@ -4,6 +4,13 @@
 
 ### Minimal ELF Backend
 - Implement a minimal ELF object file backend to restore proper multi-section/segment handling and relocations, replacing the previously removed ACK `a.out` and complex ELF work.
+- Add 64-bit relocation support (`RELO8` in `as.h` / `reloc.c`) for 64-bit targets (e.g., x86-64 `.quad sym` and `movabsq $sym, %rax`).
+- Add GAS/GCC directive compatibility gated behind ELF/target macros (`COMPAT_ELF` or per-target where appropriate): `.globl`, `.string`, standalone `.text`/`.data`/`.bss`/`.rodata`, `.section name,"flags",@type`, `.type`, `.size`, `.file`, and `.ident`.
+
+### General Assembler & Testing
+- Consider defaulting to `.text` when instructions appear before an explicit `.sect` (or unifying `DEFAULT_SECTION` behavior across targets).
+- Audit and eliminate remaining yacc shift/reduce and reduce/reduce conflicts across targets (`8051`, `arm`, `6502`, `thumb`, `xtensa`, etc.), as they can silently shadow valid grammar rules.
+- Add an optional cross-verification test script comparing `pasm` output byte-for-byte against GNU `as` / `objcopy` for targets where GNU binutils is available.
 
 ---
 
