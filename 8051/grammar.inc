@@ -152,16 +152,18 @@ two_op6		: reg ',' A		{ set_md(mode,0); set_ov(mode,$1); set_sz(mode,0); }
 		| data8 ',' C		{ set_md(mode,11); set_ov(mode,0); set_sz(mode,1); set_b1(mode,$1); }
 		| data8 BITPOS ',' C
 {
-	if (pass == PASS_2) {
+	if (pass != PASS_1) {
 		if (!isbit8($1))
 			fatal("Bit address exceeds 8-bits");
+		if (isbmram($1))
+			set_b1(mode, ($1-0x20)*8 + $2);
+		else if (isbmsfr($1))
+			set_b1(mode, $1 + $2);
+		else
+			fatal("Invalid bit addressable RAM location");
+	} else {
+		set_b1(mode, 0);
 	}
-	if (isbmram($1))
-		set_b1(mode, ($1-0x20)*8 + $2);
-	else if(isbmsfr($1))
-		set_b1(mode, $1 + $2);
-	else
-		fatal("Invalid bit addressable RAM location");
 	set_md(mode,11);
 	set_ov(mode,0);
 	set_sz(mode,1);
@@ -209,30 +211,34 @@ rel2		: expr
 
 bitaddr		: expr BITPOS
 {
-	if (pass == PASS_2) {
+	if (pass != PASS_1) {
 		if (!isbit8($1.val))
 			fatal("Bit address exceeds 8-bits");
+		if (isbmram($1.val))
+			$$ = ($1.val - 0x20)*8 + $2;
+		else if (isbmsfr($1.val))
+			$$ = $1.val + $2;
+		else
+			fatal("Invalid bit addressable RAM location");
+	} else {
+		$$ = 0;
 	}
-	if (isbmram($1.val))
-		$$ = ($1.val - 0x20)*8 + $2;
-	else if (isbmsfr($1.val))
-		$$ = $1.val + $2;
-	else
-		fatal("Invalid bit addressable RAM location");
 }
 #ifdef COMPAT_SDCC
 		| expr '[' NUMBER8 ']'		/* for compatibility with SDCC */
 {
-	if (pass == PASS_2) {
+	if (pass != PASS_1) {
 		if (!isbit8($1.val))
 			fatal("Bit address exceeds 8-bits");
+		if (isbmram($1.val))
+			$$ = ($1.val - 0x20)*8 + $3;
+		else if (isbmsfr($1.val))
+			$$ = $1.val + $3;
+		else
+			fatal("Invalid bit addressable RAM location");
+	} else {
+		$$ = 0;
 	}
-	if (isbmram($1.val))
-		$$ = ($1.val - 0x20)*8 + $3;
-	else if (isbmsfr($1.val))
-		$$ = $1.val + $3;
-	else
-		fatal("Invalid bit addressable RAM location");
 }
 #endif
 		;

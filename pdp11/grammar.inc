@@ -185,5 +185,5 @@ adec
 	;
 fregister
 	: FREG
-	| REG
+	| REG			{ if ($1 > 3) serror("illegal floating register"); $$ = $1; }
 	;

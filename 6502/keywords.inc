@@ -126,8 +126,8 @@
 {0,	BRAOP,		0x70,		"bvs"},
 {0,	BITOP,		0x24,		"bit"},
 #ifdef W65C02
-{0,	BITOP,		0x14,		"trb"},
-{0,	BITOP,		0x04,		"tsb"},
+{0,	TRBOP,		0x14,		"trb"},
+{0,	TRBOP,		0x04,		"tsb"},
 #endif
 {0,	NOPOP,		0x00,		"brk"},	/* two-byte instruction ? */
 {0,	NOPOP,		0x18,		"clc"},

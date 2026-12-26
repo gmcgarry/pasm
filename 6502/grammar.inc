@@ -66,8 +66,9 @@ label	: IDENT			{ newident($1, DOTSCT); newlabel($1); }
 instr	: NOPOP			{ emit1($1); }
 	| BITOP expr		{ code($2,$1,$1+8); }
 #ifdef W65C02
-	| BITOP '#' expr	{ emit1(0x89); emit1($3.val); }
-	| BITOP expr ',' X	{ code($2,$1+0x10,$1+0x18); } 
+	| BITOP '#' expr	{ if (pass != PASS_1 && !(fitx($3.val,8) || fitb($3.val))) serror("immediate out of range"); emit1(0x89); emit1($3.val); }
+	| BITOP expr ',' X	{ code($2,$1+0x10,$1+0x18); }
+	| TRBOP expr		{ code($2,$1,$1+8); }
 #endif
 	| JMPOP sexpr		{ emit1($1); newrelo($2.typ, RELO2); emit2($2.val); }
 	| JMPOP '(' expr ')'	{ emit1($1+0x20); newrelo($3.typ, RELO2); emit2($3.val); }
@@ -75,14 +76,14 @@ instr	: NOPOP			{ emit1($1); }
 	| JMPOP '(' expr ',' X ')'	{ emit1($1+0x30); newrelo($3.typ, RELO2); emit2($3.val); }
 #endif
 	| JSROP expr		{ emit1($1); newrelo($2.typ, RELO2); emit2($2.val); }
-	| LDXOP '#' expr	{ emit1(0xA2); newrelo($3.typ, RELO1); emit1($3.val); }
+	| LDXOP '#' expr	{ if (pass != PASS_1 && !(fitx($3.val,8) || fitb($3.val))) serror("immediate out of range"); emit1(0xA2); newrelo($3.typ, RELO1); emit1($3.val); }
 #ifdef COMPAT_C64
 	| LDXOP '#' '<' expr	{ emit1(0xA2); newrelo($4.typ, RELO1); emit1($4.val); }
 	| LDXOP '#' '>' expr	{ emit1(0xA2); newrelo($4.typ, RELO1); emit1($4.val>>8); }
 #endif
 	| LDXOP expr		{ code($2,0xA6,0xAE); }
 	| LDXOP expr ',' Y	{ code($2,0xB6,0xBE); }
-	| LDYOP	'#' expr	{ emit1(0xA0); newrelo($3.typ, RELO1); emit1($3.val); }
+	| LDYOP	'#' expr	{ if (pass != PASS_1 && !(fitx($3.val,8) || fitb($3.val))) serror("immediate out of range"); emit1(0xA0); newrelo($3.typ, RELO1); emit1($3.val); }
 #ifdef COMPAT_C64
 	| LDYOP	'#' '<' expr	{ emit1(0xA0); newrelo($4.typ, RELO1); emit1($4.val); }
 	| LDYOP	'#' '>' expr	{ emit1(0xA0); newrelo($4.typ, RELO1); emit1($4.val>>8); }
@@ -104,6 +105,8 @@ instr	: NOPOP			{ emit1($1); }
 	| addop	'#' expr	{
 				if ($1==0x80)
 					serror("no store immediate");
+				if (pass != PASS_1 && !(fitx($3.val,8) || fitb($3.val)))
+					serror("immediate out of range");
 			  	emit1($1+0x09);
 			  	newrelo($3.typ, RELO1);
 			  	emit1($3.val);
@@ -127,7 +130,7 @@ instr	: NOPOP			{ emit1($1); }
 	| RMB expr		{ emit1($1); emit1(lowb($2.val)); }
 	| RMB expr ',' expr	{ fit(fitx($2.val,3)); emit1($1|($2.val<<4)); emit1(lowb($4.val)); }
 #endif
-	| CPXOP	'#' expr	{ emit1($1+0x00); newrelo($3.typ, RELO1); emit1($3.val); }
+	| CPXOP	'#' expr	{ if (pass != PASS_1 && !(fitx($3.val,8) || fitb($3.val))) serror("immediate out of range"); emit1($1+0x00); newrelo($3.typ, RELO1); emit1($3.val); }
 #ifdef COMPAT_C64
 	| CPXOP	'#' '<' expr	{ emit1($1+0x00); newrelo($4.typ, RELO1); emit1($4.val); }
 	| CPXOP	'#' '>' expr	{ emit1($1+0x00); newrelo($4.typ, RELO1); emit1($4.val >> 8); }

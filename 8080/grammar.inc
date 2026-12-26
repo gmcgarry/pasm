@@ -50,7 +50,13 @@ operation
 #endif
 					emit2($2.val);
 				}
-	| R16OP r16		{ emit1($1 | ($2 << 3)); }
+	| R16OP REG		{
+					int is_pushpop = ($1 == 0305 || $1 == 0301);
+					if ($2 != B && $2 != D && $2 != H &&
+					    !(is_pushpop ? ($2 == PSW) : ($2 == SP)))
+						serror("register error");
+					emit1($1 | (($2 & 06) << 3));
+				}
 	| MOV r8 ',' r8		{
 					if ($2 == M && $4 == M)
 						serror("register error");
@@ -84,7 +90,7 @@ operation
 	;
 
 r16	: REG			{
-					if ($1 & ~06)
+					if ($1 != B && $1 != D && $1 != H && $1 != SP)
 						serror("register error");
 					$$ = $1 & 06;
 				}

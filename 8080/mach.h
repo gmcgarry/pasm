@@ -41,8 +41,8 @@
 #define	L	5
 #define	M	6
 #define	A	7
-#define	SP	6
-#define	PSW	6
+#define	SP	0x16
+#define	PSW	0x26
 
 #define	low3(z)		((z) & 07)
 #define	fit3(z)		(low3(z) == (z))

@@ -69,6 +69,8 @@ instr
 	: NOARG					{ emit1($1); }
 	| BRANCH expr				{ branch($1,$2); }
 	| XOP '#' immediate			{
+							if (($1 & 0x0F) == 0x07 || ($1 & 0x0F) == 0x0F || $1 == 0x6E || $1 == 0xAD)
+								serror("immediate mode not allowed");
 							emit1($1 - 0x20);
 							switch ($1 & 0x0F) {
 							case 0x03:
@@ -87,6 +89,8 @@ instr
 							}
 						}
 	| XOP '<' expr				{
+							if ($1 == 0x6E || $1 == 0xAD)
+								serror("direct mode not allowed");
 							emit1($1 - 0x10);
 #ifdef RELOCATION
 							newrelo($3.typ, RELO1);

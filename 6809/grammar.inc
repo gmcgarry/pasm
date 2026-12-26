@@ -82,6 +82,8 @@ instr
 					emit1($3.val);
 				}
 	| XOP '#' expr		{
+					if (($1 & 0xFC) == 0x30)
+						serror("immediate mode not allowed");
 					emit1or2($1 - 0x20);
 					switch ($1 & 0x0F) {
 					case 0x03:
@@ -103,6 +105,8 @@ instr
 					}
 				}
 	| XOP '<' expr		{
+					if (($1 & 0xFC) == 0x30)
+						serror("direct mode not allowed");
 					if (0 <= $1 && $1 < 0x80)
 						emit1(($1-0x20) & 0x3F);
 					else
@@ -114,6 +118,8 @@ instr
 					emit1($3.val);
 				}
 	| XOP '>' expr		{
+					if (($1 & 0xFC) == 0x30)
+						serror("extended mode not allowed");
 					emit1or2($1 + 0x10);
 #ifdef RELOCATION
 					if (rflag != 0 && PASS_RELO)
@@ -121,9 +127,18 @@ instr
 #endif
 					emit2($3.val);
 				}
-	| STACK reglist		{ emit1($1); emit1($2); }
+	| STACK reglist		{
+					if (($1 == 0x34 || $1 == 0x35) && ($2 & 0x100))
+						serror("cannot push/pull S on S stack");
+					if (($1 == 0x36 || $1 == 0x37) && ($2 & 0x200))
+						serror("cannot push/pull U on U stack");
+					emit1($1);
+					emit1($2 & 0xFF);
+				}
 	| TWOREG REG ',' REG	{ emit1($1); emit1($2 << 4 | $4); }
 	| XOP REG		{
+					if (($1 & 0xF0) != 0x60)
+						serror("register mode not allowed");
 					switch ($2) {
 					case A:	emit1($1 - 0x20);
 						break;
@@ -169,7 +184,9 @@ instr
 	| XOP sexpr		{
 					int is_abs = ($2.typ & S_SCTMASK & ~S_VAR) == S_ABS;
 					int is_local = ($2.typ & S_SCTMASK) == DOTSCT;
-					if ((is_abs || is_local) && ((unsigned)$2.val >> 8) == dpvalue) {
+					if (($1 & 0xFC) == 0x30)
+						serror("direct/extended mode not allowed");
+					if (small((is_abs || is_local) && ((unsigned)$2.val >> 8) == dpvalue, 1)) {
 						if (0 <= $1 && $1 < 0x80)
 							emit1(($1-0x20) & 0x3F);
 						else

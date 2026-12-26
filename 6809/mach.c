@@ -43,12 +43,12 @@
 
 int dpvalue = 0;
 
-int regbit[] = {	/* push-pull coding */
+int regbit[] = {	/* push-pull coding (0x100=S, 0x200=U sentinel bits) */
 	6,	/* D */
 	0x10,	/* X */
 	0x20,	/* Y */
-	0x40,	/* U */
-	0x40,	/* S */
+	0x240,	/* U */
+	0x140,	/* S */
 	0x80,	/* PC */
 	-1, -1,
 	2,	/* A */
@@ -166,19 +166,22 @@ offset(int reg, expr_t exp, int ind)
 		}
 	} else if ((reg = regno(reg)) < 0)
 		serror("register error");
-	else if ((exp.typ & S_SCTMASK) == S_ABS && exp.val == 0)
-		emit1(0x84 + reg + ind);	/* XOP 0, REG == XOP , REG */
-	else if (ind == 0 && (exp.typ & S_SCTMASK) == S_ABS && -16 <= exp.val && exp.val <= 15)
-		emit1(reg + ind + (exp.val & 037));
-	else if ((exp.typ&S_SCTMASK)==S_ABS && -128<=exp.val && exp.val<=127) {
-		emit1(0x88 + reg + ind);
-		emit1(exp.val);
-	} else {
-		emit1(0x89 + reg + ind);
+	else {
+		int is_abs = (exp.typ & S_SCTMASK) == S_ABS;
+		if (small(is_abs && exp.val == 0, 2))
+			emit1(0x84 + reg + ind);	/* XOP 0, REG == XOP , REG */
+		else if (small(ind == 0 && is_abs && -16 <= exp.val && exp.val <= 15, 2))
+			emit1(reg + (exp.val & 037));
+		else if (small(is_abs && -128 <= exp.val && exp.val <= 127, 1)) {
+			emit1(0x88 + reg + ind);
+			emit1(exp.val);
+		} else {
+			emit1(0x89 + reg + ind);
 #ifdef RELOCATION
-		if (rflag != 0 && PASS_RELO)
-			newrelo(exp.typ, RELO2|RELBR);
+			if (rflag != 0 && PASS_RELO)
+				newrelo(exp.typ, RELO2|RELBR);
 #endif
-		emit2(exp.val);
+			emit2(exp.val);
+		}
 	}
 }

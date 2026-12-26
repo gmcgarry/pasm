@@ -75,7 +75,7 @@ branch(int opc, expr_t exp)
 {
 	int dist;
 #ifdef AUTOCONVERT_LONG_BRANCHES
-	int sm, saving
+	int sm, saving;
 #endif
 
 	dist = exp.val - (DOTVAL + 2);
@@ -86,7 +86,7 @@ branch(int opc, expr_t exp)
 //	printf("PASS %d, dist %u, sm %u\n", pass+1, dist, sm);
 	if ((exp.typ & S_SCTMASK) != DOTSCT)
 		sm = 0;
-	if (opc == 0x8D || (opc & 0xF0) == 0x20)
+	if (opc == 0x8D || opc == 0x20)
 		saving = 1;
 	else
 		saving = 3;

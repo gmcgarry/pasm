@@ -51,14 +51,14 @@
 #ifdef COMPAT_SDCC
 { 0,	PSEUDOOP_DATA,		1,		".db"	},
 { 0,	PSEUDOOP_DATA,		2,		".dw"	},
-{ 0,	PSEUDOOP_DATA,		2,		".ds"	},
+{ 0,	PSEUDOOP_SPACE,		1,		".ds"	},
 { 0,	PSEUDOOP_AREA,		0,		".area" },
 { 0,	PSEUDOOP_MODULE,	0,		".module" },
 #endif
 
 /* metalink asm51 compatibility */
 #ifdef COMPAT_ASM51
-{ 0,	PSEUDOOP_DATA,		2,		"ds"	},
+{ 0,	PSEUDOOP_SPACE,		1,		"ds"	},
 { 0,	PSEUDOOP_SEG,		0,		"dseg"	},
 { 0,	PSEUDOOP_SEG,		1,		"cseg"	},
 { 0,	'&',			0,		"and"	},
@@ -153,9 +153,9 @@
 { 0,	SFR,			0x81,		"SP"	},
 { 0,	SFR,			P3(4),		"T0"	},
 { 0,	SFR,			P3(5),		"T1"	},
-{ 0,	SFR,			P0(0),		"T2"	},
+{ 0,	SFR,			P1(0),		"T2"	},
 { 0,	SFR,			T2CON(0),	"T2CON"	},
-{ 0,	SFR,			P0(1),		"T2EX"	},
+{ 0,	SFR,			P1(1),		"T2EX"	},
 { 0,	SFR,			SCON(3),	"TB8"	},
 { 0,	SFR,			T2CON(4),	"TCLK"	},
 { 0,	SFR,			TCON(0),	"TCON"	},

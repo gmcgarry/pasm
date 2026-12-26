@@ -116,8 +116,11 @@ branch(int opc,expr_t exp)
 {
 	int eval;
 	int sm;
+	VALUE_T adj = adjust(exp);
 
-	eval = adjust(exp) >> 1;
+	if (pass >= PASS_2 && (adj & 1))
+		serror("odd branch target");
+	eval = adj >> 1;
 	sm = fitb(eval);
 	if (((exp.typ & S_SCTMASK) != DOTSCT) && pass >= PASS_2)
 		 sm = 0;
@@ -134,7 +137,12 @@ ejump(int opc, expr_t exp)
 	int gain;
 
 #ifdef THREE_PASS
-	eval = adjust(exp) >> 1;
+	{
+		VALUE_T adj = adjust(exp);
+		if (pass >= PASS_2 && (adj & 1))
+			serror("odd branch target");
+		eval = adj >> 1;
+	}
 	sm = fitb(eval);
 	if ((exp.typ & S_SCTMASK) != DOTSCT) {
 		sm = 0;
@@ -164,7 +172,12 @@ sob(int reg, expr_t exp)
 	if ((exp.typ & S_SCTMASK) != DOTSCT) {
 		serror("error in sob-label");
 	}
-	exp.val = ( - adjust(exp) ) >> 1;
+	{
+		VALUE_T adj = adjust(exp);
+		if (pass >= PASS_2 && (adj & 1))
+			serror("odd sob target");
+		exp.val = (-adj) >> 1;
+	}
 	fit(fit6(exp.val));
 	emit2( OPSOB | (reg << 6) | exp.val);
 }

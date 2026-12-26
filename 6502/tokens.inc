@@ -43,6 +43,7 @@
 %token <y_word> ROLOP
 %token <y_word> BRAOP
 %token <y_word> BITOP
+%token <y_word> TRBOP
 %token <y_word> NOPOP
 %token <y_word> CPXOP
 %token <y_word> INCOP

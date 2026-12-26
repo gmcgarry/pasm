@@ -21,8 +21,8 @@ program
 operation
 	: NOARG			{ emit1($1); }
 	| IOP expr		{ emit1($1); emit1($2.val); }
-	| XOP reg		{ fit(fitx($2.val,4)); emit1($1|$2.val); }
-	| IO expr		{ fit(fitx($2.val,3)); emit1($1|$2.val); }
+	| XOP reg		{ fit(fitx($2.val,4)); if ($1 == 0x00 && $2.val == 0) serror("LDN 0 is invalid"); emit1($1|$2.val); }
+	| IO expr		{ fit(fitx($2.val,3)); if ($2.val == 0) serror("I/O port must be 1..7"); emit1($1|$2.val); }
 	| BRANCH expr		{ branch($1,$2); }
 	| PSEU expr		{ emit1($1); emit2($2.val); }
 	;

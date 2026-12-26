@@ -24,6 +24,9 @@ sta (0x34, x)           => 81 34
 sta (0x34), y           => 91 34
 sta (0x34)              => 92 34
 @error sta #0x12
+@error lda #0x100
+@error trb #0x12
+@error trb 0x34, x
 
 # Pseudo-instructions: add (clc+adc), sub (sec+sbc)
 add #0x12               => 18 69 12
