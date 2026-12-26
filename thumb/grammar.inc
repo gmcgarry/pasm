@@ -131,6 +131,10 @@ operation
 	| CPS IDENT				{
 							const char *p = $2->i_name;
 							int flags = 0;
+							if (pass == PASS_1 && ($2->i_type & S_SCTMASK) == S_UND) {
+								$2->i_type = S_ABS;
+								unresolved--;
+							}
 							for (; *p; p++) {
 								if (*p == 'a' || *p == 'A') flags |= 4;
 								else if (*p == 'i' || *p == 'I') flags |= 2;
@@ -260,8 +264,8 @@ format_12
 	;
 
 format_12b
-	: REG ',' SP ',' '#' absexp		{ $$ = BITS(1,1,10)|BITS($1,3,8)|BITS($6>>2,8,0); }
-	| REG ',' PC ',' '#' absexp		{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($6>>2,8,0); }
+	: REG ',' SP ',' '#' absexp		{ $$ = BITS(1,1,11)|BITS($1,3,8)|BITS($6>>2,8,0); }
+	| REG ',' PC ',' '#' absexp		{ $$ = BITS(0,1,11)|BITS($1,3,8)|BITS($6>>2,8,0); }
 	;
 
 format_13

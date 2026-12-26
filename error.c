@@ -61,7 +61,7 @@ void
 nofit(void)
 {
 	if (pass == PASS_3)
-		warning("too big");
+		serror("too big");
 }
 
 static void

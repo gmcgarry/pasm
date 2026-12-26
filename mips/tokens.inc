@@ -159,7 +159,7 @@
 %token <y_word> OP_LWC1 
 %token <y_word> OP_SWLE 
 %token <y_word> OP_LUXC1 
-%token <y_word> OP_JR_DOT_HB 
+%token <y_word> OP__DOT_HB 
 %token <y_word> OP_LDXC1 
 %token <y_word> OP_LDC1 
 %token <y_word> OP__DOT_NGLE 

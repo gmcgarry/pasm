@@ -156,12 +156,8 @@ imm16	: expr				{ $$ = $1.val; /* if (!FIT($$,16)) serror("value too large"); */
 
 rel8	: expr				{
 						$$ = $1.val - (DOTVAL + 4);
-						printf("REL: jump to %lx from %lx (%x)\n", $1.val, DOTVAL, $$);
-						if (pass == PASS_2 && !FIT($$,8)) {
-							printf("REL: error, %x out of range\n", $$);
-#if 0
-							serror("value too large");
-#endif
+						if (pass == PASS_2 && !FIT($$, 8)) {
+							serror("branch target out of range");
 						}
 					}
 	;

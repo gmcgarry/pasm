@@ -42,11 +42,11 @@ operation
 	| OP_JAL abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JALR gpr ',' gpr					{ emit4(0x00000009 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
 	| OP_JALR gpr					{ emit4(0x0000f809 | (($2 & 0x1f) << 21)); }
-	| OP_JALR_DOT_HB gpr ',' gpr					{ emit4(0x00000409 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
-	| OP_JALR_DOT_HB gpr					{ emit4(0x0000fc09 | (($2 & 0x1f) << 21)); }
+	| OP_JALR OP__DOT_HB gpr ',' gpr			{ emit4(0x00000409 | (($3 & 0x1f) << 11) | (($5 & 0x1f) << 21)); }
+	| OP_JALR OP__DOT_HB gpr				{ emit4(0x0000fc09 | (($3 & 0x1f) << 21)); }
 	| OP_JALX abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JR gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
-	| OP_JR_DOT_HB gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
+	| OP_JR OP__DOT_HB gpr				{ emit4(0x00000408 | (($3 & 0x1f) << 21)); }
 	| OP_LB gpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
 	| OP_LBE gpr ',' e9 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1ff) << 7) | (($6 & 0x1f) << 21)); }
 	| OP_LBU gpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
