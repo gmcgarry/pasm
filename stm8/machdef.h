@@ -35,6 +35,7 @@
 
 #define	THREE_PASS	/* branch and offset optimization */
 #define	LISTING		/* enable listing facilities */
+#define	COMPAT_SDCC
 
 #define ADDR_T		int
 

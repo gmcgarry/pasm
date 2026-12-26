@@ -42,7 +42,6 @@
 { 0,	PSEUDOOP_DEVICE,	DEVICE_MC6805,	".mc6805"	},
 { 0,	PSEUDOOP_DEVICE,	DEVICE_ST7,	".st7"	},
 { 0,	PSEUDOOP_DEVICE,	DEVICE_STM8,	".stm8"	},
-{ 0,	PSEUDOOP_DATA,		1,		".db"	},
 { 0,	PSEUDOOP_DATA,		2,		"dc.w"	},
 { 0,	PSEUDOOP_DATA,		4,		"dc.l"	},
 

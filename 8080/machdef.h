@@ -46,6 +46,7 @@
 #define BINPREFIX	'%'
 
 #define COMPAT_INTEL
+#define COMPAT_SDCC
 
 /* ========== Machine independent type declarations ========== */
 

@@ -97,24 +97,10 @@ operation	: NOP			{ emit1($1); }
 		| IDENT '=' bitaddr		{ newequate($1, S_ABS); store($1, $3); }
 		| IDENT '=' AREG		{ item_remove($1); $1->i_type = AREG; $1->i_valu = $3; item_insert($1, H_KEY+hash($1->i_name)); }
 		| PSEUDOOP_BIT IDENT ',' bit	{ newequate($2, S_ABS); store($2, $4); }
-#ifdef COMPAT_SDCC
-		| PSEUDOOP_MODULE IDENT 	{ if ((sflag & SYM_LIN) && PASS_SYMB) newsymb($2->i_name, (S_ABS | S_FILE), DOTVAL); }
-		| PSEUDOOP_AREA IDENT optflags	{ newsect($2, 0, NULL); }
-#endif
 #ifdef COMPAT_ASM51
 		| PSEUDOOP_SEG			{ newsect($1 == 0 ? &dseg : &cseg, 0, NULL); }
 #endif
 		;
-
-#ifdef COMPAT_SDCC
-optflags	: /* empty */
-		| '(' flags ')'			{ }
-		;
-
-flags		: IDENT			{ }
-		| flags ',' IDENT	{ }
-		;
-#endif
 
 two_op1		: A ',' reg		{ set_md(mode,0); set_ov(mode, $3); set_sz(mode, 0); }
 		| A ',' data8		{ set_md(mode,1); set_ov(mode,0); set_sz(mode,1); set_b1(mode,$3); }

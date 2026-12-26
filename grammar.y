@@ -88,6 +88,12 @@ static item_t	*last_it;
 %token <y_word> PSEUDOOP_ASCII
 %token PSEUDOOP_MODULE
 %token PSEUDOOP_SECTION
+%token <y_word> PSEUDOOP_STDSECT
+%token PSEUDOOP_AREA
+%token PSEUDOOP_CA65_SEG
+%token PSEUDOOP_PROC
+%token PSEUDOOP_ENDPROC
+%token PSEUDOOP_RES
 %token PSEUDOOP_END
 %token PSEUDOOP_RADIX
 %token <y_word> PSEUDOOP_GLOBAL
@@ -169,6 +175,46 @@ operation: /* empty */
 #endif
 	| PSEUDOOP_MESSAGE STRING		{ puts(stringbuf); }
 	| PSEUDOOP_SECTION IDENT		{ newsect($2, 0, NULL); }
+#ifdef COMPAT_GAS
+	| PSEUDOOP_STDSECT			{
+							static const char *const stdsects[] = {
+								".text", ".data", ".bss", ".rodata"
+							};
+							switch_named_sect(stdsects[$1], 0, NULL);
+						}
+	| PSEUDOOP_SECTION PSEUDOOP_STDSECT	{
+							static const char *const stdsects[] = {
+								".text", ".data", ".bss", ".rodata"
+							};
+							switch_named_sect(stdsects[$2], 0, NULL);
+						}
+#ifdef COMPAT_ELF
+	| PSEUDOOP_SECTION PSEUDOOP_STDSECT ',' STRING optelfshtype {
+							static const char *const stdsects[] = {
+								".text", ".data", ".bss", ".rodata"
+							};
+							switch_named_sect(stdsects[$2], $<y_word>5, stringbuf);
+						}
+#endif
+#endif
+#ifdef COMPAT_SDCC
+	| PSEUDOOP_MODULE IDENT			{
+							if ((sflag & SYM_LIN) && PASS_SYMB)
+								newsymb($2->i_name, (S_ABS | S_FILE), (ADDR_T)DOTVAL);
+							if (($2->i_type & S_SCTMASK) == S_UND) {
+								$2->i_type = S_ABS;
+								unresolved--;
+							}
+						}
+	| PSEUDOOP_AREA IDENT sdcc_optflags	{ newsect($2, 0, NULL); }
+#endif
+#ifdef COMPAT_CA65
+	| PSEUDOOP_CA65_SEG STRING		{ switch_named_sect(stringbuf, 0, NULL); }
+	| PSEUDOOP_PROC IDENT			{ newident($2, DOTSCT); newlabel($2); }
+	| PSEUDOOP_ENDPROC			{ }
+	| PSEUDOOP_RES absexp			{ int i; for (i = 0; i < $2; i++) emitx(0, 1); }
+	| PSEUDOOP_RES absexp ',' absexp	{ int i; for (i = 0; i < $2; i++) emitx($4, 1); }
+#endif
 #ifdef COMPAT_ELF
 	| PSEUDOOP_SECTION IDENT ',' STRING optelfshtype	{ newsect($2, $<y_word>5, stringbuf); }
 #endif
@@ -295,6 +341,28 @@ externlist
 	: IDENT					{ $1->i_type |= S_EXTERN; }
 	| externlist ',' IDENT			{ $3->i_type |= S_EXTERN; }
 	;
+
+#ifdef COMPAT_SDCC
+sdcc_optflags
+	: /* empty */
+	| '(' sdcc_flags ')'			{ }
+	;
+
+sdcc_flags
+	: IDENT					{
+							if (($1->i_type & S_SCTMASK) == S_UND) {
+								$1->i_type = S_ABS;
+								unresolved--;
+							}
+						}
+	| sdcc_flags ',' IDENT			{
+							if (($3->i_type & S_SCTMASK) == S_UND) {
+								$3->i_type = S_ABS;
+								unresolved--;
+							}
+						}
+	;
+#endif
 
 datalist: expr					{ if (PASS_RELO) newrelo($1.typ, (int)$<y_word>0|MACHREL_BWR); emitx($1.val, (int)$<y_word>0); }
 	| datalist ',' expr			{ if (PASS_RELO) newrelo($3.typ, (int)$<y_word>0|MACHREL_BWR); emitx($3.val, (int)$<y_word>0); }

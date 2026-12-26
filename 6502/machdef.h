@@ -35,6 +35,7 @@
 
 #define COMPAT_APPLE
 #define COMPAT_C64
+#define COMPAT_CA65
 #define W65C02		/* additional opcodes  */
 #define W65C802		/* XCE additional opcode */
 

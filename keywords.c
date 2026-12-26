@@ -75,11 +75,32 @@ item_t	keytab[] = {
 	{ 0,	PSEUDOOP_GLOBAL,	1,		".extern" },
 	{ 0,	PSEUDOOP_GLOBAL,	1,		".define" },
 #ifdef COMPAT_GAS
+	{ 0,	PSEUDOOP_STDSECT,	0,		".text" },
+	{ 0,	PSEUDOOP_STDSECT,	1,		".data" },
+	{ 0,	PSEUDOOP_STDSECT,	2,		".bss" },
+	{ 0,	PSEUDOOP_STDSECT,	3,		".rodata" },
 	{ 0,	PSEUDOOP_GLOBAL,	1,		".globl" },
 	{ 0,	PSEUDOOP_GLOBAL,	1,		".global" },
 	{ 0,	PSEUDOOP_WEAK,		0,		".weak" },
 	{ 0,	PSEUDOOP_SIZE,		0,		".size" },
 	{ 0,	PSEUDOOP_TYPE,		0,		".type" },
+#endif
+#ifdef COMPAT_SDCC
+	{ 0,	PSEUDOOP_DATA,		BYTESIZE,	".db" },
+	{ 0,	PSEUDOOP_DATA,		WORDSIZE,	".dw" },
+	{ 0,	PSEUDOOP_SPACE,		0,		".ds" },
+	{ 0,	PSEUDOOP_AREA,		0,		".area" },
+	{ 0,	PSEUDOOP_MODULE,	0,		".module" },
+#ifndef COMPAT_GAS
+	{ 0,	PSEUDOOP_GLOBAL,	1,		".globl" },
+#endif
+#endif
+#ifdef COMPAT_CA65
+	{ 0,	PSEUDOOP_CA65_SEG,	0,		".segment" },
+	{ 0,	PSEUDOOP_PROC,		0,		".proc" },
+	{ 0,	PSEUDOOP_ENDPROC,	0,		".endproc" },
+	{ 0,	PSEUDOOP_EXTERN,	0,		".import" },
+	{ 0,	PSEUDOOP_RES,		0,		".res" },
 #endif
 	{ 0,	PSEUDOOP_EQU,		0,		".equ" },
 	{ 0,	PSEUDOOP_EQU,		1,		".set" },

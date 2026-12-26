@@ -47,15 +47,6 @@
 { 0,	DOT,			0,		"$"	},
 #endif
 
-/* sdcc syntax compatibility */
-#ifdef COMPAT_SDCC
-{ 0,	PSEUDOOP_DATA,		1,		".db"	},
-{ 0,	PSEUDOOP_DATA,		2,		".dw"	},
-{ 0,	PSEUDOOP_SPACE,		1,		".ds"	},
-{ 0,	PSEUDOOP_AREA,		0,		".area" },
-{ 0,	PSEUDOOP_MODULE,	0,		".module" },
-#endif
-
 /* metalink asm51 compatibility */
 #ifdef COMPAT_ASM51
 { 0,	PSEUDOOP_SPACE,		1,		"ds"	},

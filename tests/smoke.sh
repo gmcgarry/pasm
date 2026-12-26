@@ -498,5 +498,56 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+# Compiler compatibility directives (COMPAT_GAS, COMPAT_SDCC, COMPAT_CA65)
+check_bin i386 "compat/gas-sections" ".text
+.globl start
+start:
+nop
+.rodata
+.byte 0x42
+.data
+.byte 0x99
+.bss
+.space 2" "904299"
+
+check_bin 8051 "compat/sdcc-8051" ".module testmod
+.globl _main
+.area CODE (ABS)
+_main:
+nop
+.db 0x11, 0x22
+.dw 0x3344
+.ds 2
+.db 0xff" "00112233440000ff"
+
+check_bin stm8 "compat/sdcc-stm8" ".module stm8mod
+.globl _entry
+.area CODE (REL,CON)
+_entry:
+nop
+.db 0xaa
+.dw 0x1234
+.ds 1
+.db 0xbb" "9daa123400bb"
+
+check_bin 8080 "compat/sdcc-8080" ".module zmod
+.globl _start
+.area _CODE (REL,CON)
+_start:
+nop
+.db 0x55
+.dw 0x1234" "00553412"
+
+check_bin 6502 "compat/ca65" ".segment \"CODE\"
+.import ext1, ext2
+.export _main
+.proc _main
+nop
+rts
+.endproc
+.segment \"RODATA\"
+.res 2
+.res 2, 0xaa" "ea600000aaaa"
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
