@@ -22,6 +22,3 @@
 
 ### `avr`
 - Add proper AVR 22-bit relocation type (`R_AVR_CALL`) in `avr/mach.c` once ELF relocation types are supported (currently uses `RELO4` placeholder).
-
-### `xtensa`
-- Optionally enable remaining cache/MMU (`dhi`/`dhwb`/`idtlb`/etc.) and `l32e`/`s32e` instructions under `#if 0` in `xtensa/keywords.inc`.

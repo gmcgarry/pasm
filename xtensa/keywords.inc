@@ -35,6 +35,23 @@
 { 0,	REG,			14,		"a14" },
 { 0,	REG,			15,		"a15" },
 
+{ 0,	FREG,			0,		"f0" },
+{ 0,	FREG,			1,		"f1" },
+{ 0,	FREG,			2,		"f2" },
+{ 0,	FREG,			3,		"f3" },
+{ 0,	FREG,			4,		"f4" },
+{ 0,	FREG,			5,		"f5" },
+{ 0,	FREG,			6,		"f6" },
+{ 0,	FREG,			7,		"f7" },
+{ 0,	FREG,			8,		"f8" },
+{ 0,	FREG,			9,		"f9" },
+{ 0,	FREG,			10,		"f10" },
+{ 0,	FREG,			11,		"f11" },
+{ 0,	FREG,			12,		"f12" },
+{ 0,	FREG,			13,		"f13" },
+{ 0,	FREG,			14,		"f14" },
+{ 0,	FREG,			15,		"f15" },
+
 { 0,	FORMAT_RRR,		0x000000,	"ill" },	/* 000000	-		*/
 
 /*
@@ -256,10 +273,8 @@
 { 0,	CALLXOP,		0x0000F0,	"callx12" },	/* 000sF0	as		*/
 { 0,	RET,			0x000090,	"retw" },	/* 000090	-		*/
 { 0,	FORMAT_BRI12,		0x000036,	"entry" },	/* iixs36	as,8*(0..4095)	*/
-#if 0
-{ 0,	FORMAT_RRI4_TSRx4,	0x09B000,	"l32e" }, 	/* 09rst0	at,as,4*(-16..-1,1) */
-{ 0,	FORMAT_RRI4_TSRx4,	0x490000,	"s32e" },	/* 49rst0	at,as,4*(-16..-1,1) */
-#endif
+{ 0,	FORMAT_RRI4_TSRx4,	0x090000,	"l32e" }, 	/* 09rst0	at,as,4*(-16..-1) */
+{ 0,	FORMAT_RRI4_TSRx4,	0x490000,	"s32e" },	/* 49rst0	at,as,4*(-16..-1) */
 
 /*
  * code-density option
@@ -284,8 +299,6 @@
 { 0,	FORMAT_RRR,		0x0020c0,	"memw" },	/* 0020C0	-		*/
 { 0,	FORMAT_RRR,		0x0020D0,	"extw" },	/* 0020D0	-		*/
 
-#if 0
-
 { 0,	FORMAT_RRI8_SIx4,	0x007062,	"dhi" },	/* ii7s62	as,4*(0..255)	*/
 { 0,	FORMAT_RRI4_SIx16,	0x027082,	"dhu" },	/* x27s82	as,16*(0..15)	*/
 { 0,	FORMAT_RRI8_SIx4,	0x007042,	"dhwb" },	/* ii7s42	as,4*(0..255)	*/
@@ -305,23 +318,23 @@
 { 0,	FORMAT_RRR_S,		0x50C000,	"idtlb" },	/* 50Cs00	as		*/
 { 0,	FORMAT_RRR_S,		0x504000,	"iitlb" },	/* 504s00	as		*/
 
-{ 0,	FORMAT_RRR_ST,		0x50B000,	"rdtlb0" },	/* 50Bst0	at,as		*/
-{ 0,	FORMAT_RRR_ST,		0x50F000,	"rdtlb1" },	/* 50Fst0	at,as		*/
-{ 0,	FORMAT_RRR_ST,		0x503000,	"ritlb0" },	/* 503st0	ar,as		*/
-{ 0,	FORMAT_RRR_ST,		0x507000,	"ritlb1" },	/* 507st0	ar,as		*/
-{ 0,	FORMAT_RRR_ST,		0x50D000,	"pdtlb" },	/* 50Dst0	at,as		*/
-{ 0,	FORMAT_RRR_ST,		0x50E000,	"wdtlb" },	/* 50Est0	at,as		*/
-{ 0,	FORMAT_RRR_ST,		0x505000,	"pitlb" },	/* 505st0	at,as		*/
-{ 0,	FORMAT_RRR_ST,		0x506000,	"witlb" },	/* 506st0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x50B000,	"rdtlb0" },	/* 50Bst0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x50F000,	"rdtlb1" },	/* 50Fst0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x503000,	"ritlb0" },	/* 503st0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x507000,	"ritlb1" },	/* 507st0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x50D000,	"pdtlb" },	/* 50Dst0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x50E000,	"wdtlb" },	/* 50Est0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x505000,	"pitlb" },	/* 505st0	at,as		*/
+{ 0,	FORMAT_RRR_TS,		0x506000,	"witlb" },	/* 506st0	at,as		*/
 
-{ 0,	FORMAT_RRI8_SI,		0x0070F2,	"iii" },	/* ii7sF2	as,4*(0..255)	*/
-{ 0,	FORMAT_RRI8_Sx4,	0x0070E2,	"ihi" },	/* ii7sE2	as,4*(0..255)	*/
+{ 0,	FORMAT_RRI8_SIx4,	0x0070F2,	"iii" },	/* ii7sF2	as,4*(0..255)	*/
+{ 0,	FORMAT_RRI8_SIx4,	0x0070E2,	"ihi" },	/* ii7sE2	as,4*(0..255)	*/
 
-{ 0,	FORMAT_RRI4_Sx16,	0x0370D2,	"iiu" },	/* x37sD2	as,4*(0..255)	*/
-{ 0,	FORMAT_RRI4_Sx16,	0x0270D2,	"ihu" },	/* x27sD2	as,4*(0..255)	*/
+{ 0,	FORMAT_RRI4_SIx16,	0x0370D2,	"iiu" },	/* x37sD2	as,16*(0..15)	*/
+{ 0,	FORMAT_RRI4_SIx16,	0x0270D2,	"ihu" },	/* x27sD2	as,16*(0..15)	*/
 
-{ 0,	FORMAT_RRI8,		0x0070C2,	"ipf" },	/* ii7sC2	as,4*(0..255)	*/
-{ 0,	FORMAT_RRI4_Sx16,	0x0070C2,	"ipfl" },	/* x07sD2	as,4*(0..255)	*/
+{ 0,	FORMAT_RRI8_SIx4,	0x0070C2,	"ipf" },	/* ii7sC2	as,4*(0..255)	*/
+{ 0,	FORMAT_RRI4_SIx16,	0x0070D2,	"ipfl" },	/* x07sD2	as,16*(0..15)	*/
 
 { 0,	FORMAT_RRR_TS,		0xF18000,	"ldct" },	/* F18st0	at,as		*/
 { 0,	FORMAT_RRR_TS,		0xF19000,	"sdct" },	/* F19st0	at,as		*/
@@ -338,12 +351,12 @@
 { 0,	FORMAT_RRR_TS,		0x406000,	"rer" },	/* 406st0	at,as		*/
 { 0,	FORMAT_RRR_TS,		0x407000,	"wer" },	/* 407st0	at,as		*/
 
-{ 0,	FORMAT_RUR,		0xe30000,	"rur" },	/* e3rst0	ar,16*(s+t)	*/
-{ 0,	FORMAT_RUR,		0xf30000,	"wur" },	/* e3sst0	at,16*(r+s)	*/
+{ 0,	FORMAT_RUR,		0xe30000,	"rur" },	/* e3rst0	ar,ur(0..255)	*/
+{ 0,	FORMAT_WUR,		0xf30000,	"wur" },	/* f3srt0	at,ur(0..255)	*/
 
-{ 0,	FORMAT_RSR,		0x030000,	"rsr" },	/* 03rrt0	at,(0..255)	*/
-{ 0,	FORMAT_RSR,		0x130000,	"wsr" },	/* 13rrt0	at,(0..255)	*/
-{ 0,	FORMAT_RSR,		0x610000,	"xsr" },	/* 61srt0	at,(0..255)	*/
+{ 0,	FORMAT_RSR,		0x030000,	"rsr" },	/* 03srt0	at,sr(0..255)	*/
+{ 0,	FORMAT_RSR,		0x130000,	"wsr" },	/* 13srt0	at,sr(0..255)	*/
+{ 0,	FORMAT_RSR,		0x610000,	"xsr" },	/* 61srt0	at,sr(0..255)	*/
 
 { 0,	FORMAT_RRR_RS,		0xFA0040,	"rfr" },	/* FArs40	ar,fs		*/
 { 0,	FORMAT_RRR_RS,		0xFA0050,	"wfr" },	/* FArs50	fr,as		*/
@@ -352,7 +365,7 @@
 { 0,	FORMAT_RRR,		0x003200,	"rfde" },	/* 003200	-		*/
 { 0,	FORMAT_RRR,		0xF1E000,	"rfdo" },	/* F1E000	-		*/
 { 0,	FORMAT_RRR,		0x003000,	"rfe" },	/* 003000	-		*/
-{ 0,	FORMAT_RRR_L,		0x003010,	"rfi" },	/* 003010	-		*/
+{ 0,	FORMAT_RRR_L,		0x003010,	"rfi" },	/* 003s10	0..15		*/
 { 0,	FORMAT_RRR,		0x003020,	"rfme" },	/* 003020	-		*/
 { 0,	FORMAT_RRR,		0x003100,	"rfue" },	/* 003100	-		*/
 
@@ -361,12 +374,9 @@
 { 0,	FORMAT_RRR,		0x002020,	"esync" },	/* 002020	-		*/
 { 0,	FORMAT_RRR,		0x002030,	"dsync" },	/* 002030	-		*/
 
-
-{ 0,	FORMAT_RRR,		0x0020F0,	"nop" },	/* 0020F0	-		*/
-
 { 0,	FORMAT_RRR,		0x005000,	"syscall" },	/* 005000	-		*/
 
-{ 0,	FORMAT_RRR_TI4,		0x006000,	"rsil" },	/* 006xt0	at,(0..15)	*/
+{ 0,	FORMAT_RRR_TI4,		0x006000,	"rsil" },	/* 006st0	at,(0..15)	*/
 
 { 0,	FORMAT_RRR_RSIp7,	0x230000,	"sext" },	/* 23rst0	ar,as,7..22	*/
 
@@ -375,17 +385,15 @@
  */
 { 0,	FORMAT_RRR_RSIp7,	0x330000,	"clamps" },	/* 33rst0	ar,as,7..22	*/
 
-{ 0,	FORMAT_RRR_I4,		0x007000,	"waiti" },	/* 007x00	(0..15)		*/
+{ 0,	FORMAT_RRR_I4,		0x007000,	"waiti" },	/* 007s00	(0..15)		*/
 
-{ 0,	FORMAT_RRR_RST,		0x9A0000,	"trunc.s" },	/* 9Arst0	ar,fs,(0..15)	*/
-{ 0,	FORMAT_RRR_RST,		0xEA0000,	"utrunc.s" },	/* EArst0	ar,fs,(0..15)	*/ 
-{ 0,	FORMAT_RRR_RST,		0x8A0000,	"round.s" },	/* 8Arst0	ar,fs,(0..15)	*/
-{ 0,	FORMAT_RRR_RSI,		0xAA0000,	"floor.s" },	/* AArst0	ar,fs,(0..15)	*/
-{ 0,	FORMAT_RRR_RSI,		0xCA0000,	"ceil.s" },	/* CArst0	ar,fs,(0..15)	*/
-{ 0,	FORMAT_RRR_RSI,		0xCA0000,	"float.s" },	/* CArst0	fr,as,(0..15)	*/
-{ 0,	FORMAT_RRR_RST,		0xDA0000,	"ufloat.s" },	/* DArst0	fr,as,(0..15)	*/
-
-#endif
+{ 0,	FORMAT_RRR_F2I,		0x9A0000,	"trunc.s" },	/* 9Arst0	ar,fs,(0..15)	*/
+{ 0,	FORMAT_RRR_F2I,		0xEA0000,	"utrunc.s" },	/* EArst0	ar,fs,(0..15)	*/ 
+{ 0,	FORMAT_RRR_F2I,		0x8A0000,	"round.s" },	/* 8Arst0	ar,fs,(0..15)	*/
+{ 0,	FORMAT_RRR_F2I,		0xAA0000,	"floor.s" },	/* AArst0	ar,fs,(0..15)	*/
+{ 0,	FORMAT_RRR_F2I,		0xBA0000,	"ceil.s" },	/* BArst0	ar,fs,(0..15)	*/
+{ 0,	FORMAT_RRR_I2F,		0xCA0000,	"float.s" },	/* CArst0	fr,as,(0..15)	*/
+{ 0,	FORMAT_RRR_I2F,		0xDA0000,	"ufloat.s" },	/* DArst0	fr,as,(0..15)	*/
 
 
 /* special registers */

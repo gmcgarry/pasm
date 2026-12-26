@@ -48,6 +48,36 @@ movsp a2, a3            => 20 13 00
 rotw -1                 => f0 80 40
 call8 target\nnop\n.align 2\ntarget:\nnop => 65 00 00 f0 20 00 00 00 f0 20 00
 
+# Windowed l32e/s32e, cache/MMU, special/user registers, sync, bit/FP conversions
+l32e a2, a3, -4         => 20 f3 09
+s32e a2, a3, -64        => 20 03 49
+dhi a3, 16              => 62 73 04
+dhwb a3, 32             => 42 73 08
+dhu a3, 48              => 82 73 32
+ihi a3, 16              => e2 73 04
+idtlb a3                => 00 c3 50
+rdtlb0 a2, a3           => 20 b3 50
+nsa a2, a3              => 20 e3 40
+nsau a2, a3             => 20 f3 40
+rsr a2, sar             => 20 03 03
+wsr a2, ps              => 20 e6 13
+rur a2, 0x12            => 20 21 e3
+wur a2, 0x12            => 20 12 f3
+rfr a2, f3              => 40 23 fa
+wfr f2, a3              => 50 23 fa
+isync                   => 00 20 00
+dsync                   => 30 20 00
+syscall                 => 00 50 00
+rfe                     => 00 30 00
+rfi 2                   => 10 32 00
+rsil a2, 3              => 20 63 00
+waiti 4                 => 00 74 00
+sext a2, a3, 15         => 80 23 23
+clamps a2, a3, 7        => 00 23 33
+trunc.s a2, f3, 0       => 00 23 9a
+ceil.s a2, f3, 1        => 10 23 ba
+float.s f2, a3, 2       => 20 23 ca
+
 # Negative tests (range & operand errors)
 @error slli a2, a3, 32
 @error addi a2, a3, 128

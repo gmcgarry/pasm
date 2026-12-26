@@ -99,5 +99,8 @@
 %token <y_word> FORMAT_RRR_MS
 %token <y_word> FORMAT_RSR
 %token <y_word> FORMAT_RUR
+%token <y_word> FORMAT_WUR
+%token <y_word> FORMAT_RRR_F2I
+%token <y_word> FORMAT_RRR_I2F
 
 %token <y_word> JUMPOP CALLOP RET CALL CALLXOP

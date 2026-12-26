@@ -49,9 +49,35 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RRR_S		REG			{ $$ = encodeRRR($1, 0, $2, 0); }			/* -__s__ */
 	| FORMAT_RRR_RSS	REG ',' REG		{ $$ = encodeRRR($1, $2, $4, $4); }			/* __rss_ */
 	| FORMAT_RRR_RS		REG ',' REG		{ $$ = encodeRRR($1, $2, $4, 0); }			/* __rs__ */
+	| FORMAT_RRR_RS		REG ',' FREG		{ $$ = encodeRRR($1, $2, $4, 0); }			/* rfr */
+	| FORMAT_RRR_RS		FREG ',' REG		{ $$ = encodeRRR($1, $2, $4, 0); }			/* wfr */
 	| FORMAT_RRR_RT		REG ',' REG		{ $$ = encodeRRR($1, $2, 0, $4); }			/* __r_t_ */
 	| FORMAT_RRR_RST	REG ',' REG ',' REG	{ $$ = encodeRRR($1, $2, $4, $6); }			/* __rst_ */
 	| FORMAT_RSR		REG ',' SREG 		{ $$ = encodeRRR($1, ($4>>4)&0xf, $4&0xf, $2); }	/* sr in 15:8, t in 7:4 */
+	| FORMAT_RSR		REG ',' uimm8		{ $$ = encodeRRR($1, ($4>>4)&0xf, $4&0xf, $2); }
+	| FORMAT_RUR		REG ',' uimm8		{ $$ = encodeRRR($1, $2, ($4>>4)&0xf, $4&0xf); }	/* rur */
+	| FORMAT_WUR		REG ',' uimm8		{ $$ = encodeRRR($1, ($4>>4)&0xf, $4&0xf, $2); }	/* wur */
+	| FORMAT_RRR_I4		imm4			{ $$ = encodeRRR($1, 0, $2, 0); }			/* waiti */
+	| FORMAT_RRR_L		imm4			{ $$ = encodeRRR($1, 0, $2, 0); }			/* rfi */
+	| FORMAT_RRR_TI4	REG ',' imm4		{ $$ = encodeRRR($1, 0, $4, $2); }			/* rsil */
+	| FORMAT_RRR_RSIp7	REG ',' REG ',' absexp	{
+			if ($6 < 7 || $6 > 22)
+				serror("sext/clamps immediate out of range (7..22)");
+			$$ = encodeRRR($1, $2, $4, ($6 - 7) & 0xf);
+		}
+	| FORMAT_RRR_F2I	REG ',' FREG ',' imm4	{ $$ = encodeRRR($1, $2, $4, $6); }			/* trunc.s..ceil.s */
+	| FORMAT_RRR_I2F	FREG ',' REG ',' imm4	{ $$ = encodeRRR($1, $2, $4, $6); }			/* float.s/ufloat.s */
+	| FORMAT_RRI4_TSRx4	REG ',' REG ',' absexp	{
+			if (($6 & 3) != 0 || $6 < -64 || $6 > -4)
+				serror("l32e/s32e offset must be 4-byte aligned and -64..-4");
+			$$ = encodeRRR($1, ($6 / 4) & 0xf, $4, $2);
+		}
+	| FORMAT_RRI8_SIx4	REG ',' imm8_x4		{ $$ = encodeRRR($1, 0, $2, 0) | (($4 & 0xff) << 16); }	/* dhi/dhwb/ihi/ipf */
+	| FORMAT_RRI4_SIx16	REG ',' absexp		{
+			if (($4 & 15) != 0 || $4 < 0 || $4 > 240)
+				serror("cache offset must be 16-byte aligned and 0..240");
+			$$ = encodeRRR($1, 0, $2, 0) | ((($4 / 16) & 0xf) << 20);
+		}
 	| FORMAT_RRR_A		imm5			{ $$ = encodeRRR($1, ($2>>4)&1, $2&0xf, 0); }		/* ssai */
 	| FORMAT_RRR_TS		BREG ',' BREG		{ $$ = encodeRRR($1, 0, $4, $2); }			/* all4/all8/any4/any8 */
 	| FORMAT_RRR_TS		REG ',' REG		{ $$ = encodeRRR($1, 0, $4, $2); }			/* movsp */
