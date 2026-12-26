@@ -518,29 +518,14 @@ eval_primary(struct expr_ctx *cx)
 		if (op == '!') return !v;
 		return ~v;
 	}
-	if (isdigit((unsigned char)*cx->p)) {
-		char *end = NULL;
-		if (cx->p[0] == '0' && (cx->p[1] == 'b' || cx->p[1] == 'B')) {
-			cx->p += 2;
-			int64_t v = 0;
-			while (*cx->p == '0' || *cx->p == '1') {
-				v = (v << 1) | (*cx->p - '0');
-				cx->p++;
-			}
+	{
+		const char *end = NULL;
+		int64_t v = 0;
+		if (parse_num_literal(cx->p, &end, &v)) {
+			cx->p = end;
 			return v;
 		}
-		long long v = strtoll(cx->p, &end, 0);
-		cx->p = end;
-		return (int64_t)v;
 	}
-#ifdef HEXPREFIX
-	if (*cx->p == HEXPREFIX && isxdigit((unsigned char)cx->p[1])) {
-		char *end = NULL;
-		long long v = strtoll(cx->p + 1, &end, 16);
-		cx->p = end;
-		return (int64_t)v;
-	}
-#endif
 	if (*cx->p == '\'' && cx->p[1] != '\0' && cx->p[2] == '\'') {
 		int64_t v = (unsigned char)cx->p[1];
 		cx->p += 3;
@@ -1104,6 +1089,50 @@ define_macro(const char *name, const char *param_str, int dialect)
 }
 
 /* ---------- Macro body substitution ---------- */
+static const char *
+try_subst_bslash(const char *p, const struct macro_def *m, char **vals, char **args, int nargs,
+		 const char *uid_str, const char *narg_str, int allow_double_bs, struct sbuf *out)
+{
+	if (allow_double_bs && p[1] == '\\') {
+		sb_putc(out, '\\');
+		return p + 2;
+	}
+	if (p[1] == '(' && p[2] == ')')
+		return p + 3;
+	if (p[1] == '@') {
+		sb_puts(out, uid_str);
+		return p + 2;
+	}
+	if (p[1] == '#') {
+		sb_puts(out, narg_str);
+		return p + 2;
+	}
+	if (p[1] >= '1' && p[1] <= '9') {
+		int idx = p[1] - '1';
+		if (idx < m->nparams)
+			sb_puts(out, vals[idx]);
+		else if (idx < nargs)
+			sb_puts(out, args[idx]);
+		return p + 2;
+	}
+	if (isalpha((unsigned char)p[1]) || p[1] == '_') {
+		const char *s = p + 1;
+		const char *e = s;
+		while (isalnum((unsigned char)*e) || *e == '_')
+			e++;
+		size_t len = (size_t)(e - s);
+		int i;
+		for (i = 0; i < m->nparams; i++) {
+			if (strlen(m->params[i].name) == len &&
+			    strncmp(m->params[i].name, s, len) == 0) {
+				sb_puts(out, vals[i]);
+				return e;
+			}
+		}
+	}
+	return NULL;
+}
+
 static char *
 substitute_body(const struct macro_def *m, char **args, int nargs, const char *leading_label, size_t *out_len)
 {
@@ -1192,35 +1221,9 @@ substitute_body(const struct macro_def *m, char **args, int nargs, const char *l
 			continue;
 		}
 		if (in_quote) {
-			/* Allow native \param, \@, \#, \() inside quotes (needed for .irpc '\c' and .ascii "\msg") */
 			if (*p == '\\' && (m->dialect & MD_BSLASH)) {
-				if (p[1] == '(' && p[2] == ')') { p += 3; continue; }
-				if (p[1] == '@') { sb_puts(&out, uid_str); p += 2; continue; }
-				if (p[1] == '#') { sb_puts(&out, narg_str); p += 2; continue; }
-				if (p[1] >= '1' && p[1] <= '9') {
-					int idx = p[1] - '1';
-					if (idx < m->nparams) sb_puts(&out, vals[idx]);
-					else if (idx < nargs) sb_puts(&out, args[idx]);
-					p += 2;
-					continue;
-				}
-				if (isalpha((unsigned char)p[1]) || p[1] == '_') {
-					const char *s = p + 1;
-					const char *e = s;
-					while (isalnum((unsigned char)*e) || *e == '_')
-						e++;
-					size_t len = (size_t)(e - s);
-					int matched = 0;
-					for (i = 0; i < m->nparams; i++) {
-						if (strlen(m->params[i].name) == len &&
-						    strncmp(m->params[i].name, s, len) == 0) {
-							sb_puts(&out, vals[i]);
-							matched = 1;
-							break;
-						}
-					}
-					if (matched) { p = e; continue; }
-				}
+				const char *np = try_subst_bslash(p, m, vals, args, nargs, uid_str, narg_str, 0, &out);
+				if (np) { p = np; continue; }
 			}
 			if (*p == '\\' && p[1]) {
 				sb_putc(&out, *p++);
@@ -1245,54 +1248,8 @@ substitute_body(const struct macro_def *m, char **args, int nargs, const char *l
 
 		/* Native backslash forms: \param, \1..\9, \@, \#, \(), \\ */
 		if (*p == '\\' && (m->dialect & MD_BSLASH)) {
-			if (p[1] == '\\') {
-				sb_putc(&out, '\\');
-				p += 2;
-				continue;
-			}
-			if (p[1] == '(' && p[2] == ')') {
-				p += 3;
-				continue;
-			}
-			if (p[1] == '@') {
-				sb_puts(&out, uid_str);
-				p += 2;
-				continue;
-			}
-			if (p[1] == '#') {
-				sb_puts(&out, narg_str);
-				p += 2;
-				continue;
-			}
-			if (p[1] >= '1' && p[1] <= '9') {
-				int idx = p[1] - '1';
-				if (idx < m->nparams)
-					sb_puts(&out, vals[idx]);
-				else if (idx < nargs)
-					sb_puts(&out, args[idx]);
-				p += 2;
-				continue;
-			}
-			if (isalpha((unsigned char)p[1]) || p[1] == '_') {
-				const char *s = p + 1;
-				const char *e = s;
-				while (isalnum((unsigned char)*e) || *e == '_')
-					e++;
-				size_t len = (size_t)(e - s);
-				int matched = 0;
-				for (i = 0; i < m->nparams; i++) {
-					if (strlen(m->params[i].name) == len &&
-					    strncmp(m->params[i].name, s, len) == 0) {
-						sb_puts(&out, vals[i]);
-						matched = 1;
-						break;
-					}
-				}
-				if (matched) {
-					p = e;
-					continue;
-				}
-			}
+			const char *np = try_subst_bslash(p, m, vals, args, nargs, uid_str, narg_str, 1, &out);
+			if (np) { p = np; continue; }
 		}
 
 		/* COMPAT_APPLE: $0..$9 and $param */

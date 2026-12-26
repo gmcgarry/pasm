@@ -295,3 +295,12 @@ new_common(item_t *ip)
 	cp->c_it = ip;
 	commons = cp;
 }
+
+void
+ignore_ident(item_t *ip)
+{
+	if (pass == PASS_1 && (ip->i_type & S_SCTMASK) == S_UND) {
+		ip->i_type = S_ABS;
+		unresolved--;
+	}
+}

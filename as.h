@@ -364,6 +364,7 @@ void	 align(int, int, int);
 void	 newrelo(int, int);
 long	 new_string(const char *);
 void	 newsymb(const char *, int, VALUE_T);
+void	 ignore_ident(item_t *);
 
 void	add_include_path(const char* dir);
 void	stop(void);
@@ -380,6 +381,7 @@ void	 lexinit(void);
 int	 yylex(void);
 int	 hash(const char *);
 int	 nextchar(void);
+int	 parse_num_literal(const char *, const char **, int64_t *);
 
 /* macro.c */
 int	 macro_nextchar(void);

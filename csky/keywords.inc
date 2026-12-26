@@ -30,7 +30,6 @@
 { 0,	LOREG,		6,		"r6"		},
 { 0,	LOREG,		7,		"r7"		},
 { 0,	HIREG,		8,		"r8"		},
-{ 0,	HIREG,		8,		"r8"		},
 { 0,	HIREG,		9,		"r9"		},
 { 0,	HIREG,		9,		"r9"		},
 { 0,	HIREG,		10,		"r10"		},

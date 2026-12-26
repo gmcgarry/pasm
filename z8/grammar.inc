@@ -23,7 +23,7 @@
 #endif
 
 operation
-	: PSEUDOOP_DEVICE IDENT		{ setdevice($2->i_name); }
+	: PSEUDOOP_DEVICE IDENT		{ setdevice($2->i_name); ignore_ident($2); }
 
 	| RM reg			{ emit1($1); emit1($2); }
 	| RM '@' reg			{ emit1($1|0x01); emit1($3); }

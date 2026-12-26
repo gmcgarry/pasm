@@ -70,7 +70,7 @@ operation
         | MNEMONIC_LSL reg8 			{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
         | MNEMONIC_ROL reg8           		{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
 
-	| PSEUDOOP_DEVICE IDENT			{ setdevice($2->i_name); }
+	| PSEUDOOP_DEVICE IDENT			{ setdevice($2->i_name); ignore_ident($2); }
 	| PSEUDOOP_DEFINE IDENT '=' reg8	{ $2->i_type = S_ABS; $2->i_valu = $4; }
 	| PSEUDOOP_SEGMENT			{
 							static const char *Names[] = { ".text", ".data", ".rodata" };

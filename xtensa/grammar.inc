@@ -22,7 +22,7 @@
 #define encodeRRR(x,r,s,t)	((x) | ((r) << 12) | ((s) << 8) | ((t) << 4))
 
 operation
-	: PSEUDOOP_LITPOS				{ }
+	: PSEUDOOP_LITPOS				{ align(4, 0, 0); }
 	| PSEUDOOP_SECTION sectname ',' STRING ',' ELF_SHTYPE      { newsect($2, $<y_word>6, stringbuf); }
 	| PSEUDOOP_LITERAL IDENT ',' expr ',' expr	{ literal2($2, $4, $6); }
 	| PSEUDOOP_LITERAL IDENT ',' expr		{ literal($2, $4); }

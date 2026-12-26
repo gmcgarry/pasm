@@ -481,6 +481,11 @@ skip:
 ENDM
 emitpair 0x11, 0x22" "c303001122"
 
+check_bin avr "device-ignore" ".device atmega328p
+.if %1010 == 0Ah
+nop
+.endif" "0000"
+
 # Phase 5: -E macro-expanded source dump (including .include)
 printf '.byte 0x99\n' > "$TMPDIR/inc_e.s"
 printf '.macro b2 x\n.byte \\x, \\x\n.endm\nb2 0x42\n.include "inc_e.s"\n' > "$TMPDIR/exp.s"

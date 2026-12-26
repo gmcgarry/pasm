@@ -722,6 +722,81 @@ hash(const char* p)
 	return (h % H_SIZE);
 }
 
+/* Parse a target-syntax integer literal (0x, 0b, 0t, octal, HEXPREFIX, BINPREFIX, h/b suffix) */
+int
+parse_num_literal(const char *s, const char **endp, int64_t *out)
+{
+	const char *p = s;
+	int radix = default_radix;
+	int64_t v = 0;
+
+#ifdef HEXPREFIX
+	if (*p == HEXPREFIX && isxdigit((unsigned char)p[1])) {
+		radix = 16;
+		p++;
+	} else
+#endif
+#ifdef BINPREFIX
+	if (*p == BINPREFIX && (p[1] == '0' || p[1] == '1')) {
+		radix = 2;
+		p++;
+	} else
+#endif
+	if (isdigit((unsigned char)*p)) {
+		const char *e = p;
+		while (isalnum((unsigned char)*e))
+			e++;
+		if (e > p + 1 && (e[-1] == 'h' || e[-1] == 'H')) {
+			radix = 16;
+			while (p < e - 1) {
+				int d = tolower((unsigned char)*p++);
+				d = (d > '9') ? (d - 'a' + 10) : (d - '0');
+				if (d < 0 || d >= 16)
+					return 0;
+				v = v * 16 + d;
+			}
+			*endp = e;
+			*out = v;
+			return 1;
+		}
+		if (e > p + 2 && (e[-1] == 'b' || e[-1] == 'B')) {
+			const char *q = p;
+			while (q < e - 1 && (*q == '0' || *q == '1'))
+				q++;
+			if (q == e - 1) {
+				while (p < e - 1)
+					v = (v << 1) | (*p++ - '0');
+				*endp = e;
+				*out = v;
+				return 1;
+			}
+		}
+		if (*p == '0') {
+			if (p[1] == 'x' || p[1] == 'X') { radix = 16; p += 2; }
+			else if ((p[1] == 'b' || p[1] == 'B') && (p[2] == '0' || p[2] == '1')) { radix = 2; p += 2; }
+			else if (p[1] == 't' || p[1] == 'T') { radix = 10; p += 2; }
+			else if (isdigit((unsigned char)p[1])) { radix = 8; p++; }
+		}
+	} else {
+		return 0;
+	}
+
+	const char *start = p;
+	while (isalnum((unsigned char)*p)) {
+		int d = tolower((unsigned char)*p);
+		d = (d > '9') ? (d - 'a' + 10) : (d - '0');
+		if (d < 0 || d >= radix)
+			break;
+		v = v * radix + d;
+		p++;
+	}
+	if (p == start)
+		return 0;
+	*endp = p;
+	*out = v;
+	return 1;
+}
+
 
 static int
 strcompare(const char *s1, const char *s2)
