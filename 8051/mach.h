@@ -26,6 +26,8 @@ struct mode {
 
 
 extern struct mode	mode;
+extern item_t		cseg;
+extern item_t		dseg;
 
 #define set_md(m,a)     ((m).mode=(a))
 #define set_sz(m,a)     ((m).size=(a))

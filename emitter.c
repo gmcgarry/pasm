@@ -191,7 +191,7 @@ void emitaddr(unsigned long a)
 
 void emitbyte(int b)
 {
-	(*formtab[format].e_byte)(b);
+	(*formtab[format].e_byte)((unsigned char)b);
 }
 
 /* ----------------------------------------------------------------------
@@ -235,13 +235,13 @@ static void hexdump(void)     /* dumps one line into file */
 
 	if (fout == NULL) return;
 	fprintf(fout,":%02X%04lX00", pos, addr & 0xFFFF);
-	sum = pos + ((addr>>8)&0xff) + (addr&0xff) ;
+	sum = pos + (int)((addr >> 8) & 0xff) + (int)(addr & 0xff);
 	for (i=0; i < pos; i++) {
 		fprintf(fout,"%02X", bytes[i] & 0xFF);
 		sum += bytes[i]&0xff;
 	}
 	fprintf(fout, "%02X\n", (-sum)&0xff);
-	addr += pos;
+	addr += (unsigned long)pos;
 	pos = 0;
 }
 
@@ -271,7 +271,7 @@ static void close_hex(void)
 
 static void addr_hex(unsigned long a)
 {
-	if (a == addr+pos)
+	if (a == addr + (unsigned long)pos)
 		return;
 	if (pos > 0) hexdump();
 	addr = a;
@@ -392,9 +392,9 @@ static void byte_tdr(unsigned char b)
 		if (pos != -666) fprintf(fout,"\n");
 		newaddr = 0;
 		pos = 15;
-		fprintf(fout,"%06lx: ", (addr + offset) & 0xFFFFFF);
+		fprintf(fout,"%06lx: ", (addr + (unsigned long)offset) & 0xFFFFFF);
 	} else if (pos == 15) {
-		fprintf(fout,"%06lx: ", (addr + offset) & 0xFFFFFF);
+		fprintf(fout,"%06lx: ", (addr + (unsigned long)offset) & 0xFFFFFF);
 	}
 
 	fprintf(fout,"%02x ", b & 0xFF);
@@ -564,7 +564,7 @@ static void srec_finishline(void)
 	int i;
 
 	if (fout == NULL) return;
-	srec_check = srec_index + (srec_address & 0xff) + ((srec_address>>8) & 0xff) + 3;
+	srec_check = srec_index + (int)(srec_address & 0xff) + (int)((srec_address >> 8) & 0xff) + 3;
 
 	switch(srec_format) {
 	case 2:
@@ -572,11 +572,11 @@ static void srec_finishline(void)
 		break;
 	case 3:
 		fprintf(fout, "S2%02X%06lX", srec_index + 4, srec_address & 0xFFFFFF);
-		srec_check += ((srec_address>>16) & 0xff) + 1;
+		srec_check += (int)((srec_address >> 16) & 0xff) + 1;
 		break;
 	case 4:
 		fprintf(fout, "S3%02X%08lX", srec_index + 5, srec_address & 0xFFFFFFFF);
-		srec_check += ((srec_address>>16) & 0xff) + ((srec_address>>24) & 0xff) + 2;
+		srec_check += (int)((srec_address >> 16) & 0xff) + (int)((srec_address >> 24) & 0xff) + 2;
 		break;
 	}
 
@@ -644,16 +644,16 @@ static void close_srec(void)
 
 static void addr_srec(unsigned long a)
 {
-	if (a == srec_address+srec_index)
+	if (a == srec_address + (unsigned long)srec_index)
 		return;
 	if (srec_index > 0)
 		srec_finishline();
-	srec_address = a + offset;
+	srec_address = a + (unsigned long)offset;
 }
 
 static void byte_srec(unsigned char b)
 {
-	srec_buf[srec_index++] = b;
+	srec_buf[srec_index++] = (char)b;
 	if (srec_index == SREC_BYTESPERLINE) {
 		srec_finishline();
 		srec_address += SREC_BYTESPERLINE;
@@ -677,7 +677,7 @@ static void ti_hexdump(void)     /* dumps one line into file */
 	for (i=0; i < pos; i++)
 		fprintf(fout,"%02X ", bytes[i] & 0xFF);
 	fprintf(fout,"\n");
-	addr += pos;
+	addr += (unsigned long)pos;
 	pos = 0;
 }
 
@@ -707,7 +707,7 @@ static void close_ti(void)
 
 static void addr_ti(unsigned long a)
 {
-	if (a == addr+pos)
+	if (a == addr + (unsigned long)pos)
 		return;
 	if (pos > 0) ti_hexdump();
 	addr = a;
@@ -762,7 +762,7 @@ byte_octal(unsigned char b)
 	addr++;
 	pos++;
 	if (pos == 2) {
-		unsigned short x = (bytes[1] << 8) | bytes[0];	/* little endian */
+		unsigned short x = (unsigned short)((bytes[1] << 8) | bytes[0]);	/* little endian */
 		fprintf(fout, "%06o\n", x);
 		pos = 0;
 	}

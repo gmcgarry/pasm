@@ -63,26 +63,12 @@ mach_lex(int c)
 void
 switch_named_sect(const char *name)
 {
-	/*
-	 * Search only the symbol tables (not keywords): ".text", ".data" and
-	 * ".const" are also keywords, and item_search() would return the
-	 * keyword item rather than a section symbol.
-	 */
-	int h;
-	item_t *ip = NULL;
-
-	for (h = H_LOCAL + hash(name); h < H_TOTAL; h += H_SIZE) {
-		for (ip = hashtab[h]; ip != NULL; ip = ip->i_next)
-			if (strcmp(name, ip->i_name) == 0)
-				break;
-		if (ip != NULL)
-			break;
-	}
+	item_t *ip = item_search_sym(name);
 	if (!ip) {
 		ip = item_alloc(S_UND);
 		ip->i_name = remember(name);
 		unresolved++;
-		item_insert(ip, H_LOCAL + hash(name));
+		item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
 	}
 	newsect(ip, 0, NULL);
 }

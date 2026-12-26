@@ -168,7 +168,7 @@ typedef	struct expr expr_t;
 
 struct item {
 	struct item *i_next;	/* linked lists with same hash value */
-	unsigned int i_type;
+	int i_type;
 	/*
 	 * the i_type field is used for two different purposes:
 	 *	- the token type for keywords, returned by yylex()
@@ -187,8 +187,8 @@ struct common {
 typedef struct common common_t;
 
 struct sect {
-	short	s_type;		/* section type */
-	short	s_flag;		/* some flag bits */
+	int	s_type;		/* section type */
+	int	s_flag;		/* some flag bits */
 	ADDR_T	s_base;		/* section base */
 	ADDR_T	s_size;		/* section size */
 	ADDR_T	s_comm;		/* length of commons */
@@ -269,31 +269,31 @@ typedef	struct sect sect_t;
 
 extern int	curr_token;	/* accessed by target-specific backend */
 
-extern short	pass;		/* PASS 1, 2 or 3 */
-extern short	peekc;		/* push back symbol (PASS_1) */
-extern short	unresolved;	/* number of unresolved references */
+extern int	pass;		/* PASS 1, 2 or 3 */
+extern int	peekc;		/* push back symbol (PASS_1) */
+extern int	unresolved;	/* number of unresolved references */
 extern long	lineno;		/* input line number */
-extern short	hllino;		/* high-level language line number */
-extern short	nerrors;	/* terminate at end of pass if set */
-extern short	sflag;		/* -s option (symbol table info) */
-extern short	wflag;		/* -w / -W warning level */
+extern int	hllino;		/* high-level language line number */
+extern int	nerrors;	/* terminate at end of pass if set */
+extern int	sflag;		/* -s option (symbol table info) */
+extern int	wflag;		/* -w / -W warning level */
 extern const char	*progname;	/* for error messages */
 extern const char	*modulename;	/* for error messages */
 extern const char	*current_filepath; /* full path of active source file */
 extern common_t	*commons;	/* header of commons list */
 
-extern short	uflag;		/* if 1 make undefineds extern */
+extern int	uflag;		/* if 1 make undefineds extern */
 				/* symbol table index for last S_UND */
 
 #ifdef LISTING
-extern short	dflag;		/* -d option (list mode) */
+extern int	dflag;		/* -d option (list mode) */
 #endif
 
 #define RELO_UNDEF	0
 extern ADDR_T relonami;
 
 #ifdef THREE_PASS
-extern short	bflag;		/* -b option (no optimizations) */
+extern int	bflag;		/* -b option (no optimizations) */
 #endif
 
 extern FILE	*input;
@@ -306,7 +306,7 @@ extern int	stringlen;	/* contains length of last string value */
  * specials for the location counter
  */
 extern ADDR_T	DOTVAL;		/* &sect[DOTSCT]->s_size + &sect[DOTSCT]->s_base */
-extern short	DOTSCT;
+extern int	DOTSCT;
 
 /* symbol table management */
 #define H_SIZE          307             /* hash size, must be odd */
@@ -325,7 +325,7 @@ extern short	DOTSCT;
 extern item_t	*fb_ptr[4*FB_SIZE];
 extern item_t	*hashtab[H_TOTAL];
 extern sect_t	sect[SECTMAX];
-extern short	hashindex;
+extern int	hashindex;
 
 #ifdef THREE_PASS
 #define BITCHUNK	(8 * MEMINCR)
@@ -334,16 +334,17 @@ extern int	bitindex;	/* bitindex * MEMINCR * 8 + nbits gives number of decisions
 #endif
 
 #ifdef LISTING
-extern short	listmode;	/* -d option for current pass */
-extern short	listtemp;	/* listmode if .list seen */
-extern short	listflag;	/* copied from listtemp at '\n' */
-extern short	listcolm;	/* column on output */
-extern short	listeoln; /* set by endline, tested by emit1 */
+extern int	listmode;	/* -d option for current pass */
+extern int	listtemp;	/* listmode if .list seen */
+extern int	listflag;	/* copied from listtemp at '\n' */
+extern int	listcolm;	/* column on output */
+extern int	listeoln; /* set by endline, tested by emit1 */
 extern FILE	*listfile;	/* copy of source text */
 #endif
 
 /* scanner.c */
 item_t	*item_search(const char *);
+item_t	*item_search_sym(const char *);
 void	 item_insert(item_t *, int);
 void	 item_remove(item_t *);
 item_t	*item_alloc(int);

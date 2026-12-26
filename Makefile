@@ -99,7 +99,7 @@ $(BUILDDIR)/keywords.o: keywords.c $(MACH)/keywords.inc $(BUILDDIR)/y.tab.h $(HD
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILDDIR)/%.o: %.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -Wconversion -c $< -o $@
 
 $(MACH_OBJ): $(MACH)/mach.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.h
 	$(CC) $(CFLAGS) -c $< -o $@

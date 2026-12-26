@@ -49,7 +49,7 @@ write1(int arg)
 				emitbyte(0);
 				sect[DOTSCT].s_zero--;
 			}
-			emitaddr(DOTVAL - sect[DOTSCT].s_base);
+			emitaddr((unsigned long)(DOTVAL - sect[DOTSCT].s_base));
 			emitbyte(arg);
 			break;
 	}

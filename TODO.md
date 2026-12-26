@@ -34,11 +34,7 @@ Design notes: macro expansion must be character/line level in pass 1 (pass 1 wri
 - Decide the fate of untracked local files: `68020/`, `6805/` (looks like a half-started target), `doc/`, `test/`, `stm8/grammar.inc.new`; commit, move, or `.gitignore` them.
 
 ### Code Quality & Compiler Strictness
-- Enable `-Wconversion` / `-Wsign-conversion` (~80 warnings in core + more per target and in generated `parser.c`): narrow `short` globals (`pass`, `peekc`, `DOTSCT`, `hashindex`, `nerrors`, ...) and `char` buffer stores (`scanner.c`, `misc.c`, `file.c`) to consistent types, and make `VALUE_T`→`int`/`ADDR_T` truncations explicit.
-- Backends compare `unsigned` against `short` (`word_t` defaults to `short`) in generated `parser.c`; consider an unsigned `word_t` per target.
-- Replace `extern` declarations embedded in `grammar.inc` actions with prototypes in each `mach.h` (they trigger `-Wredundant-decls` as targets grow).
-- Keyword items share the symbol hash with user symbols: `.text`/`.data` returned by `item_search()` are keyword items, so a backend looking up a section by name must skip `H_KEY` (fixed locally in `aarch64`; add a core `item_search_sym()` helper and reuse it in other backends).
-- Run `WERROR=1` builds with both GCC and Clang in CI (currently a manual step).
+- Extend `-Wconversion` beyond core (`CORE_OBJ`, already enabled) to per-target backends (`MACH_OBJ`), and consider an unsigned `word_t` per target where backends compare `unsigned` against `short` in generated `parser.c`.
 
 ---
 

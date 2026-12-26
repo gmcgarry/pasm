@@ -33,7 +33,7 @@ operation
 	: optlabel instr		{ }
 	| PSEUDOOP_SECT IDENT		{ newsect($2, 0, NULL); }
 	| PSEUDOOP_SECT STRING		{
-						item_t *ip = item_search(stringbuf);
+						item_t *ip = item_search_sym(stringbuf);
 						if (ip == NULL) {
 							ip = item_alloc(S_UND);
                 					ip->i_name = remember(stringbuf);

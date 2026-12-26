@@ -41,10 +41,6 @@ operation
 	| label pseudoop
 #ifdef COMPAT_AS68
 	| PSEUDOOP_SEG				{
-							extern item_t cseg;
-							extern item_t dseg;
-							extern item_t bseg;
-
 							switch ($1) {
 							case 0: newsect(&dseg, 0, NULL); break;
 							case 1: newsect(&cseg, 0, NULL); break;

@@ -56,43 +56,43 @@
 #include "y.tab.h"
 
 int	curr_token;
-short	pass = PASS_1;
-short	peekc;
-short	unresolved;
+int	pass = PASS_1;
+int	peekc;
+int	unresolved;
 long	lineno;
-short	hllino;
-short	nerrors;
-short	sflag = SYM_DEF;
-short	wflag = 0;
+int	hllino;
+int	nerrors;
+int	sflag = SYM_DEF;
+int	wflag = 0;
 const char	*progname;
 const char	*modulename;
 const char	*current_filepath;
 common_t	*commons;
-short	uflag;
+int	uflag;
 #ifdef LISTING
-short	dflag;
+int	dflag;
 #endif
 ADDR_T	relonami = RELO_UNDEF;
 #ifdef THREE_PASS
-short	bflag;
+int	bflag;
 #endif
 FILE	*input;
 FILE	*tempfile;
 char	*stringbuf;
 int	stringlen;
 ADDR_T	DOTVAL;
-short	DOTSCT;
+int	DOTSCT;
 item_t	*fb_ptr[4*FB_SIZE];
 #ifdef THREE_PASS
 int	nbits;
 int	bitindex;
 #endif
 #ifdef LISTING
-short	listmode;
-short	listtemp;
-short	listflag;
-short	listcolm;
-short	listeoln = 1;
+int	listmode;
+int	listtemp;
+int	listflag;
+int	listcolm;
+int	listeoln = 1;
 FILE	*listfile;
 #endif
 
@@ -465,7 +465,7 @@ commfinish(void)
 			sp = &sect[ip->i_type & S_SCTMASK];
 			if (pass == PASS_1) {
 				addr = sp->s_size + sp->s_comm;
-				sp->s_comm += ip->i_valu;
+				sp->s_comm += (ADDR_T)ip->i_valu;
 				ip->i_valu = addr;
 				ip->i_type &= ~S_TYPEMASK;
 			}
@@ -476,7 +476,7 @@ commfinish(void)
 #endif
 		}
 		if (pass == PASS_1)
-			cp->c_size = ip->i_valu;
+			cp->c_size = (ADDR_T)ip->i_valu;
 		if (PASS_SYMB) {
 			if (pass != PASS_3 && (ip->i_type & S_EXTERN)) {
 				ip->i_valu = nsymb;

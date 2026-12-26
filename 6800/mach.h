@@ -34,6 +34,11 @@
  */
 
 extern int opt_cmos;
+#ifdef COMPAT_AS68
+extern item_t cseg;
+extern item_t dseg;
+extern item_t bseg;
+#endif
 
 #define fitj(z)	(((unsigned)(z) + 0x80) <= 0xFF)
 

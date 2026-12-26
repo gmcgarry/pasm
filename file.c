@@ -60,13 +60,13 @@ __wr_bytes(FILE* fd, const char *buf, long cnt)
 	DPRINTF(("__wr_bytes(): cnt=%ld, offset=%ld \n", cnt, ftell(fd)));
 
 	size_t written_bytes;
-	while (cnt) {
-		int n = cnt >= MAXCHUNK ? MAXCHUNK : cnt;
+	while (cnt > 0) {
+		size_t n = cnt >= MAXCHUNK ? MAXCHUNK : (size_t)cnt;
 		written_bytes = fwrite(buf, 1, n, fd);
-		if (written_bytes != (size_t)n)
+		if (written_bytes != n)
 			fatal("write error");
 		buf += n;
-		cnt -= n;
+		cnt -= (long)n;
 	}
 }
 
@@ -88,7 +88,7 @@ void
 wr_putc(int partno, int ch)
 {
 	DPRINTF(("wr_putc(part=%d, ch=%02x)\n", partno, ch & 0xff));
-	char c = ch;
+	char c = (char)ch;
 	__wr_bytes(__parts[partno], &c, 1);
 }
 

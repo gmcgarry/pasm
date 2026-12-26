@@ -73,7 +73,7 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RII6_TI	REG ',' expr		{
 			int rel;
 			if (use_litbase) {
-				item_t *ip = item_search(".litbase");
+				item_t *ip = item_search_sym(".litbase");
 				rel = ($4.val - ip->i_valu) >> 2;
 			} else {
 				rel = ($4.val - ((DOTVAL + 3) & ~3)) >> 2;
@@ -169,7 +169,7 @@ sectname: STRING			{
 							p++;
 						if (*p)
 							*p = '\0';
-						item_t *ip = item_search(name);
+						item_t *ip = item_search_sym(name);
 						if (!ip) {
 							ip = item_alloc(S_UND);
 							ip->i_name = remember(name);

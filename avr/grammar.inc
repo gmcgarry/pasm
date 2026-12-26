@@ -75,7 +75,7 @@ operation
 	| PSEUDOOP_SEGMENT			{
 							static const char *Names[] = { ".text", ".data", ".rodata" };
 							if ($1 >= (int)(sizeof(Names) / sizeof(Names[0]))) fatal("internal error, bad segment");
-							struct item *ip = item_search(Names[$1]);
+							struct item *ip = item_search_sym(Names[$1]);
 							if (!ip) {
 								ip = item_alloc(S_UND);
 								ip->i_name = Names[$1];

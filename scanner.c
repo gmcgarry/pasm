@@ -38,6 +38,7 @@
 #include <string.h>
 #include <ctype.h>
 
+#include <stddef.h>
 #include "as.h"
 #include "error.h"
 
@@ -56,7 +57,7 @@ static void putval(int c);
 static int getval(int c);
 
 item_t   *hashtab[H_TOTAL];
-short    hashindex;      /* see item_search() */
+int      hashindex;      /* see item_search() */
 
 int default_radix = DEFAULT_RADIX;
 
@@ -321,7 +322,7 @@ getval(int c)
 		case STRING:
 		case NUMBERF:
 			getval(getc(tempfile) + NUMBER0);
-			stringlen = n = yylval.y_valu;
+			stringlen = n = (int)yylval.y_valu;
 			p = stringbuf;
 			p[n] = '\0';
 			break;
@@ -340,7 +341,7 @@ getval(int c)
 			break;
 	}
 	while (--n >= 0)
-		*p++ = getc(tempfile);
+		*p++ = (char)getc(tempfile);
 	return c;
 }
 
@@ -427,11 +428,11 @@ inident(int c)
 	do {
 #ifdef IGNORECASE
 		if (--n >= 0)
-			*p++ = tolower(c);
+			*p++ = (char)tolower(c);
 		c = tolower(nextchar());
 #else
 		if (--n >= 0)
-			*p++ = c;
+			*p++ = (char)c;
 		c = nextchar();
 #endif
 	} while (ISALNUM(c));
@@ -460,7 +461,7 @@ need_stringbuf(void)
 {
 	if (!maxstring) {
 		maxstring = STRINGMAX;
-		if ((stringbuf = malloc(maxstring)) == 0) {
+		if ((stringbuf = malloc((size_t)maxstring)) == 0) {
 			fatal("out of memory");
 		}
 	}
@@ -486,7 +487,7 @@ innumber(int c)
 			fatal("number too long");
 		if (isupper(c))
 			c += ('a' - 'A');
-		*p++ = c;
+		*p++ = (char)c;
 		c = nextchar();
 #ifdef USE_FLOAT
 		if (c == '.')
@@ -599,17 +600,17 @@ instring(int termc)
 			c = inescape();
 		if (p >= &stringbuf[maxstring - 1])
 		{
-			int cnt = p - stringbuf;
+			ptrdiff_t cnt = p - stringbuf;
 
-			if ((stringbuf = realloc(stringbuf, maxstring += 256)) == 0)
+			if ((stringbuf = realloc(stringbuf, (size_t)(maxstring += 256))) == 0)
 			{
 				fatal("out of memory");
 			}
 			p = stringbuf + cnt;
 		}
-		*p++ = c;
+		*p++ = (char)c;
 	}
-	stringlen = p - stringbuf;
+	stringlen = (int)(p - stringbuf);
 	*p = '\0';
 #ifdef NO_CC
 #define VALIDCC	(stringlen == 1)
@@ -715,11 +716,11 @@ hash(const char* p)
 
 	h = 0;
 	while ((c = *p++)) {
-		h <<= 2;
+		h = (unsigned short)(h << 2);
 #if defined(IGNORECASE) || defined(IGNORECASE_KEYWORDS)
-		h += tolower(c);
+		h = (unsigned short)(h + tolower(c));
 #else
-		h += c;
+		h = (unsigned short)(h + c);
 #endif
 	}
 	return (h % H_SIZE);
@@ -768,6 +769,25 @@ done:
 	return ip;
 }
 
+item_t*
+item_search_sym(const char* p)
+{
+	int h;
+	item_t* ip = NULL;
+
+	for (h = H_LOCAL + hash(p); h < H_TOTAL; h += H_SIZE) {
+		ip = hashtab[h];
+		while (ip != 0) {
+			if (strcmp(p, ip->i_name) == 0)
+				goto done;
+			ip = ip->i_next;
+		}
+	}
+done:
+	hashindex = h;
+	return ip;
+}
+
 void
 item_insert(item_t* ip, int h)
 {
@@ -810,7 +830,7 @@ item_alloc(int typ)
 		next = (item_t*)malloc(MEMINCR);
 		if (next == 0)
 			fatal("out of memory");
-		nleft += (MEMINCR / sizeof(item_t));
+		nleft += (int)(MEMINCR / sizeof(item_t));
 	}
 	ip = next++;
 	ip->i_next = 0;

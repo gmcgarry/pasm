@@ -53,7 +53,7 @@ operation
 	| PSEUDOOP_DEVICE	{ deviceid = $1; }
 	| PSEUDOOP_SEGMENT STRING
 				{
-					item_t *ip = item_search(stringbuf);
+					item_t *ip = item_search_sym(stringbuf);
 					DPRINTF(("looking up identifier \"%s\"\n", stringbuf));
 					DPRINTF(("%s ip=%p\n", stringbuf, ip));
 					if (ip == 0) {

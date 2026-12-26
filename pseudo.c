@@ -139,7 +139,7 @@ newsect(item_t *ip, int type, const char* flags)
 		if (nsect > SECTMAX)
 			fatal("too many sections");
 		sp = &sect[sectno];
-		sp->s_type = type & 0xffffffff;
+		sp->s_type = type;
 		sp->s_flag = 0;
 		sp->s_item = ip;
 		sp->s_align = ALIGNSECT;
@@ -228,7 +228,7 @@ switchsect(int sectno)
 void
 align(int bytes, int padding, int maxpadding)
 {
-	ADDR_T gap;
+	int gap;
 	sect_t *sp;
 	int i;
 
@@ -237,11 +237,11 @@ align(int bytes, int padding, int maxpadding)
 	sp = &sect[DOTSCT];
 	if (bytes == 0)
 		bytes = ALIGNWORD;
-	if (sp->s_align % bytes) {
-		if (bytes % sp->s_align)
+	if (sp->s_align % (ADDR_T)bytes) {
+		if ((ADDR_T)bytes % sp->s_align)
 			serror("illegal alignment");
 		else
-			sp->s_align = bytes;
+			sp->s_align = (ADDR_T)bytes;
 	}
 	if (pass == PASS_1) {
 		/*
@@ -253,7 +253,7 @@ align(int bytes, int padding, int maxpadding)
 		 * calculate gap correctly;
 		 * will be the same in PASS_2 and PASS_3
 		 */
-		if ((gap = DOTVAL % bytes) != 0)
+		if ((gap = (int)(DOTVAL % (ADDR_T)bytes)) != 0)
 			gap = bytes - gap;
 #ifdef THREE_PASS
 		if (PASS_RELO) {
@@ -262,7 +262,7 @@ align(int bytes, int padding, int maxpadding)
 			 */
 			if (maxpadding && gap > maxpadding)
 				gap = 0;
-			sect[DOTSCT].s_gain += (bytes - 1) - gap;
+			sect[DOTSCT].s_gain += (ADDR_T)((bytes - 1) - gap);
 		}
 #endif
 	}
@@ -270,8 +270,8 @@ align(int bytes, int padding, int maxpadding)
 		for (i = 0; i < gap; i++)
 			emit1(padding);
 	} else {
-		DOTVAL += gap;
-		sp->s_zero += gap;
+		DOTVAL += (ADDR_T)gap;
+		sp->s_zero += (ADDR_T)gap;
 	}
 }
 
@@ -288,7 +288,7 @@ new_common(item_t *ip)
 		if (next == 0) {
 			fatal("out of memory");
 		}
-		nleft += (MEMINCR / sizeof (common_t));
+		nleft += (int)(MEMINCR / sizeof (common_t));
 	}
 	cp = next++;
 	cp->c_next = commons;

@@ -38,13 +38,13 @@ new_string(const char *s)
 	long r = 0;
 
 	if (s) {
-		int len = strlen(s) + 1;
+		size_t len = strlen(s) + 1;
 		r = nstrtab;
 		if (pass == PASS_3) {
 #if 0
 			wr_write(sectno, s, len);
 #else
-			if (len > strtab->nleft) {
+			if ((int)len > strtab->nleft) {
 	       	         	strtab_t *n = (strtab_t*) malloc(sizeof(strtab));
 				n->nleft = MEMINCR;
 				n->next = strtab;
@@ -52,10 +52,10 @@ new_string(const char *s)
 				p = strtab->buf;
 			}
 			strncpy(strtab->buf, s, len);
-			strtab->nleft -= len;
+			strtab->nleft -= (int)len;
 #endif
 		}
-		nstrtab += len;
+		nstrtab += (int)len;
 	}
 
 	DPRINTF(("wrote \"%s\" at index %ld\n", s, r));

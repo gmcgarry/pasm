@@ -59,7 +59,7 @@ load(const item_t* ip)
 		if (pass == PASS_3) {
 			if (relonami != RELO_UNDEF)
 				serror("relocation error");
-			relonami = ip->i_valu;
+			relonami = (ADDR_T)ip->i_valu;
 		}
 		return 0;
 	}
@@ -100,7 +100,7 @@ remember(const char* s)
 		next = malloc(MEMINCR);
 		if (next == 0)
 			fatal("out of memory");
-		nleft = (MEMINCR / sizeof(char)) - n;
+		nleft = (int)(MEMINCR / sizeof(char)) - n;
 		assert(nleft >= 0);
 	}
 	dst = next;
@@ -257,8 +257,8 @@ small(int fitsmall, int gain)
 			return 0;
 		case PASS_2:
 			if (fitsmall) {
-				sect[DOTSCT].s_gain += gain;
-				*p |= bit;
+				sect[DOTSCT].s_gain += (ADDR_T)gain;
+				*p |= (char)bit;
 			}
 			return fitsmall;
 		case PASS_3:
