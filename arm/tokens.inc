@@ -45,6 +45,7 @@
 %token <y_word> LINK
 %token <y_word> EXCHANGE
 %token <y_word> BRANCH
+%token <y_word> BX
 %token <y_word> DATA1
 %token <y_word> DATA2
 %token <y_word> DATA3

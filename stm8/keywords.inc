@@ -46,6 +46,7 @@
 { 0,	PSEUDOOP_DATA,		4,		"dc.l"	},
 
 { 0,	PSEUDOOP_SEGMENT, 	0,		"segment"	},
+{ 0,	PSEUDOOP_END,		0,		"end"	},
 { 0,	'=',			0,		"equ"	},
 
 { 0,	WIDE,			0,		".W"	},

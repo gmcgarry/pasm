@@ -48,6 +48,7 @@
 {0,	PSEUDOOP_BASE,	2,		".ba"},
 {0,	PSEUDOOP_FILL,	1,		".br"},
 {0,	PSEUDOOP_ASCII,	1,		".tx"},
+{0,	PSEUDOOP_ASCII,	1,		".str"},
 {0,	PSEUDOOP_SPACE,	1,		".rs"},
 {0,	PSEUDOOP_ASCII,	1,		".text"},
 #endif

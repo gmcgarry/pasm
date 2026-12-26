@@ -86,11 +86,8 @@
 { 0,	EXCHANGE,		1,		".X"	},
 
 { 0,	BRANCH,		0x0A000000,	"B"	},
-
-#if 0
-{ 0,	BX,			0xEA000000,	"BX"	},
-{ 0,	BX,			0xEB000000,	"BLX"	},
-#endif
+{ 0,	BX,		0x012FFF10,	"BX"	},
+{ 0,	BX,		0x012FFF30,	"BLX"	},
 
 #ifdef COMPAT_GAS
 { 0,	BRANCH,		0x0A000000,	"BEQ"	},

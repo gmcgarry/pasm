@@ -435,8 +435,8 @@ sexpr	: NUMBER8				{ $$.val = $1; $$.typ = S_ABS; }
 	| expr '>' expr				{ $$.val = ($1.val > $3.val); $$.typ = combine($1.typ, $3.typ, '>'); }
 	| expr OP_LE expr			{ $$.val = ($1.val <= $3.val); $$.typ = combine($1.typ, $3.typ, '>'); }
 	| expr OP_GE expr			{ $$.val = ($1.val >= $3.val); $$.typ = combine($1.typ, $3.typ, '>'); }
-	| expr OP_RR expr			{ $$.val = ($1.val >> $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
-	| expr OP_LL expr			{ $$.val = ($1.val << $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
+	| expr OP_RR expr			{ $$.val = ($1.val >> $3.val); $$.typ = combine($1.typ, $3.typ, '/'); }
+	| expr OP_LL expr			{ $$.val = ($1.val << $3.val); $$.typ = combine($1.typ, $3.typ, '*'); }
 	| expr '+' expr				{ $$.val = ($1.val + $3.val); $$.typ = combine($1.typ, $3.typ, '+'); }
 	| expr '-' expr				{ $$.val = ($1.val - $3.val); $$.typ = combine($1.typ, $3.typ, '-'); }
 	| expr '*' expr				{ $$.val = ($1.val * $3.val); $$.typ = combine($1.typ, $3.typ, '*'); }

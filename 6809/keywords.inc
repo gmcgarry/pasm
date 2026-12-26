@@ -39,6 +39,7 @@
 
 /* compatibility */
 #ifdef COMPAT
+{ 0,	SETDP,		0,		"setdp"	},
 { 0,	'=',		0,		"equ"	},
 { 0,	PSEUDOOP_ORG,	0,		"org"	},
 { 0,	PSEUDOOP_END,	0,		"end"	},
