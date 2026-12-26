@@ -101,6 +101,37 @@ ret" "90c3"
 check_bin 6502  "directives" ".byte 2*3+1
 .asciz \"HI\"" "07484900"
 
+# STM8 unified operand addressing modes
+check_bin stm8 "mov-ldw" ".sect .text
+mov 0x1234, #0x56
+mov 0x10, 0x20
+mov 0x1000, 0x2000
+ldw x, #0x1234
+ldw y, x
+ldw x, y
+ldw x, (0x10, x)
+ldw (0x10, x), y
+ldw x, [0x20]
+ldw x, [0x20.w]" "355612344520105520001000ae1234909393ee10ef1092ce2072ce0020"
+
+check_bin stm8 "rm-rmw-stack" ".sect .text
+ld a, #0x42
+ld 0x10, a
+ld a, (0x04, sp)
+ld (0x04, sp), a
+inc 0x10
+inc 0x1234
+cpw x, #0x1000
+cpw y, #0x1000
+push a
+pop a" "a642b7107b046b043c10725c1234a3100090a310008884"
+
+# PIC 4-bank BANKSEL (banks 0, 1, 2, 3 -> RP0=STATUS<5>, RP1=STATUS<6>)
+check_format pic hex ":1000000083120313831603138312031783160317" "banksel 0x000
+banksel 0x085
+banksel 0x105
+banksel 0x185"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"
