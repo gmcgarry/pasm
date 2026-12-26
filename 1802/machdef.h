@@ -19,7 +19,7 @@
 #define	THREE_PASS	/* branch and offset optimization */
 #define	LISTING		/* enable listing facilities */
 
-#define ADDR_T		short
+#define ADDR_T		unsigned short
 
 #define ALIGNWORD	1
 #define ALIGNSECT	1

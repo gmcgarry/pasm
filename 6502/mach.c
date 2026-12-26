@@ -73,12 +73,14 @@ branch(int opc, expr_t exp)
 	dist = exp.val - (DOTVAL + 2);
 	if (PASS_RELO && dist > 0 && !(exp.typ & S_DOT))
 		dist -= sect[DOTSCT].s_gain;
-	if (small(fitb(dist) && (exp.typ & ~S_DOT) == DOTSCT, 3)) {
+	if (small(fitb(dist) && (exp.typ & ~S_DOT) == DOTSCT, opc == 0x80 ? 1 : 3)) {
 		emit1(opc);
 		emit1(dist);
 	} else {
-		emit1(opc^0x20);
-		emit1(0x03);		/* Skip over ... */
+		if (opc != 0x80) {
+			emit1(opc^0x20);
+			emit1(0x03);	/* Skip over ... */
+		}
 		emit1(0x4C);		/* ... far jump. */
 		newrelo(exp.typ, RELO2);
 		emit2(exp.val);
@@ -94,12 +96,11 @@ bbranch(int opc, expr_t zp, expr_t label)
 	if (PASS_RELO && lowb(zp.val) != zp.val)
 		serror("bad zp memref");
 
-	dist = label.val - (DOTVAL + 2);
-	if (PASS_RELO && dist > 0 && !(label.typ & S_DOT)) {
+	dist = label.val - (DOTVAL + 3);
+	if (PASS_RELO && dist > 0 && !(label.typ & S_DOT))
 		dist -= sect[DOTSCT].s_gain;
-		if (!fitb(dist))
-			serror("offset too large");
-	}
+	if (PASS_RELO && !fitb(dist))
+		serror("offset too large");
 	emit1(opc);
 	emit1(zp.val);
 	emit1(dist);
@@ -174,15 +175,15 @@ machscr()
 		46,	/*	46	2E	.	*/
 		47,	/*	47	2F	/	*/
 		48,	/*	48	30	0	*/
-		48,	/*	49	31	1	*/
-		49,	/*	50	32	2	*/
-		50,	/*	51	33	3	*/
-		51,	/*	52	34	4	*/
-		52,	/*	53	35	5	*/
-		53,	/*	54	36	6	*/
-		54,	/*	55	37	7	*/
-		55,	/*	56	38	8	*/
-		56,	/*	57	39	9	*/
+		49,	/*	49	31	1	*/
+		50,	/*	50	32	2	*/
+		51,	/*	51	33	3	*/
+		52,	/*	52	34	4	*/
+		53,	/*	53	35	5	*/
+		54,	/*	54	36	6	*/
+		55,	/*	55	37	7	*/
+		56,	/*	56	38	8	*/
+		57,	/*	57	39	9	*/
 		58,	/*	58	3A	:	*/
 		59,	/*	59	3B	;	*/
 		60,	/*	60	3C	<	*/

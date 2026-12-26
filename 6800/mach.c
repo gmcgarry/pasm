@@ -56,9 +56,9 @@ machstart(int pass)
 	if (pass == PASS_1) {
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
-		item_insert(&dseg, H_GLOBAL+hash(cseg.i_name));
+		item_insert(&dseg, H_GLOBAL+hash(dseg.i_name));
 		unresolved++;
-		item_insert(&bseg, H_GLOBAL+hash(cseg.i_name));
+		item_insert(&bseg, H_GLOBAL+hash(bseg.i_name));
 		unresolved++;
 	}
 	newsect(&cseg, 0, NULL);

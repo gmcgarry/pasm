@@ -28,7 +28,7 @@ operation
 	;
 
 expr
-	: SHIFTFUNC expr	{ $$.val = ($2.val >> $1) & 0xFF; if (PASS_RELO) fit(fitx($$.val,8)); }
+	: SHIFTFUNC expr	{ $$.val = ($2.val >> $1) & 0xFF; $$.typ = $2.typ; if (PASS_RELO) fit(fitx($$.val,8)); }
 	;
 
 reg

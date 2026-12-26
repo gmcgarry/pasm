@@ -50,7 +50,7 @@
 { 0,	PSEUDOOP_ASCII,	0,		"asc"	},
 
 #ifdef COMPAT_AS68
-{ 0,	PSEUDOOP_SEG,		0,	".bss"  },
+{ 0,	PSEUDOOP_SEG,		2,	".bss"  },
 { 0,	PSEUDOOP_SEG,		0,	".data"  },
 { 0,	PSEUDOOP_SEG,		1,	".code"  },
 { 0,	PSEUDOOP_ZERO,		1,	".blkb"  },

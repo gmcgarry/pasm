@@ -104,7 +104,7 @@ instr
 				}
 	| XOP '<' expr		{
 					if (0 <= $1 && $1 < 0x80)
-						emit1(($1-0x10) & 0x3F);
+						emit1(($1-0x20) & 0x3F);
 					else
 						emit1or2($1 - 0x10);
 #ifdef RELOCATION

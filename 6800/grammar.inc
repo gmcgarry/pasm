@@ -94,8 +94,9 @@ instr
 							emit1($3.val);
 						}
 	| memref expr				{
-							int opt = ($1 & 0xF0) != 0x60;
-							if (opt && small(fitb($2.val),1)) {
+							int opt = ($1 & 0xF0) != 0x60 && $1 != 0xAD;
+							int known = (($2.typ & S_SCTMASK) == S_ABS) || (($2.typ & S_SCTMASK) == DOTSCT);
+							if (opt && small(known && fitb($2.val),1)) {
 								emit1($1 - 0x10);
 #ifdef RELOCATION
 								newrelo($2.typ, RELO1);
@@ -121,8 +122,8 @@ instr
 immediate
 	: expr					{ $$ = $1; }
 #ifdef COMPAT_AS68
-	| '>' expr				{ $$.val = ($2.val >> 8); }
-	| '<' expr				{ $$.val = ($2.val & 0xFF); }
+	| '>' expr				{ $$.val = ($2.val >> 8); $$.typ = $2.typ; }
+	| '<' expr				{ $$.val = ($2.val & 0xFF); $$.typ = $2.typ; }
 #endif
 	;
 

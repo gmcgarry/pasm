@@ -123,10 +123,10 @@ instr	:	/* empty */
 	| ROLOP	expr ',' X	{ code($2,$1+0x16,$1+0x1E); }
 	| BRAOP	expr		{ branch($1,$2); }
 #ifdef W65C02
-	| BBRAOP expr ',' expr ',' expr	{ fit(fitx($2.val,3)); bbranch($1|$2.val,$4,$6); }
+	| BBRAOP expr ',' expr ',' expr	{ fit(fitx($2.val,3)); bbranch($1|($2.val<<4),$4,$6); }
 	| BBRAOP expr ',' expr	{ bbranch($1,$2,$4); }
 	| RMB expr		{ emit1($1); emit1(lowb($2.val)); }
-	| RMB expr ',' expr	{ fit(fitx($2.val,3)); emit1($1|$2.val); emit1(lowb($4.val)); }
+	| RMB expr ',' expr	{ fit(fitx($2.val,3)); emit1($1|($2.val<<4)); emit1(lowb($4.val)); }
 #endif
 	| CPXOP	'#' expr	{ emit1($1+0x00); newrelo($3.typ, RELO1); emit1($3.val); }
 #ifdef COMPAT_C64
