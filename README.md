@@ -48,6 +48,7 @@ This builds per-target intermediates under `build/6502/` and produces `pasm-6502
 Useful targets:
 - `make all-targets` — build all 20 target assemblers
 - `make list-targets` — print all valid `MACH` values
+- `make test` — run the smoke test suite across representative targets and output formats
 - `make MACH=6502 clean` — remove `build/6502/` and `pasm-6502`
 - `make distclean` — remove `build/` and all `pasm-*` binaries
 
