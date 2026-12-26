@@ -64,6 +64,24 @@
 
 /* ====================== default constants ======================= */
 
+#ifndef PASS_1
+#define PASS_1		0
+#define PASS_2		1
+#define PASS_3		2
+#endif
+
+#ifndef PASS_SYMB
+#define PASS_SYMB	(pass != PASS_1)
+#endif
+
+#ifndef PASS_RELO
+#define PASS_RELO	(pass != PASS_1)
+#endif
+
+#ifndef CTRL
+#define CTRL(x)		((x) & 037)
+#endif
+
 /* table sizes */
 
 #ifndef STRINGMAX

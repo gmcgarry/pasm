@@ -21,13 +21,6 @@
 
 /* ========== Machine independent type declarations ========== */
 
-#define PASS_1          0
-#define PASS_2          1
-#define PASS_3          2
-
-#define PASS_SYMB       (pass != PASS_1)
-#define PASS_RELO       (pass != PASS_1)
-
 #define IGNORECASE_KEYWORDS
 
 /*
