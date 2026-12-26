@@ -69,12 +69,16 @@ setconfig(int word)
 void
 banksel(int regno)
 {
-	int bank = regno & 0x80;
-
-	if (bank)
-		emit2(0x1683);	/* bsf STATUS, 5: 01 01bb bfff ffff */
+	/* Midrange PIC14 bank selection: RP0 = STATUS<5>, RP1 = STATUS<6> */
+	if (regno & 0x080)
+		emit2(0x1683);	/* bsf STATUS, 5: 01 01 101 0000011 */
 	else
-		emit2(0x1283);	/* bcf STATUS, 5: 01 00bb bfff ffff */
+		emit2(0x1283);	/* bcf STATUS, 5: 01 00 101 0000011 */
+
+	if (regno & 0x100)
+		emit2(0x1703);	/* bsf STATUS, 6: 01 01 110 0000011 */
+	else
+		emit2(0x1303);	/* bcf STATUS, 6: 01 00 110 0000011 */
 }
 
 void
