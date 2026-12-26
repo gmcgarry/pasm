@@ -52,5 +52,3 @@
 /* Some character constants for scanner */
 #define ASC_COMMENT	';'
 #define CTRL(x)		((x) & 037)
-
-#define DEFAULT_SECTION (1)

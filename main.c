@@ -366,7 +366,7 @@ pass_23(int n)
 		fb_ptr[FB_FORW+i] = fb_ptr[FB_HEAD+i];
 	if (pass == PASS_3)
 		outstart();
-	for (sp = sect; sp < &sect[nsect]; sp++) {
+	for (sp = sect; sp < &sect[SECTMAX]; sp++) {
 		sp->s_size = 0;
 		sp->s_zero = 0;
 #ifdef THREE_PASS

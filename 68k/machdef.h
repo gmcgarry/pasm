@@ -70,7 +70,4 @@
 #ifdef COMPAT_GAS
 #define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.' || (c) == '%' || (c) == '@')
 #endif
-
-#define DEFAULT_SECTION	(1)
-
 #define OUTPUT_FORMAT	"srec2"

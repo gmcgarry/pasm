@@ -55,7 +55,4 @@
 #define	CTRL(x) 	((x) & 037)
 #define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.' || (c) == '@')
 #define ISALNUM(c)	(isalnum(c) || (c) == '_' || (c) == '.')
-
-#define DEFAULT_SECTION	(1)
-
 #define OUTPUT_FORMAT	"hex"

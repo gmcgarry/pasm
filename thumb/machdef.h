@@ -49,7 +49,4 @@
 #define ISALPHA(c)      (isalpha(c) || (c) == '_' || (c) == '.')
 #define ISALNUM(c)      (isalnum(c) || (c) == '_')
 #endif
-
-#define DEFAULT_SECTION	(1)
-
 #define ELFM		"%"

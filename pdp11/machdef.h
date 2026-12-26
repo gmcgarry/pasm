@@ -64,5 +64,3 @@
 #define ISALNUM(c)      (isalnum(c) || c == '_' || c == '.')
 
 #define PDPFLOAT
-
-#define DEFAULT_SECTION	(1)

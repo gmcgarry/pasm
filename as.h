@@ -207,7 +207,7 @@ struct sect {
 typedef	struct sect sect_t;
 
 #ifndef DEFAULT_SECTION
-#define DEFAULT_SECTION		S_UND
+#define DEFAULT_SECTION		(1)
 #endif
 
 /* ========== flag field bits ========== */

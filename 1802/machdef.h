@@ -34,5 +34,3 @@
 #define ASC_COMMENT     ';'
 #define ASC_DOT		'$'
 #define	CTRL(x) 	((x) & 037)
-
-#define DEFAULT_SECTION	(1)

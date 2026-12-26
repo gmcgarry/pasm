@@ -57,7 +57,4 @@
 /* Some character constants for scanner */
 #define ASC_COMMENT     ';'
 #define	CTRL(x) 	((x) & 037)
-
-#define DEFAULT_SECTION	(1)
-
 #define OUTPUT_FORMAT	"srec2"
