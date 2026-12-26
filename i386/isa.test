@@ -84,8 +84,8 @@ bt $3, target(%rip)\ntarget:            => 0f ba 25 00 00 00 00 03
 imulq $7, target(%rip), %r9\ntarget:    => 4c 6b 0d 00 00 00 00 07
 sete target(%rip)\ntarget:              => 0f 94 05 00 00 00 00
 
-# 64-bit ALU family via @macro
-@macro op={addq:0x01, orq:0x09, adcq:0x11, sbbq:0x19, andq:0x21, subq:0x29, xorq:0x31, cmpq:0x39}
+# 64-bit ALU family via @loop
+@loop op={addq:0x01, orq:0x09, adcq:0x11, sbbq:0x19, andq:0x21, subq:0x29, xorq:0x31, cmpq:0x39}
   {op} %r8, %r9                         => 4d {op:02x} c1
 @end
 

@@ -53,11 +53,11 @@ def parse_hex(s: str, path: str, lineno: int) -> bytes:
     return bytes.fromhex(cleaned)
 
 
-def parse_macro_spec(spec: str, path: str, lineno: int) -> Tuple[str, List[Tuple[str, Optional[int]]]]:
+def parse_loop_spec(spec: str, path: str, lineno: int) -> Tuple[str, List[Tuple[str, Optional[int]]]]:
     """Parse 'var={name:val, ...}' or 'var={a, b, c}'."""
     m = re.match(r"^\s*([A-Za-z_]\w*)\s*=\s*\{(.+)\}\s*$", spec)
     if not m:
-        raise ValueError(f"{path}:{lineno}: invalid @macro syntax: {spec}")
+        raise ValueError(f"{path}:{lineno}: invalid @loop syntax: {spec}")
     var = m.group(1)
     items = []
     for raw in m.group(2).split(","):
@@ -155,8 +155,8 @@ def parse_test_file(path: str) -> List[TestCase]:
         elif line == "@oracle-header" or line.startswith("@oracle-header "):
             arg = line[len("@oracle-header"):].strip()
             oracle_header = arg if arg else None
-        elif line.startswith("@macro "):
-            var, items = parse_macro_spec(line[len("@macro "):], path, lineno)
+        elif line.startswith("@loop "):
+            var, items = parse_loop_spec(line[len("@loop "):], path, lineno)
             body: List[Tuple[int, str]] = []
             while i < n:
                 bline = raw_lines[i].strip()
@@ -167,7 +167,7 @@ def parse_test_file(path: str) -> List[TestCase]:
                 if bline and not bline.startswith("#"):
                     body.append((blno, bline))
             else:
-                raise ValueError(f"{path}:{lineno}: unterminated @macro")
+                raise ValueError(f"{path}:{lineno}: unterminated @loop")
             for name, val in items:
                 for blno, bline in body:
                     expanded = expand_template(bline, var, name, val)
