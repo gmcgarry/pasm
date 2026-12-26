@@ -34,7 +34,6 @@
  */
 
 #include "as.h"
-#include "mach.h"
 
 int deviceid = DEVICE_STM8;
 

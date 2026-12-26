@@ -119,7 +119,7 @@ instr
 	| RM A ',' '(' '[' expr8 WIDTH ']' ',' Y ')'		0x91	0xd9	xx
 
 	| SUB SP ',' '#' expr8					0x52	xx
-	| ADD SP ',' '#' expr8					8x5b	xx
+	| ADD SP ',' '#' expr8					0x5b	xx
 
 	// addw, subw
 	| RM X ',' '#' expr16					0x1c	ms	ls
@@ -159,14 +159,22 @@ instr
 	// relative jumps
 	| JRxx expr		0x20	mem8
 
-
-
 #endif
 
 	| MOV direct ',' immediate	{ emit1($1+0x30); emit1($4.val); emit2($2.val); }
-	| MOV direct ',' direct		{ if (fitx($2.val,8) && fitx($4.val,8)) { emit1($1+0x40); emit1($2.val); emit1($4.val); } else { emit1($1+0x50); emit2($2.val); emit2($4.val); } }
+	| MOV direct ',' direct		{
+						if (fitx($2.val,8) && fitx($4.val,8)) {
+							emit1($1+0x40);
+							emit1($2.val);
+							emit1($4.val);
+						 } else {
+							emit1($1+0x50);
+							emit2($2.val);
+							emit2($4.val);
+						 }
+					}
 
-	/* iregular addressing modes */
+	/* irregular addressing modes */
 	| LDW SP ',' X			{ stm8(); emit1(0x94); }
 	| LDW SP ',' Y			{ stm8(); emit2(0x9094); }
 	| LDW reg16 ',' SP		{ stm8(); if ($2 == Y) emit1(0x90); emit1(0x96); }
@@ -198,7 +206,13 @@ instr
 					}
 
 	/* regular addressing modes */
-	| LDW reg16 ',' immediate	{ stm8(); if ($2 == Y) emit1(0x90); emit1($1); emit2($4.val); }
+	| LDW reg16 ',' immediate	{
+						stm8();
+						if ($2 == Y)
+							emit1(0x90);
+						emit1($1);
+						emit2($4.val);
+					}
 	| LDW reg16 ',' direct		{
 						stm8();
 						if ($2 == Y) emit1(0x90);

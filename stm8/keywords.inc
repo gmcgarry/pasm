@@ -38,7 +38,7 @@
  *
  */
 
-/* for compatibility */
+/* for naken compatibility */
 { 0,	PSEUDOOP_DEVICE,	DEVICE_MC6805,	".mc6805"	},
 { 0,	PSEUDOOP_DEVICE,	DEVICE_ST7,	".st7"	},
 { 0,	PSEUDOOP_DEVICE,	DEVICE_STM8,	".stm8"	},
