@@ -222,6 +222,19 @@ check_bin mips  "int-fp" ".sect .text
 add r1, r2, r3
 add.s f0, f2, f4" "2008430000100446"
 
+# 1802, 6800, csky (completing all 20 targets)
+check_bin 1802  "basic" "ldi 0x42
+inc r1
+nop" "f84211c4"
+
+check_bin 6800  "basic" "ldaa #0x42
+nop
+rts" "86420139"
+
+check_bin csky  "basic" ".sect .text
+addu r1, r2
+bkpt" "48600000"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"

@@ -6,16 +6,9 @@
 - Implement a minimal ELF object file backend to restore proper multi-section/segment handling and relocations, replacing the previously removed ACK `a.out` and complex ELF work.
 
 ### Scanner, Hooks & Core Cleanup
-- **Keyword shadowing (`scanner.c`):** Consider diagnosing duplicate keyword insertions in `lexinit()` so accidental shadowing is caught immediately.
-- **Default `ISALPHA`/`ISALNUM` in `as.h`:** Provide `#ifndef ISALPHA` / `#ifndef ISALNUM` defaults in `as.h` to reduce boilerplate across target `machdef.h` files.
-- **Decouple target names from core code:**
-  - Move `OUTPUT_FORMAT` defaults out of `main.c` (`#if defined(mach_*)`) into each target's `machdef.h` (with `#ifndef OUTPUT_FORMAT #define OUTPUT_FORMAT "bin"` in `main.c`).
-  - Replace `#if defined(mach_pdp11)` in `out.c` with a capability macro (`#define LISTING_OCTAL` in `pdp11/machdef.h`).
 - **Configurable default hex radix (MPASM):** Support optional hex default radix for `pic` MPASM files (e.g. `test/pic_ex4.asm`).
 - **Case sensitivity vs. `IGNORECASE`:** Review targets where `IGNORECASE` causes case-only symbol collisions (e.g., `msp430` `DELAY` vs `delay:` in `test/msp_blink.asm`).
-
-### Test Coverage
-- Expand [`tests/smoke.sh`](tests/smoke.sh) to cover all 20 targets (still missing dedicated byte-level tests for `1802`, `6800`, `csky`).
+- **Remove redundant `ISALPHA`/`ISALNUM` definitions:** Now that `as.h` provides defaults, targets matching the default can drop their copies.
 
 ---
 
