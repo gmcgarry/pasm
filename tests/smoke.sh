@@ -235,6 +235,18 @@ check_bin csky  "basic" ".sect .text
 addu r1, r2
 bkpt" "48600000"
 
+# PIC MPASM default hex radix (59 -> 0x59) and .radix 0t10 override (59 -> 0x3B)
+check_format pic hex ":0400000059303B30" "movlw 59
+.radix 0t10
+movlw 59"
+
+# MSP430 IGNORECASE_KEYWORDS: case-insensitive opcodes, case-sensitive symbols
+check_bin msp430 "case-sym" ".sect .text
+.equ DELAY, 0x1234
+delay:
+MOV #DELAY, r4
+jmp delay" "34403412fd3f"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"

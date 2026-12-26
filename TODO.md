@@ -5,11 +5,6 @@
 ### Minimal ELF Backend
 - Implement a minimal ELF object file backend to restore proper multi-section/segment handling and relocations, replacing the previously removed ACK `a.out` and complex ELF work.
 
-### Scanner, Hooks & Core Cleanup
-- **Configurable default hex radix (MPASM):** Support optional hex default radix for `pic` MPASM files (e.g. `test/pic_ex4.asm`).
-- **Case sensitivity vs. `IGNORECASE`:** Review targets where `IGNORECASE` causes case-only symbol collisions (e.g., `msp430` `DELAY` vs `delay:` in `test/msp_blink.asm`).
-- **Remove redundant `ISALPHA`/`ISALNUM` definitions:** Now that `as.h` provides defaults, targets matching the default can drop their copies.
-
 ---
 
 ## Per-Target Outstanding Work

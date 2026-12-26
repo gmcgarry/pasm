@@ -16,6 +16,9 @@
 
 #define COMPAT_MPASM
 #define MACH_LEX
+#ifdef COMPAT_MPASM
+#define DEFAULT_RADIX	16
+#endif
 
 #define PIC14   1
 #define PIC12   2
@@ -41,7 +44,6 @@
 #define ASC_COMMENT     ';'
 #define CTRL(x)		((x) & 037)
 #define ISALPHA(c)      (isalpha(c) || (c) == '_' || (c) == '.' || (c) == '$')
-#define ISALNUM(c)      (isalnum(c) || (c) == '_')
 
 #define DEFAULT_SECTION	(1)
 
