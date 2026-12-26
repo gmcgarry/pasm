@@ -15,6 +15,7 @@
  */
 
 #define COMPAT_MPASM
+#define MACH_LEX
 
 #define PIC14   1
 #define PIC12   2

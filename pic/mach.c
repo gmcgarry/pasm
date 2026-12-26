@@ -15,12 +15,15 @@
  */
 
 #include <assert.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <strings.h> /* strcasecmp(), strncasecmp() */
 
 #include "as.h"
 #include "error.h"
+#include "y.tab.h"
 
+extern YYSTYPE yylval;
 extern sect_t sect[];
 
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
@@ -263,6 +266,50 @@ emit_dt(int val)
 	fit(fitx(val, 8));
 	emit2(lookup_opcode(OP_RETLW) | (val & 0xFF));
 }
+
+#ifdef MACH_LEX
+int
+mach_lex(int c)
+{
+#ifdef COMPAT_MPASM
+	if (c == 'b' || c == 'B' || c == 'd' || c == 'D' ||
+	    c == 'h' || c == 'H' || c == 'o' || c == 'O') {
+		int nc = nextchar();
+		if (nc == '\'') {
+			int radix = (c == 'b' || c == 'B') ? 2 :
+			            (c == 'o' || c == 'O') ? 8 :
+			            (c == 'd' || c == 'D') ? 10 : 16;
+			VALUE_T v = 0;
+			for (;;) {
+				int ch = nextchar();
+				if (ch == '\'' || ch == '\n' || ch == '\0') {
+					if (ch != '\'') {
+						peekc = ch;
+						serror("non-terminated radix constant");
+					}
+					break;
+				}
+				if (isupper(ch))
+					ch = tolower(ch);
+				if (ch >= '0' && ch <= '9')
+					ch -= '0';
+				else if (ch >= 'a' && ch <= 'f')
+					ch = ch - 'a' + 10;
+				else
+					ch = radix;
+				if ((unsigned)ch >= (unsigned)radix)
+					serror("invalid digit in radix %d constant", radix);
+				v = v * radix + ch;
+			}
+			yylval.y_valu = v;
+			return NUMBER8;
+		}
+		peekc = nc;
+	}
+#endif
+	return 0;
+}
+#endif
 
 void
 mflag(const char *flag)
