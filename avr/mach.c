@@ -19,7 +19,6 @@
 
 #include "mach.h"
 
-extern sect_t sect[];
 
 #define fit7(x)		fitx(x+64, 7)
 #define fit12(x)	fitx(x+2048, 12)

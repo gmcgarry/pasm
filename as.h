@@ -303,6 +303,8 @@ extern short	DOTSCT;
 #define FB_FORW         (3*FB_SIZE)
 
 extern item_t	*fb_ptr[4*FB_SIZE];
+extern sect_t	sect[SECTMAX];
+extern short	hashindex;
 
 #ifdef THREE_PASS
 #define BITCHUNK	(8 * MEMINCR)

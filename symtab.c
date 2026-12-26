@@ -6,7 +6,6 @@
 #include "error.h"
 
 /*
-extern sect_t sect[SECTMAX];
 extern int nsect;
 */
 int nsymb = 0;

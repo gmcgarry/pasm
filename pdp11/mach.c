@@ -36,7 +36,6 @@
 #include "as.h"
 #include "error.h"
 
-extern sect_t sect[];
 
 expr_t exp_1, exp_2;
 int rel_1, rel_2;

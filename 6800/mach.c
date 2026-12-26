@@ -37,7 +37,6 @@
 #include "mach.h"
 #include "error.h"
 
-extern sect_t sect[];
 
 int opt_cmos;
 

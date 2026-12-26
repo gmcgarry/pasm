@@ -40,7 +40,6 @@
 #define lowb(z)		((int)(z) & 0xFF)
 #define fitb(x)		((((x) + 0x80) & ~((int)0xFF)) == 0)
 
-extern sect_t sect[];
 
 int dpvalue = 0;
 

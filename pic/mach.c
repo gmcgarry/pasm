@@ -24,7 +24,6 @@
 #include "y.tab.h"
 
 extern YYSTYPE yylval;
-extern sect_t sect[];
 
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
 

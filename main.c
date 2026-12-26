@@ -109,7 +109,6 @@ extern item_t *hashtab[H_TOTAL];
 
 char *aoutpath = "a.out";
 
-extern sect_t sect[SECTMAX];
 extern int nsect;
 extern int nsymb;
 

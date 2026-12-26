@@ -6,7 +6,6 @@
 
 #include "elf.h"
 
-extern sect_t sect[];
 extern int nsect;
 
 extern int nsymb;

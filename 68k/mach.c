@@ -81,7 +81,6 @@ unsigned short eamode[] = {
 /* 074L */	DTA|MEM	     |PUTL | (RELO4      )<<8,
 };
 
-extern sect_t sect[];
 
 int co_id;
 int mrg_1, mrg_2;

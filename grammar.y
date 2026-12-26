@@ -52,8 +52,6 @@ _include "error.h"
 
 extern int yylex();
 
-extern sect_t sect[SECTMAX];	/* XXXGJM remove */
-extern short hashindex;		/* XXXGJM remove */
 
 static item_t	*last_it;
 

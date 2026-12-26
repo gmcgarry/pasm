@@ -23,9 +23,7 @@
 
 int isa = ARMv4T;
 
-extern sect_t sect[];
 
-extern sect_t sect[];
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 

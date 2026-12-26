@@ -48,7 +48,6 @@
 
 #include "y.tab.h"
 
-extern sect_t sect[SECTMAX];  /* XXXGJM remove  */
 
 
 VALUE_T

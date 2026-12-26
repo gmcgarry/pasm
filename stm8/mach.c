@@ -41,7 +41,6 @@
 int deviceid = DEVICE_STM8;
 struct operand cur_op, op_1, op_2;
 
-extern sect_t sect[];
 
 static void
 check_stm8(void)

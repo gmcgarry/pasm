@@ -19,7 +19,6 @@
 
 #include "mach.h"
 
-extern sect_t sect[];
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 

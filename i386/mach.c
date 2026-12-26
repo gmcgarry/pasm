@@ -41,7 +41,6 @@
 
 #include "y.tab.h"
 
-extern sect_t sect[]; /* XXXGJM remove */
 
 struct operand op_1, op_2;
 int rel_1, rel_2;

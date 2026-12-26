@@ -40,7 +40,6 @@
 #include "as.h"
 #include "error.h"
 
-extern sect_t sect[];
 
 word_t opcode;
 int success;

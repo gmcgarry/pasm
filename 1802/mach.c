@@ -17,7 +17,6 @@
 #include "as.h"
 #include "error.h"
 
-extern sect_t sect[];
 
 item_t bseg = { 0, S_UND, 0, ".bss" };
 item_t dseg = { 0, S_UND, 0, ".data" };

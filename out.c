@@ -7,7 +7,6 @@
 
 extern char *aoutpath;
 extern char *output_format;
-extern sect_t sect[];
 
 void
 outstart()
