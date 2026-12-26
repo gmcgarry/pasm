@@ -40,6 +40,8 @@
 #define VEC_IS_Q(r)	(((r) & VEC_Q) != 0)
 #define VEC_SZ(r)	(((r) >> 9) & 3)
 #define VEC_ARR(r)	((r) & ~0x1F)
+#define VLANE_IDX(r)	(((r) >> 12) & 0xF)
+#define MAKE_VLANE(v,i)	((v) | (((i) & 0xF) << 12))
 
 /* Shift types (bits 23:22 in shifted register instructions) */
 #define SH_LSL		0
@@ -147,4 +149,14 @@ void emit_vec_logic(int opc, int vd, int vn, int vm);
 void emit_vec_fp_bin(int opc, int vd, int vn, int vm);
 void emit_vec_fp_un(int opc, int vd, int vn);
 void emit_vec_dup(int vd, int rn);
+void emit_vec_ins_gpr(int vlane, int rn);
+void emit_vec_ins_elem(int dst_lane, int src_lane);
+void emit_vec_mov_to_gpr(int is_signed, int rd, int vlane);
+void emit_vec_movi(int vd, int64_t imm);
+void emit_vec_addv(int sd, int vn);
+void emit_vec_fmla(int is_sub, int vd, int vn, int vm);
+void emit_vec_ldst1(int is_load, int vt, int rn);
+void emit_vec_widen(int opc, int vd, int vn, int vm);
+void emit_vec_xtn(int vd, int vn);
+void emit_cas(int opc, int rs, int rt, int rn);
 void emit_sys_imm(int opc, int64_t imm16);

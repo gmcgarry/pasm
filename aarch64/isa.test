@@ -1,6 +1,6 @@
 # AArch64 (ARM64 / Apple Silicon) Instruction Set Tests
 # Verified byte-for-byte against clang -target aarch64-linux-gnu and arm64-apple-darwin.
-@oracle clang -target aarch64-linux-gnu -c
+@oracle clang -target aarch64-linux-gnu -march=armv8.1-a -c
 
 # Add / Subtract (immediate & shifted/extended register, 64-bit, 32-bit, SP, Apple bare imm)
 add x0, x1, #42                     => 20 a8 00 91
@@ -157,7 +157,7 @@ L_dat:
 @end
 
 # Register-offset loads/stores, smull/umull, mrs/msr, scalar FP
-@oracle clang -target aarch64-linux-gnu -c
+@oracle clang -target aarch64-linux-gnu -march=armv8.1-a -c
 ldr x0, [x1, x2]                    => 20 68 62 f8
 ldr x0, [x1, x2, lsl #3]            => 20 78 62 f8
 str w0, [x1, x2, lsl #2]            => 20 78 22 b8
@@ -253,6 +253,29 @@ ldpsw x0, x1, [sp, #8]              => e0 07 41 69
 ldr x0, [x1, w2, uxtw #3]           => 20 58 62 f8
 ldr w0, [x1, w2, sxtw #2]           => 20 d8 62 b8
 str x0, [x1, x2, sxtx #3]           => 20 f8 22 f8
+
+# NEON element/lane, movi, addv, fmla/fmls, ld1/st1, widening/narrowing, LSE cas
+ins v0.s[1], w1                     => 20 1c 0c 4e
+ins v0.d[1], x2                     => 40 1c 18 4e
+ins v0.s[2], v1.s[1]                => 20 24 14 6e
+umov w0, v1.s[2]                    => 20 3c 14 0e
+umov x0, v1.d[1]                    => 20 3c 18 4e
+smov x0, v1.h[3]                    => 20 2c 0e 4e
+movi v0.16b, #0x42                  => 40 e4 02 4f
+movi v1.4s, #0x15                   => a1 06 00 4f
+addv s0, v1.4s                      => 20 b8 b1 4e
+fmla v0.4s, v1.4s, v2.4s            => 20 cc 22 4e
+fmls v0.2d, v1.2d, v2.2d            => 20 cc e2 4e
+ld1 {v0.4s}, [x1]                   => 20 78 40 4c
+st1 {v2.2d}, [sp]                   => e2 7f 00 4c
+saddl v0.4s, v1.4h, v2.4h           => 20 00 62 0e
+uaddl v0.2d, v1.2s, v2.2s           => 20 00 a2 2e
+ssubl v0.8h, v1.8b, v2.8b           => 20 20 22 0e
+xtn v0.4h, v1.4s                    => 20 28 61 0e
+cas x0, x1, [x2]                    => 41 7c a0 c8
+casa w0, w1, [sp]                   => e1 7f e0 88
+casl x2, x3, [x4]                   => 83 fc a2 c8
+casal x0, x1, [x2]                  => 41 fc e0 c8
 
 # Negative tests
 @error add v0.4s, v1.2d, v2.4s

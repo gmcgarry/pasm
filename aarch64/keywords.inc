@@ -142,7 +142,11 @@
 	{ 0, VREG, (n) | VEC_8H,  "v" #n ".8h"  }, \
 	{ 0, VREG, (n) | VEC_2S,  "v" #n ".2s"  }, \
 	{ 0, VREG, (n) | VEC_4S,  "v" #n ".4s"  }, \
-	{ 0, VREG, (n) | VEC_2D,  "v" #n ".2d"  }
+	{ 0, VREG, (n) | VEC_2D,  "v" #n ".2d"  }, \
+	{ 0, VLANE, (n) | (0 << 9), "v" #n ".b" }, \
+	{ 0, VLANE, (n) | (1 << 9), "v" #n ".h" }, \
+	{ 0, VLANE, (n) | (2 << 9), "v" #n ".s" }, \
+	{ 0, VLANE, (n) | (3 << 9), "v" #n ".d" }
 VREG_ENT(0),  VREG_ENT(1),  VREG_ENT(2),  VREG_ENT(3),
 VREG_ENT(4),  VREG_ENT(5),  VREG_ENT(6),  VREG_ENT(7),
 VREG_ENT(8),  VREG_ENT(9),  VREG_ENT(10), VREG_ENT(11),
@@ -349,6 +353,26 @@ VREG_ENT(28), VREG_ENT(29), VREG_ENT(30), VREG_ENT(31),
 { 0,	LDXROP, 3,	"stlr"	},
 { 0,	STXROP, 0,	"stxr"	},
 { 0,	STXROP, 1,	"stlxr"	},
+
+/* NEON element/lane, movi, addv, fmla, ld1/st1, widening/narrowing, LSE cas */
+{ 0,	INSOP,		0,	"ins"	},
+{ 0,	UMOVOP,		0,	"umov"	},
+{ 0,	UMOVOP,		1,	"smov"	},
+{ 0,	MOVIOP,		0,	"movi"	},
+{ 0,	ADDVOP,		0,	"addv"	},
+{ 0,	FMLAOP,		0,	"fmla"	},
+{ 0,	FMLAOP,		1,	"fmls"	},
+{ 0,	LDST1OP,	1,	"ld1"	},
+{ 0,	LDST1OP,	0,	"st1"	},
+{ 0,	WIDENOP,	0,	"saddl"	},
+{ 0,	WIDENOP,	1,	"uaddl"	},
+{ 0,	WIDENOP,	2,	"ssubl"	},
+{ 0,	WIDENOP,	3,	"usubl"	},
+{ 0,	XTNOP,		0,	"xtn"	},
+{ 0,	CASOP,		0,	"cas"	},
+{ 0,	CASOP,		1,	"casa"	},
+{ 0,	CASOP,		2,	"casl"	},
+{ 0,	CASOP,		3,	"casal"	},
 
 /* System & Hints */
 { 0,	SYSIMM,	0xD4000001,	"svc"	},

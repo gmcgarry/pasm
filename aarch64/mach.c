@@ -1177,3 +1177,160 @@ emit_sys_imm(int opc, int64_t imm16)
 		serror("system immediate out of range (0..65535)");
 	emit4((uint32_t)opc | (((uint32_t)imm16 & 0xFFFFU) << 5));
 }
+
+void
+emit_vec_ins_gpr(int vlane, int rn)
+{
+	uint32_t sz = (uint32_t)VEC_SZ(vlane);
+	uint32_t idx = (uint32_t)VLANE_IDX(vlane);
+	uint32_t imm5 = ((idx << 1) | 1U) << sz;
+
+	if (sz == 3 && !IS_64(rn))
+		serror("ins v.d[i] requires 64-bit X register");
+	else if (sz < 3 && IS_64(rn))
+		serror("ins v.b/h/s[i] requires 32-bit W register");
+	emit4(0x4E001C00U | ((imm5 & 0x1FU) << 16) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(vlane));
+}
+
+void
+emit_vec_ins_elem(int dst_lane, int src_lane)
+{
+	uint32_t sz = (uint32_t)VEC_SZ(dst_lane);
+	uint32_t imm5, imm4;
+
+	if (VEC_SZ(dst_lane) != VEC_SZ(src_lane)) {
+		serror("ins element sizes must match");
+		return;
+	}
+	imm5 = (((uint32_t)VLANE_IDX(dst_lane) << 1) | 1U) << sz;
+	imm4 = (uint32_t)VLANE_IDX(src_lane) << sz;
+	emit4(0x6E000400U | ((imm5 & 0x1FU) << 16) | ((imm4 & 0xFU) << 11) |
+	      ((uint32_t)REG_NUM(src_lane) << 5) | (uint32_t)REG_NUM(dst_lane));
+}
+
+void
+emit_vec_mov_to_gpr(int is_signed, int rd, int vlane)
+{
+	uint32_t sz = (uint32_t)VEC_SZ(vlane);
+	uint32_t idx = (uint32_t)VLANE_IDX(vlane);
+	uint32_t imm5 = ((idx << 1) | 1U) << sz;
+	uint32_t q = IS_64(rd) ? 1U : 0U;
+	uint32_t base = is_signed ? 0x0E002C00U : 0x0E003C00U;
+
+	if (!is_signed && ((sz == 3) != (q == 1U)))
+		serror("umov width mismatch");
+	emit4((q << 30) | base | ((imm5 & 0x1FU) << 16) |
+	      ((uint32_t)REG_NUM(vlane) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_vec_movi(int vd, int64_t imm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vd);
+	uint32_t op = 0U, cmode = 0U, imm8;
+
+	if (imm < 0 || imm > 255) {
+		serror("movi immediate out of range (0..255)");
+		return;
+	}
+	imm8 = (uint32_t)imm;
+	if (sz == 0) {
+		cmode = 0xEU;
+	} else if (sz == 1) {
+		cmode = 0x8U;
+	} else if (sz == 2) {
+		cmode = 0x0U;
+	} else {
+		serror("movi .2d requires 64-bit byte-mask form");
+		return;
+	}
+	emit4((q << 30) | (op << 29) | 0x0F000400U |
+	      (((imm8 >> 5) & 7U) << 16) | (cmode << 12) |
+	      ((imm8 & 0x1FU) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_addv(int sd, int vn)
+{
+	uint32_t q = VEC_IS_Q(vn) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vn);
+
+	if (sz != 2 || !q)
+		serror("addv s-dest requires .4s vector");
+	emit4((q << 30) | 0x0E31B800U | (sz << 22) |
+	      ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(sd));
+}
+
+void
+emit_vec_fmla(int is_sub, int vd, int vn, int vm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vd);
+	uint32_t fsz;
+
+	check_same_vec(vd, vn);
+	check_same_vec(vd, vm);
+	if (sz == 2)
+		fsz = 0U;
+	else if (sz == 3 && q)
+		fsz = 1U;
+	else {
+		serror("fmla/fmls requires .2s, .4s, or .2d vectors");
+		return;
+	}
+	emit4((q << 30) | 0x0E20CC00U | ((uint32_t)(is_sub ? 1 : 0) << 23) | (fsz << 22) |
+	      ((uint32_t)REG_NUM(vm) << 16) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_ldst1(int is_load, int vt, int rn)
+{
+	uint32_t q = VEC_IS_Q(vt) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vt);
+
+	emit4((q << 30) | (is_load ? 0x0C407000U : 0x0C007000U) |
+	      (sz << 10) | ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(vt));
+}
+
+void
+emit_vec_widen(int opc, int vd, int vn, int vm)
+{
+	uint32_t sz = (uint32_t)VEC_SZ(vn);
+	uint32_t u = (uint32_t)(opc & 1);
+	uint32_t is_sub = (uint32_t)((opc >> 1) & 1);
+
+	check_same_vec(vn, vm);
+	if (VEC_IS_Q(vn) || !VEC_IS_Q(vd) || VEC_SZ(vd) != (int)(sz + 1) || sz > 2) {
+		serror("widening NEON op requires 64-bit sources and 128-bit double-width dest");
+		return;
+	}
+	emit4((u << 29) | 0x0E200000U | (sz << 22) | ((uint32_t)REG_NUM(vm) << 16) |
+	      (is_sub << 13) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_xtn(int vd, int vn)
+{
+	uint32_t sz = (uint32_t)VEC_SZ(vd);
+
+	if (VEC_IS_Q(vd) || !VEC_IS_Q(vn) || VEC_SZ(vn) != (int)(sz + 1) || sz > 2) {
+		serror("xtn requires 128-bit source and 64-bit half-width dest");
+		return;
+	}
+	emit4(0x0E212800U | (sz << 22) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_cas(int opc, int rs, int rt, int rn)
+{
+	uint32_t size = IS_64(rs) ? 3U : 2U;
+	uint32_t lbit = (uint32_t)(opc & 1);
+	uint32_t o0 = (uint32_t)((opc >> 1) & 1);
+
+	check_same_width(rs, rt);
+	emit4((size << 30) | 0x08A07C00U | (lbit << 22) |
+	      ((uint32_t)REG_NUM(rs) << 16) | (o0 << 15) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rt));
+}

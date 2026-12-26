@@ -162,6 +162,26 @@ operation
 		{ emit_vec_fp_un($1, $2, $4); }
 	| DUPOP VREG ',' gpr
 		{ emit_vec_dup($2, $4); }
+	| INSOP vlane ',' gpr
+		{ emit_vec_ins_gpr($2, $4); }
+	| INSOP vlane ',' vlane
+		{ emit_vec_ins_elem($2, $4); }
+	| UMOVOP gpr ',' vlane
+		{ emit_vec_mov_to_gpr($1, $2, $4); }
+	| MOVIOP VREG ',' imm_expr
+		{ emit_vec_movi($2, $4.val); }
+	| ADDVOP SREG ',' VREG
+		{ emit_vec_addv($2, $4); }
+	| FMLAOP VREG ',' VREG ',' VREG
+		{ emit_vec_fmla($1, $2, $4, $6); }
+	| LDST1OP '{' VREG '}' ',' '[' reg64_sp ']'
+		{ emit_vec_ldst1($1, $3, $7); }
+	| WIDENOP VREG ',' VREG ',' VREG
+		{ emit_vec_widen($1, $2, $4, $6); }
+	| XTNOP VREG ',' VREG
+		{ emit_vec_xtn($2, $4); }
+	| CASOP gpr ',' gpr ',' '[' reg64_sp ']'
+		{ emit_cas($1, $2, $4, $7); }
 
 	/* Conditional Select & Set */
 	| CSELOP gpr ',' gpr ',' gpr ',' cond
@@ -287,6 +307,17 @@ reg64_sp
 
 cond
 	: COND		{ $$ = $1; }
+	;
+
+vlane
+	: VLANE '[' absexp ']'
+		{
+			int sz = VEC_SZ($1);
+			int max_idx = (16 >> sz) - 1;
+			if ($3 < 0 || $3 > max_idx)
+				serror("NEON lane index out of range");
+			$$ = MAKE_VLANE($1, (int)$3);
+		}
 	;
 
 imm_expr
