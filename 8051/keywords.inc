@@ -15,8 +15,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-/*
- * Mostly taken from symbol.c:
+/* Mostly taken from symbol.c:
  *
  * as31 - 8031/8051 Assembler
  *
@@ -48,7 +47,7 @@
 { 0,	DOT,			0,		"$"	},
 #endif
 
-/* sdcc synax compatibility */
+/* sdcc syntax compatibility */
 #ifdef COMPAT_SDCC
 { 0,	PSEUDOOP_DATA,		1,		".db"	},
 { 0,	PSEUDOOP_DATA,		2,		".dw"	},

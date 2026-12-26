@@ -45,8 +45,6 @@ machfinish(int pass)
 {
 }
 
-struct mode mode;
-
 void
 emitop(int opc)
 {

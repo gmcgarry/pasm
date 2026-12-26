@@ -20,7 +20,6 @@
 %type <y_word> const8
 %type <y_word> const16
 %type <y_word> data8
-%type <y_word> data16
 %type <y_word> regi
 %type <y_word> reg
 %type <y_word> bit

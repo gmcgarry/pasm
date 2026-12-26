@@ -24,6 +24,8 @@ struct mode {
         unsigned char byte3;            /* extra byte 3 */
 };
 
+
+extern int hash(const char *);		/* in scanner.c */
 extern struct mode	mode;
 
 #define set_md(m,a)     ((m).mode=(a))
