@@ -32,17 +32,7 @@
 operation
 	: optlabel instr		{ }
 	| PSEUDOOP_SECT IDENT		{ newsect($2, 0, NULL); }
-	| PSEUDOOP_SECT STRING		{
-						item_t *ip = item_search_sym(stringbuf);
-						if (ip == NULL) {
-							ip = item_alloc(S_UND);
-                					ip->i_name = remember(stringbuf);
-                					DPRINTF(("adding ident %s %p\n", ip->i_name, ip));
-                					unresolved++;
-                					item_insert(ip, H_GLOBAL + (hashindex % H_SIZE));
-						}
-				 		newsect(ip, 0, NULL);
-					}
+	| PSEUDOOP_SECT STRING		{ switch_named_sect(stringbuf, 0, NULL); }
 	| PSEUDOOP_CDECLS IDENT ',' IDENT ',' STRING	{ }
 	| PSEUDOOP_RETAIN		{ if (pass == PASS_1) warning("ignoring .retain/.retainrfs directive"); }
 	| PSEUDOOP_USECT STRING ',' expr ',' expr

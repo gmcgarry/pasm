@@ -75,15 +75,7 @@ operation
 	| PSEUDOOP_SEGMENT			{
 							static const char *Names[] = { ".text", ".data", ".rodata" };
 							if ($1 >= (int)(sizeof(Names) / sizeof(Names[0]))) fatal("internal error, bad segment");
-							struct item *ip = item_search_sym(Names[$1]);
-							if (!ip) {
-								ip = item_alloc(S_UND);
-								ip->i_name = Names[$1];
-								item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
-								unresolved++;
-							}
-							assert(ip);
-							newsect(ip, 0, NULL);
+							switch_named_sect(Names[$1], 0, NULL);
 						}
         ;
 

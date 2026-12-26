@@ -248,6 +248,8 @@ def assemble_pasm(binary: str, src: str, flags: List[str], fmt: str, tmpdir: str
     if r.returncode != 0:
         err = (r.stderr + " " + r.stdout).strip()
         return None, err or f"exit {r.returncode}"
+    if "duplicate keyword" in r.stderr:
+        return None, r.stderr.strip()
     with open(out_path, "rb") as f:
         raw = f.read()
     return (decode_ihex(raw) if fmt == "hex" else raw), None

@@ -53,17 +53,7 @@ operation
 	| PSEUDOOP_DEVICE	{ deviceid = $1; }
 	| PSEUDOOP_SEGMENT STRING
 				{
-					item_t *ip = item_search_sym(stringbuf);
-					DPRINTF(("looking up identifier \"%s\"\n", stringbuf));
-					DPRINTF(("%s ip=%p\n", stringbuf, ip));
-					if (ip == 0) {
-						ip = item_alloc(S_UND);
-						ip->i_name = remember(stringbuf);
-						DPRINTF(("adding ident %s %p\n", ip->i_name, ip));
-						unresolved++;
-						item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
-					}
-					newsect(ip, 0, NULL);
+					switch_named_sect(stringbuf, 0, NULL);
 				}
 	;
 

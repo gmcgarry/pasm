@@ -134,4 +134,3 @@ void emit_vec_fp_un(int opc, int vd, int vn);
 void emit_vec_dup(int vd, int rn);
 void emit_sys_imm(int opc, int64_t imm16);
 void emit_p2align(int64_t p2);
-void switch_named_sect(const char *name);

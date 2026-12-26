@@ -61,19 +61,6 @@ mach_lex(int c)
 }
 
 void
-switch_named_sect(const char *name)
-{
-	item_t *ip = item_search_sym(name);
-	if (!ip) {
-		ip = item_alloc(S_UND);
-		ip->i_name = remember(name);
-		unresolved++;
-		item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
-	}
-	newsect(ip, 0, NULL);
-}
-
-void
 emit_p2align(int64_t p2)
 {
 	if (p2 < 0 || p2 > 16) {

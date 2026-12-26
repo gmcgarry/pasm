@@ -296,6 +296,25 @@ new_common(item_t *ip)
 	commons = cp;
 }
 
+item_t *
+find_sect_sym(const char *name)
+{
+	item_t *ip = item_search_sym(name);
+	if (!ip) {
+		ip = item_alloc(S_UND);
+		ip->i_name = remember(name);
+		unresolved++;
+		item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
+	}
+	return ip;
+}
+
+void
+switch_named_sect(const char *name, int type, const char *flags)
+{
+	newsect(find_sect_sym(name), type, flags);
+}
+
 void
 ignore_ident(item_t *ip)
 {

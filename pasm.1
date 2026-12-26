@@ -115,9 +115,21 @@ Suppress assembler warnings.
 .BR \-W ", " \-Wall
 Enable extra assembler diagnostics (such as warnings for unused local symbols).
 .TP
-.B \-D
-Enable yacc parser debug trace (when compiled with
+.BI \-D sym\fR[\fB=\fIval\fR]
+Pre-define symbol
+.I sym
+with integer value
+.I val
+(default
+.BR 1 )
+for use in conditional assembly and expressions.
+When passed without a symbol name
+.RB ( \-D ),
+enables yacc parser debug trace (when compiled with
 .BR YYDEBUG=1 ).
+.TP
+.B \-E
+Dump preprocessed/macro-expanded source to standard output and exit.
 .TP
 .BR \-v ", " \-r
 Print the version and target architecture banner.
@@ -169,6 +181,34 @@ under
 .B .type
 under
 .BR COMPAT_GAS )
+.TP
+.B Conditionals and diagnostics
+.BR .if ,
+.BR .ifdef ,
+.BR .ifndef ,
+.BR .ifb ,
+.BR .ifnb ,
+.BR .ifeq ,
+.BR .ifne ,
+.BR .iflt ,
+.BR .ifle ,
+.BR .ifgt ,
+.BR .ifge ,
+.BR .elseif ,
+.BR .else ,
+.BR .endif ,
+.BR .error ,
+.BR .warning
+.TP
+.B Repeats and macros
+.BR .rept ,
+.BR .irp ,
+.BR .irpc ,
+.BR .endr ,
+.BR .macro ,
+.BR .endm ,
+.BR .exitm ,
+.BR .purgem
 .TP
 .B Control
 .BR .include ,

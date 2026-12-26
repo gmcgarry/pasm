@@ -24,15 +24,15 @@ operation
 		{ emit_p2align($2); }
 	| PSEUDOOP_TEXT
 		{
-			switch_named_sect(".text");
+			switch_named_sect(".text", 0, NULL);
 		}
 	| PSEUDOOP_DATASECT
 		{
-			switch_named_sect(".data");
+			switch_named_sect(".data", 0, NULL);
 		}
 	| PSEUDOOP_CONST
 		{
-			switch_named_sect(".const");
+			switch_named_sect(".const", 0, NULL);
 		}
 	| PSEUDOOP_SECTION IDENT ',' IDENT
 		{ ignore_ident($2); newsect($4, 0, NULL); }

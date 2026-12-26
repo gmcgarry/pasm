@@ -357,6 +357,8 @@ void	 newequate(item_t *, int);
 void	 newident(item_t *, int);
 void	 newlabel(item_t *);
 void	 newsect(item_t *, int, const char*);
+item_t	*find_sect_sym(const char *);
+void	 switch_named_sect(const char *, int, const char *);
 void	 newbase(ADDR_T);
 void	 newcomm(item_t *, ADDR_T);
 void	 switchsect(int);

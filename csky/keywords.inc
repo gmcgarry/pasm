@@ -31,7 +31,6 @@
 { 0,	LOREG,		7,		"r7"		},
 { 0,	HIREG,		8,		"r8"		},
 { 0,	HIREG,		9,		"r9"		},
-{ 0,	HIREG,		9,		"r9"		},
 { 0,	HIREG,		10,		"r10"		},
 { 0,	HIREG,		11,		"r11"		},
 { 0,	HIREG,		12,		"r12"		},
@@ -129,7 +128,6 @@
 /* { 0,	XXX,		0x6003,		"subc"		}, duplicate */
 
 /* op r1,imm */
-{ 0,	XXX,		0,		"lr"		},
 
 /* op r1,addr */
 { 0,	LRW,		0,		"lrw"		},	/* relative */			// ITYPE7

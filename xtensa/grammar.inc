@@ -190,19 +190,11 @@ rel8	: expr				{
 	;
 
 sectname: STRING			{
-						char *name = stringbuf;
-						char *p = name;
+						char *p = stringbuf;
 						while (*p && *p != ' ')
 							p++;
 						if (*p)
 							*p = '\0';
-						item_t *ip = item_search_sym(name);
-						if (!ip) {
-							ip = item_alloc(S_UND);
-							ip->i_name = remember(name);
-							unresolved++;
-							item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
-						}
-						$$ = ip;
+						$$ = find_sect_sym(stringbuf);
 					}
 	;

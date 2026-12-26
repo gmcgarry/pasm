@@ -466,9 +466,7 @@ need_stringbuf(void)
 static int
 innumber(int c)
 {
-	VALUE_T v;
 	char* p;
-	int radix = default_radix;
 	int nleft;
 	static char num[40 + 1];
 
@@ -492,63 +490,21 @@ innumber(int c)
 	} while (isalnum(c));
 	peekc = c;
 	*p = '\0';
-	c = *--p;
-	if (c == 'h' || c == 'H') {
-		*p = '\0';
-		p = num;
-		radix = 16;
-	} else if ((p - num) >= 2 && (c == 'b' || c == 'B')) {
-		char *q;
-		for (q = num; q < p && (*q == '0' || *q == '1'); q++)
-			;
-		if (q == p) {
-			*p = '\0';
-			p = num;
-			radix = 2;
-		} else {
-			goto parse_prefix;
-		}
-	} else {
-	parse_prefix:
-		p = num;
-		if (*p == '0') {
-			if (p[1] == 'x') {
-				radix = 16;
-				p += 2;
-			} else if (p[1] == 'b' && p[2] != '\0') {
-				radix = 2;
-				p += 2;
-			} else if (p[1] == 't') {
-				radix = 10;
-				p += 2;
-			} else if (p[1] != '\0' && !(p[1] == 'b' || p[1] == 'f')) {
-				radix = 8;
-				p++;
-			}
-#ifdef HEXPREFIX
-		} else if (*p == HEXPREFIX) {
-			radix = 16;
-			p++;
-#endif
-#ifdef BINPREFIX
-		} else if (*p == BINPREFIX) {
-			radix = 2;
-			p++;
-#endif
-		}
-	}
-	if (radix == default_radix && radix <= 10 && (c == 'f' || c == 'b'))
+
+	/* Local forward/backward numeric labels like 1f, 2b */
+	if (default_radix <= 10 && p == num + 2 && isdigit((unsigned char)num[0]) &&
+	    (num[1] == 'f' || num[1] == 'b'))
 		return infbsym(num);
-	v = 0;
-	while ((c = *p++)) {
-		if (c > '9')
-			c -= ('a' - '9' - 1);
-		c -= '0';
-		if ((unsigned)c >= (unsigned)radix)
-			serror("digit '%c' exceeds radix %d", '0'+c, radix);
-		v = v * radix + c;
+
+	{
+		const char *end = NULL;
+		int64_t val = 0;
+		if (!parse_num_literal(num, &end, &val) || *end != '\0') {
+			serror("invalid number literal '%s'", num);
+			val = 0;
+		}
+		yylval.y_valu = (VALUE_T)val;
 	}
-	yylval.y_valu = v;
 	return NUMBER8;
 
 #ifdef USE_FLOAT
