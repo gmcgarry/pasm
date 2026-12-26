@@ -39,6 +39,7 @@
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 
 
 word_t opcode;
@@ -95,11 +96,20 @@ setfpu(const char* fpu)
 }
 
 void
-branch(word_t brtyp, word_t link, ADDR_T val)
+branch(word_t brtyp, word_t link, expr_t exp)
 {
 	ADDR_T offset;
+	int rflags = RELO4 | RELPC | (((brtyp & 0x01000000U) || link) ? RELPLT : 0);
 
-	offset = val - DOTVAL - 8;		/* Allow for pipeline */
+#ifdef OBJECT_FORMAT
+	if (obj_is_active() && relo_needed(exp.typ, rflags)) {
+		newrelo_addend(exp.typ, rflags, 0);
+		offset = (ADDR_T)((-8 >> 2) & 0xFFFFFF);
+		emit4(brtyp | link | offset);
+		return;
+	}
+#endif
+	offset = exp.val - DOTVAL - 8;		/* Allow for pipeline */
 	if (PASS_RELO && (offset & 0xFC000000) != 0 && (offset & 0xFC000000) != 0xFC000000)
 		serror("offset %ld out of range for 26-bit addressing", (long)offset);
 	offset = offset>>2 & 0xFFFFFF; 
@@ -428,7 +438,7 @@ calcshft(ADDR_T val, short typ, word_t styp)
 	if (styp && !val) 
 		warning("shiftcount 0");
 
-	return((val & 0x1F)<<7);
+	return (word_t)((val & 0x1F) << 7);
 }
 
 void

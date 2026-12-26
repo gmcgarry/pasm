@@ -94,9 +94,19 @@ operation
 	| BREXCH REG				{ emit2($1|BITS($2,4,3)); }
 	| BREXCH PC				{ emit2($1|BITS($2,4,3)); }
 	| BREXCH LR				{ emit2($1|BITS($2,4,3)); }
-	| LBRANCH offset			{
-							if (pass == PASS_3 && $2&1) serror("bad alignment");
-							int off = $2>>1;
+	| LBRANCH expr				{
+							int off;
+#ifdef OBJECT_FORMAT
+							if (obj_is_active() && relo_needed($2.typ, RELO4 | RELPC | RELPLT)) {
+								newrelo_addend($2.typ, RELO4 | RELPC | RELPLT, 0);
+								off = -2;
+							} else
+#endif
+							{
+								long rel = $2.val - (DOTVAL + 4);
+								if (pass == PASS_3 && (rel & 1)) serror("bad alignment");
+								off = (int)(rel >> 1);
+							}
 							emit2(0xf000|BITS(off>>21,1,10)|BITS(off>>11,10,0));
 							emit2(0xf800|BITS(off,11,0));
 						}

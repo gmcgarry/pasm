@@ -111,7 +111,19 @@ offset
 	;
 
 offset10
-	: offset			{ fit(fitx($1+1024,11)); $$ = ($1>>1) & 0x3FF; }
+	: expr				{
+#ifdef OBJECT_FORMAT
+						if (obj_is_active() && relo_needed($1.typ, RELO2 | RELPC)) {
+							newrelo_addend($1.typ, RELO2 | RELPC, (int64_t)$1.val);
+							$$ = 0;
+						} else
+#endif
+						{
+							int off = (int)($1.val - (DOTVAL + 2));
+							fit(fitx(off + 1024, 11));
+							$$ = (off >> 1) & 0x3FF;
+						}
+					}
 	;
 
 optsiz

@@ -23,7 +23,7 @@
 
 /* ========== Machine independent type declarations ========== */
 
-#define IGNORECASE
+#define IGNORECASE_KEYWORDS
 
 /*
 #define WORDS_REVERSED

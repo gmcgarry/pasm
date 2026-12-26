@@ -795,27 +795,30 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
-# Cross-target ELF header verification for all newly enabled ELF targets
+# Cross-target ELF header & instruction-level relocation verification
 for spec in \
-	"riscv:-m64:RISC-V" \
-	"arm::ARM" \
-	"thumb::ARM" \
-	"68k::68000" \
-	"mips::MIPS" \
-	"msp430::MSP430" \
-	"avr::AVR" \
-	"xtensa::Xtensa" \
-	"csky::C-SKY"; do
+	"riscv:-m64:RISC-V:jal ext_fn:R_RISCV_JAL" \
+	"arm::ARM:bl ext_fn:R_ARM_CALL" \
+	"thumb::ARM:bl ext_fn:R_ARM_THM_CALL" \
+	"68k::68000:.long ext_fn:R_68K_32" \
+	"mips::MIPS:jal ext_fn:R_MIPS_26" \
+	"msp430::MSP430:jmp ext_fn:R_MSP430X_10_PCREL" \
+	"avr::AVR:call ext_fn:R_AVR_CALL" \
+	"xtensa::Xtensa:call0 ext_fn:R_XTENSA_SLOT0_OP" \
+	"csky::C-SKY:br ext_fn:R_CKCORE_PCREL_IMM11BY2"; do
 	arch=$(printf '%s' "$spec" | cut -d: -f1)
 	flag=$(printf '%s' "$spec" | cut -d: -f2)
 	want=$(printf '%s' "$spec" | cut -d: -f3)
-	printf '.text\n.byte 0x00, 0x00, 0x00, 0x00\n' > "$TMPDIR/elf_$arch.s"
-	if ./pasm-"$arch" $flag -F elf -o "$TMPDIR/elf_$arch.o" "$TMPDIR/elf_$arch.s" 2>"$TMPDIR/err" && \
-	   readelf -h "$TMPDIR/elf_$arch.o" | grep -qi "$want"; then
-		echo "PASS [$arch/elf-header]"
+	insn=$(printf '%s' "$spec" | cut -d: -f4)
+	relo=$(printf '%s' "$spec" | cut -d: -f5)
+	printf '.text\n%s\n' "$insn" > "$TMPDIR/elf_$arch.s"
+	if ./pasm-"$arch" $flag -u -F elf -o "$TMPDIR/elf_$arch.o" "$TMPDIR/elf_$arch.s" 2>"$TMPDIR/err" && \
+	   readelf -h "$TMPDIR/elf_$arch.o" | grep -qi "$want" && \
+	   readelf -W -r "$TMPDIR/elf_$arch.o" | grep -q "$relo"; then
+		echo "PASS [$arch/elf-reloc]"
 		PASS=$((PASS + 1))
 	else
-		echo "FAIL [$arch/elf-header]: $(cat "$TMPDIR/err")"
+		echo "FAIL [$arch/elf-reloc]: $(cat "$TMPDIR/err")"
 		FAIL=$((FAIL + 1))
 	fi
 done

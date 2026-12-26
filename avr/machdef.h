@@ -26,7 +26,7 @@
 #define ALIGNWORD	1
 #define ALIGNSECT	1
 
-#define IGNORECASE
+#define IGNORECASE_KEYWORDS
 #define HEXPREFIX       '$'
 #define BINPREFIX       '%'
 

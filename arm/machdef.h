@@ -45,7 +45,8 @@
 
 /* ========== Machine independent type declarations ========== */
 
-#define IGNORECASE
+#define IGNORECASE_KEYWORDS
+#define WORDSIZE	4
 
 /*
 #define WORDS_REVERSED

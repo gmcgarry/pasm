@@ -41,6 +41,10 @@
 #define jtype(imm21, rd, opcode) \
 	(IMM20J(imm21) | RD(rd) | (opcode))
 
+#define RV_RELO_MASK		0x0FF0
+#define RV_RELO_BRANCH		(1 << 4)
+#define RV_RELO_JAL		(2 << 4)
+
 extern int rv64;
 void check_rv64(void);
 void emit_li(int rd, int64_t val);

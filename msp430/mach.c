@@ -95,11 +95,11 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 	(void)reltype;
 	(void)addend;
 	if (is_pcrel) {
-		if (size == 2) return 2; /* R_MSP430_10_PCREL */
+		if (size == 2) return 19; /* R_MSP430X_10_PCREL */
 	} else {
-		if (size == 4) return 1; /* R_MSP430_32 */
-		if (size == 2) return 3; /* R_MSP430_16 */
-		if (size == 1) return 5; /* R_MSP430_16_BYTE */
+		if (size == 4) return 1; /* R_MSP430_ABS32 */
+		if (size == 2) return 2; /* R_MSP430_ABS16 */
+		if (size == 1) return 3; /* R_MSP430_ABS8 */
 	}
 	return -1;
 }

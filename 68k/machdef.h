@@ -60,7 +60,7 @@
 #define	ALIGNWORD	2
 #define	ALIGNSECT	2
 
-#define IGNORECASE
+#define IGNORECASE_KEYWORDS
 #define HEXPREFIX	'$'
 #define BINPREFIX	'%'
 

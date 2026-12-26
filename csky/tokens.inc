@@ -39,5 +39,4 @@
 
 %token <y_word> BRANCH
 
-%type <y_valu> offset
 %type <y_word> reg

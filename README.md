@@ -99,11 +99,29 @@ Example — assemble with a full pass-3 listing:
 pasm-6502 -d1700 -F bin -o prog.bin prog.s
 ```
 
+### ELF Output & `gcc -B` Drop-In Assembler Usage
+
+On ELF-enabled targets (`i386`, `aarch64`, `riscv`, `arm`, `thumb`, `68k`, `mips`, `msp430`, `avr`, `xtensa`, `csky`), pass `-F elf` to emit relocatable `ET_REL` object files compatible with `readelf`, `objdump`, and GNU `ld`:
+
+```sh
+pasm-i386 -m64 -u -F elf -o prog.o prog.s
+gcc main.c prog.o -o prog
+```
+
+`pasm-i386` also accepts GNU `as` driver flags (`--64`, `--32`, `--noexecstack`, `-Qy`, `-mx86-used-note=*`), so it can be symlinked as `as` and used directly as `gcc`'s assembler via `-B`:
+
+```sh
+mkdir -p ~/.local/lib/pasm-bin
+ln -sf /usr/local/bin/pasm-i386 ~/.local/lib/pasm-bin/as
+gcc -B ~/.local/lib/pasm-bin hello.c -o hello
+```
+
 ## Output Formats (`-F`)
 
 | Format | Extension | Description |
 | --- | --- | --- |
 | `bin` | `.bin` | Raw binary |
+| `elf` | `.o` | Relocatable ELF32/ELF64 (`ET_REL`) on ELF-enabled targets (`i386`, `aarch64`, `riscv`, `arm`, `thumb`, `68k`, `mips`, `msp430`, `avr`, `xtensa`, `csky`) |
 | `hex` | `.hex` | Intel HEX (16-byte records) |
 | `hex32` | `.hex` | Intel HEX (32-byte records) |
 | `srec2` | `.srec` | Motorola S-Record (16-bit address) |

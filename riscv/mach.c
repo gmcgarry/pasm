@@ -94,8 +94,11 @@ mach_elf_info(struct elf_target_info *info)
 int
 mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 {
-	(void)reltype;
+	int tag = reltype & RV_RELO_MASK;
+
 	(void)addend;
+	if (tag == RV_RELO_BRANCH) return R_RISCV_BRANCH;
+	if (tag == RV_RELO_JAL)    return R_RISCV_JAL;
 	if (is_pcrel) {
 		if (size == 4) return R_RISCV_32_PCREL;
 	} else {

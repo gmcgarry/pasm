@@ -33,6 +33,7 @@
 
 #define ALIGNWORD	4
 #define ALIGNSECT	4
+#define WORDSIZE	4
 #define VALWIDTH	16
 
 /* Apple assembler uses ';' and '//' for comments */

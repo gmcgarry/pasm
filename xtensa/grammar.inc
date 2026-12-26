@@ -140,18 +140,35 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| RET						{ $$ = $1; }
 
 	| CALLOP		expr			{
-		long rel = $2.val - ((DOTVAL & ~3L) + 4);
-		if (pass == PASS_3 && (($2.val & 3) != 0 || rel < -(1L << 19) || rel >= (1L << 19)))
-			serror("call target out of range or misaligned");
-		$$ = $1 | (int)(((rel >> 2) & 0x3ffff) << 6);
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && relo_needed($2.typ, RELO4 | RELPC)) {
+			newrelo_addend($2.typ, RELO4 | RELPC, (int64_t)$2.val);
+			$$ = $1;
+		} else
+#endif
+		{
+			long rel = $2.val - ((DOTVAL & ~3L) + 4);
+			if (pass == PASS_3 && (($2.val & 3) != 0 || rel < -(1L << 19) || rel >= (1L << 19)))
+				serror("call target out of range or misaligned");
+			$$ = $1 | (int)(((rel >> 2) & 0x3ffff) << 6);
+		}
 							}
 
 	| JUMPOP		expr			{
-		long rel = $2.val - (DOTVAL + 4);
-		if (pass == PASS_3 && (rel < -(1L << 17) || rel >= (1L << 17)))
-			serror("jump target out of range");
-		$$ = $1 | (int)((rel & 0x3ffff) << 6);
-		newrelo($2.typ, RELO4 | RELPC); }	/* iiii__ */
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && relo_needed($2.typ, RELO4 | RELPC)) {
+			newrelo_addend($2.typ, RELO4 | RELPC, (int64_t)$2.val);
+			$$ = $1;
+		} else
+#endif
+		{
+			long rel = $2.val - (DOTVAL + 4);
+			if (pass == PASS_3 && (rel < -(1L << 17) || rel >= (1L << 17)))
+				serror("jump target out of range");
+			$$ = $1 | (int)((rel & 0x3ffff) << 6);
+			newrelo($2.typ, RELO4 | RELPC);
+		}
+							}	/* iiii__ */
 	;
 
 imm4	: expr				{ $$ = $1.val; if (!FIT($$,4)) serror("invalid 4-bit value"); }

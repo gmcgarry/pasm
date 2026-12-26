@@ -39,7 +39,7 @@ extern int success;	/* LDR/STR address failure flag */
 extern int mode;
 
 /* ARM32 Specific routines */
-void branch(word_t brtyp, word_t link, ADDR_T val);
+void branch(word_t brtyp, word_t link, expr_t exp);
 void data(ADDR_T opc, long ins, ADDR_T val, short typ);
 int calcimm(ADDR_T *opc, ADDR_T *val, short typ);
 word_t calcoffset(ADDR_T val);

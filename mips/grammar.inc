@@ -369,28 +369,44 @@ u3
 offset16
 	: expr
 	{
-		int dist = $1.val - DOTVAL - 4;
-		fit(fitx(dist + 0x20000, 18));
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && relo_needed($1.typ, RELO2 | RELPC)) {
+			newrelo_addend($1.typ, RELO2 | RELPC, 0);
+			$$ = 0;
+		} else
+#endif
+		{
+			int dist = $1.val - DOTVAL - 4;
+			fit(fitx(dist + 0x20000, 18));
 
-		if (dist & 0x3)
-			serror("jump targets must be 4-aligned");
+			if (dist & 0x3)
+				serror("jump targets must be 4-aligned");
 
-		newrelo($1.typ, RELOMIPS | RELPC | FIXUPFLAGS);
-		$$ = (dist >> 2) & 0x0000ffff;
+			newrelo($1.typ, RELOMIPS | RELPC | FIXUPFLAGS);
+			$$ = (dist >> 2) & 0x0000ffff;
+		}
 	}
 	;
 
 abs26
 	: expr
 	{
-		int target = $1.val;
-		fit(fitx(target, 28));
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && relo_needed($1.typ, RELO4 | RELPLT)) {
+			newrelo_addend($1.typ, RELO4 | RELPLT, 0);
+			$$ = 0;
+		} else
+#endif
+		{
+			int target = $1.val;
+			fit(fitx(target, 28));
 
-		if (target & 0x3)
-			serror("jump targets must be 4-aligned");
+			if (target & 0x3)
+				serror("jump targets must be 4-aligned");
 
-		newrelo($1.typ, RELOMIPS | FIXUPFLAGS);
-		$$ = (target >> 2) & 0x03ffffff;
+			newrelo($1.typ, RELOMIPS | FIXUPFLAGS);
+			$$ = (target >> 2) & 0x03ffffff;
+		}
 	}
 	;
 

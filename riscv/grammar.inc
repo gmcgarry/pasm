@@ -79,12 +79,44 @@ imm5	: expr		{ $$ = $1; fit(fitx($$.val, 5)); }
 imm12	: expr		{ $$ = $1; fit(fitx($$.val + 2048, 12)); }
 	;
 
-imm13	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); if (pass != PASS_1) { if ($$.val & 1) serror("misaligned branch"); fit(fitx($$.val + 4096, 13)); } }
+imm13	: expr		{
+#ifdef OBJECT_FORMAT
+				if (obj_is_active() && relo_needed($1.typ, RELO4 | RELPC | RV_RELO_BRANCH)) {
+					newrelo_addend($1.typ, RELO4 | RELPC | RV_RELO_BRANCH, (int64_t)$1.val);
+					$$.typ = S_ABS;
+					$$.val = 0;
+				} else
+#endif
+				{
+					$$.typ = S_ABS;
+					$$.val = ($1.val - DOTVAL);
+					if (pass != PASS_1) {
+						if ($$.val & 1) serror("misaligned branch");
+						fit(fitx($$.val + 4096, 13));
+					}
+				}
+			}
 	;
 
 imm21	: expr		{ $$ = $1; fit(fitx($$.val, 20)); }
 	;
 
 offset21
-	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); if (pass != PASS_1) { if ($$.val & 1) serror("misaligned jump"); fit(fitx($$.val + 1048576, 21)); } }
+	: expr		{
+#ifdef OBJECT_FORMAT
+				if (obj_is_active() && relo_needed($1.typ, RELO4 | RELPC | RV_RELO_JAL)) {
+					newrelo_addend($1.typ, RELO4 | RELPC | RV_RELO_JAL, (int64_t)$1.val);
+					$$.typ = S_ABS;
+					$$.val = 0;
+				} else
+#endif
+				{
+					$$.typ = S_ABS;
+					$$.val = ($1.val - DOTVAL);
+					if (pass != PASS_1) {
+						if ($$.val & 1) serror("misaligned jump");
+						fit(fitx($$.val + 1048576, 21));
+					}
+				}
+			}
 	;

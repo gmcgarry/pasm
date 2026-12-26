@@ -64,7 +64,19 @@ operation
 	| TWOOPIO LOREG ',' expr		{ fit(fitx($2,3)); fit(fitx($4.val-1,8)); emit2($1|ITYPE8_1(0,$2,$4.val-1)); }
 	| JSR reg				{ emit2(RTYPE2($1,0xF,$2,0x1)); }
 	| MFHL reg				{ emit2(0xF800); emit2($1 | $2); }
-	| JTYPE offset				{ fit(fitx($2+0x400,11)); emit2(JTYPE($1,$2>>1)); }
+	| JTYPE expr				{
+#ifdef OBJECT_FORMAT
+							if (obj_is_active() && relo_needed($2.typ, RELO2 | RELPC)) {
+								newrelo_addend($2.typ, RELO2 | RELPC, (int64_t)$2.val);
+								emit2(JTYPE($1, 0));
+							} else
+#endif
+							{
+								int off = $2.val - DOTVAL;
+								fit(fitx(off + 0x400, 11));
+								emit2(JTYPE($1, off >> 1));
+							}
+						}
 	| LDST LOREG ',' '(' reg ',' expr ')'	{
 							int shift = $1 & 0x03;
 							if ($5 == 14) /* SP */ {
@@ -79,10 +91,6 @@ operation
 						}
 	| BIT LOREG ',' expr			{ fit(fitx($4.val, 5)); fit(fitx($2,3)); emit2($1|ITYPE5_3(0,$2,0,$4.val)); }
 	| BITO LOREG ',' expr			{ fit(fitx($4.val-1, 5)); fit(fitx($2,3)); emit2($1|ITYPE5_3(0,$2,0,$4.val-1)); }
-	;
-
-offset
-	: expr					{ $$ = $1.val - DOTVAL; }
 	;
 
 reg
