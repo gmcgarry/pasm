@@ -131,7 +131,10 @@ static item_t	*last_it;
 %left '*' '/' '%'
 %nonassoc '~'
 
-%type <y_valu> absexp optabs optsize optelfshtype
+%type <y_valu> absexp optabs optsize
+#ifdef COMPAT_ELF
+%type <y_valu> optelfshtype
+#endif
 %type <y_expr> expr sexpr
 %type <y_item> id_fb
 
@@ -348,7 +351,7 @@ sexpr	: NUMBER8				{ $$.val = $1; $$.typ = S_ABS; }
 	| expr OP_LL expr			{ $$.val = ($1.val << $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
 	| expr '+' expr				{ $$.val = ($1.val + $3.val); $$.typ = combine($1.typ, $3.typ, '+'); }
 	| expr '-' expr				{ $$.val = ($1.val - $3.val); $$.typ = combine($1.typ, $3.typ, '-'); }
-	| expr '*' expr				{ $$.val = ($1.val * $3.val); $$.typ = combine($1.typ, $3.typ, 0); }
+	| expr '*' expr				{ $$.val = ($1.val * $3.val); $$.typ = combine($1.typ, $3.typ, '*'); }
 	| expr '/' expr				{ if ($3.val == 0) { if (pass == PASS_3) serror("divide by zero"); $$.val = 0; } else $$.val = ($1.val / $3.val); $$.typ = combine($1.typ, $3.typ, '/'); }
 	| expr '%' expr				{ if ($3.val == 0) { if (pass == PASS_3) serror("divide by zero"); $$.val = 0; } else $$.val = ($1.val % $3.val); $$.typ = combine($1.typ, $3.typ, '/'); }
 	| '+' expr %prec '*'			{ $$.val = $2.val; $$.typ = combine(S_ABS, $2.typ, 0); }
@@ -375,10 +378,12 @@ optsize : /* empty */				{ $$ = 1; }
 	| ',' absexp				{ $$ = $2; }
 	;
 
+#ifdef COMPAT_ELF
 optelfshtype
 	: /* empty */				{ $$ = 0; }
 	| ',' ELF_SHTYPE     			{ $$ = $2; }
 	;
+#endif
 
 /* ========== Machine dependent rules ========== */
 

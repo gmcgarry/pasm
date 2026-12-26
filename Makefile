@@ -15,8 +15,16 @@ CFLAGS	= $(INCL) $(COPTIONS) -Dmach_$(MACH) -DMACH=$(MACH)
 YFLAGS	= -d -l
 LDFLAGS	= $(LDOPTIONS)
 
+HDRS	= \
+	as.h \
+	elf.h \
+	emitter.h \
+	error.h \
+	file.h \
+	version.h \
+	y.tab.h
+
 CSRC	= \
-	elf.c \
 	emitter.c \
 	error.c \
 	file.c \
@@ -29,6 +37,9 @@ CSRC	= \
 	scanner.c \
 	symtab.c \
 	$(MACH)/mach.c
+
+#	elf.c
+
 COBJ	= $(CSRC:.c=.o)
 
 all:	pasm-$(MACH)
@@ -52,7 +63,7 @@ parser.y:	grammar.y
 parser.y:	$(MACH)/tokens.inc
 parser.y:	$(MACH)/grammar.inc
 
-$(COBJ):	y.tab.h
+$(COBJ):	y.tab.h $(HDRS)
 $(COBJ) parser.y:	$(MACH)/machdef.h
 $(COBJ) parser.y:	as.h
 $(COBJ) parser.y:	$(MACH)/mach.h

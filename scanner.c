@@ -408,9 +408,15 @@ inident(int c)
 	int n = NAMEMAX;
 
 	do {
+#ifdef IGNORECASE
+		if (--n >= 0)
+			*p++ = tolower(c);
+		c = tolower(nextchar());
+#else
 		if (--n >= 0)
 			*p++ = c;
 		c = nextchar();
+#endif
 	} while (ISALNUM(c));
 	*p = '\0';
 	peekc = c;

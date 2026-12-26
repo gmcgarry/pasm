@@ -3,18 +3,16 @@
 #include "as.h"
 #include "error.h"
 
-#include "file.h"
-
 #include "emitter.h"
 
 extern char *aoutpath;
 extern char *output_format;
 extern sect_t sect[];
 
-
 void
 outstart()
 {
+	DPRINTF(("--- OUTSTART ---\n"));
 #ifdef ELF
 	elfstart();
 #else
@@ -27,6 +25,7 @@ outstart()
 void
 outfinish()
 {
+	DPRINTF(("--- OUTFINISH ---\n"));
 #ifdef ELF
 	elffinish();
 #else
@@ -34,25 +33,10 @@ outfinish()
 #endif
 }
 
-
-void
-emit1(int arg)
+/* ------------------------------------------------------------ */
+static void
+write1(int arg)
 {
-#if 0
-	printf("emit1(0x%02x)\n", arg & 0xff);
-#endif
-#ifdef LISTING
-	if (listeoln) {
-		if (listflag & 1) {
-			listcolm += printx(VALWIDTH, (ADDR_T)DOTVAL);
-			listcolm++;
-			putchar(' ');
-		}
-		listeoln = 0;
-	}
-	if (listflag & 2)
-		listcolm += printx(2, (ADDR_T)arg);
-#endif
 	switch (pass) {
 		case PASS_1:
 			if (DOTSCT == S_UND)
@@ -67,7 +51,6 @@ emit1(int arg)
 				sect[DOTSCT].s_zero--;
 			}
 			emitaddr(DOTVAL - sect[DOTSCT].s_base);
-			/* wr_putc(DOTSCT, arg); */
 			emitbyte(arg);
 			break;
 	}
@@ -75,11 +58,44 @@ emit1(int arg)
 }
 
 void
+emit1(int arg)
+{
+	DPRINTF(("emit1(0x%02x)\n", arg & 0xff));
+#ifdef LISTING
+	if (listeoln) {
+		if (listflag & 1) {
+			listcolm += printx(VALWIDTH, (ADDR_T)DOTVAL);
+			listcolm++;
+			putchar(' ');
+		}
+		listeoln = 0;
+	}
+	if (listflag & 2)
+		listcolm += printx(2, (ADDR_T)arg);
+#endif
+	write1(arg);
+}
+
+void
 emit2(int arg)
 {
-#if 0
-	printf("emit2(0x%04x)\n", arg & 0xffff);
+	DPRINTF(("emit2(0x%04x)\n", arg & 0xffff));
+
+#if defined(LISTING) && defined(mach_pdp11)
+	if (listeoln) {
+		if (listflag & 1) {
+			listcolm += printf("%08o ", (ADDR_T)DOTVAL);
+			listcolm++;
+		}
+		listeoln = 0;
+	}
+	if (listflag & 2)
+		listcolm += printf("%06o ", (unsigned int)(arg & 0xFFFF));
+	write1(arg);
+	write1((arg >> 8));
+	return;
 #endif
+
 #ifdef BYTES_REVERSED
 	emit1((arg >> 8));
 	emit1(arg);
@@ -92,9 +108,7 @@ emit2(int arg)
 void
 emit4(long arg)
 {
-#if 0
-	printf("emit4(0x%04x)\n", arg & 0xffffffff);
-#endif
+	DPRINTF(("emit4(0x%04x)\n", arg & 0xffffffff));
 #ifdef WORDS_REVERSED
 	emit2((int)(arg >> 16));
 	emit2((int)(arg));
@@ -107,31 +121,17 @@ emit4(long arg)
 void
 emitx(ADDR_T val, int n)
 {
-#if 0
-	printf("emitx(val=%lx, n=%d)\n", val, n);
-#endif
+	DPRINTF(("emitx(val=%lx, n=%d)\n", val, n));
 
 	switch (n) {
 		case 1:
 			emit1((int)val);
 			break;
 		case 2:
-#ifdef BYTES_REVERSED
-			emit1(((int)val >> 8));
-			emit1((int)val);
-#else
-			emit1((int)val);
-			emit1(((int)val >> 8));
-#endif
+			emit2((int)val);
 			break;
 		case 4:
-#ifdef WORDS_REVERSED
-			emit2((int)(val >> 16));
-			emit2((int)(val));
-#else
-			emit2((int)(val));
-			emit2((int)(val >> 16));
-#endif
+			emit4((long)val);
 			break;
 		default:
 			assert(0);
@@ -168,6 +168,10 @@ emitstr(int zero)
 		emit1(0);
 }
 
+/* ------------------------------------------------------------ */
+
+#ifdef USE_FLOAT
+
 #if !defined IEEEFLOAT && !defined PDPFLOAT
 	#define IEEEFLOAT
 #endif
@@ -185,8 +189,6 @@ emitstr(int zero)
 #else
 	#define FL_MSB_AT_LOW_ADDRESS 0
 #endif
-
-#ifdef USE_FLOAT
 
 #define gen1 emit1
 #include "con_float.h"
