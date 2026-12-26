@@ -41,7 +41,5 @@
 #define ASC_COMMENT     ';'
 #define ASC_DOT		'$'
 #define	CTRL(x) 	((x) & 037)
-#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.')
-#define ISALNUM(c)	(isalnum(c) || (c) == '_')
 
 #define DEFAULT_SECTION	(1)

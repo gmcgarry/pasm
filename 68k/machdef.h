@@ -76,10 +76,7 @@
 #define CTRL(x)		((x) & 037)
 #ifdef COMPAT_GAS
 #define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.' || (c) == '%' || (c) == '@')
-#else
-#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.')
 #endif
-#define ISALNUM(c)	(isalnum(c) || (c) == '_')
 
 #define DEFAULT_SECTION	(1)
 
