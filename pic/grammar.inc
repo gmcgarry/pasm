@@ -26,7 +26,7 @@ operation
 	| PSEUDOOP_BADRAM rglist
 #endif
 	| PSEUDOOP_BANKSEL expr			{ banksel($2.val); }
-	| PSEUDOOP_PAGESEL expr			{ }
+	| PSEUDOOP_PAGESEL expr			{ pagesel($2.val); }
 	| PSEUDOOP_DT dtlist
 	;
 

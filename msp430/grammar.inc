@@ -67,6 +67,17 @@ instr
 							if (SRCOP($3)) emit2($3 >> 16);
 						}
 					}
+	| RM2 optsiz dst		{
+						int dreg = $3 & 0x0F;
+						int ad = DSTOP($3);
+						int as = ad ? OPR_INDEXED : OPR_REGISTER;
+						emit2($1 | $2 | (dreg << 8) | as | ($3 & 0x8F));
+						if (ad) {
+							int v = ($3 >> 16);
+							emit2(v);
+							emit2(dreg == 0 ? v - 2 : v);
+						}
+					}
 	| RMW optsiz src ',' dst	{
 						int has_src = SRCOP($3);
 						emit2($1|$2|($3&0xFFFF)|($5&0xFFFF));

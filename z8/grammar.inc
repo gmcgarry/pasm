@@ -16,6 +16,11 @@
 
 #define fitb(x)		fitx(x,8)
 #define fitw(x)		fitx(x,16)
+#ifdef SAM88RC
+#define WREG_BASE	0xC0
+#else
+#define WREG_BASE	0xE0
+#endif
 
 operation
 	: PSEUDOOP_DEVICE IDENT		{ setdevice($2->i_name); }
@@ -23,11 +28,11 @@ operation
 	| RM reg			{ emit1($1); emit1($2); }
 	| RM '@' reg			{ emit1($1|0x01); emit1($3); }
 
-	| RMW REG ',' imm8		{ emit1($1|0x06); emit1($2); emit1($4); }
+	| RMW REG ',' imm8		{ emit1($1|0x06); emit1(WREG_BASE|$2); emit1($4); }
 	| RMW REG ',' REG		{ emit1($1|0x02); emit1($2<<4|$4); }
 	| RMW REG ',' '@' REG		{ emit1($1|0x03); emit1($2<<4|$5); }
-	| RMW REG ',' direct		{ emit1($1|0x04); emit1($4); emit1($2); }
-	| RMW REG ',' '@' direct	{ emit1($1|0x05); emit1($5); emit1($2); }
+	| RMW REG ',' direct		{ emit1($1|0x04); emit1($4); emit1(WREG_BASE|$2); }
+	| RMW REG ',' '@' direct	{ emit1($1|0x05); emit1($5); emit1(WREG_BASE|$2); }
 	| RMW direct ',' reg		{ emit1($1|0x04); emit1($4); emit1($2); }
 	| RMW direct ',' '@' reg	{ emit1($1|0x05); emit1($5); emit1($2); }
 	| RMW direct ',' imm8		{ emit1($1|0x06); emit1($2); emit1($4); }
@@ -35,7 +40,7 @@ operation
 	| LD REG ',' imm8		{ emit1($2<<4|0x0C); emit1($4); }
 	| LD REG ',' reg		{ emit1($2<<4|0x08); emit1($4); }
 	| LD REG ',' '@' REG		{ emit1(0xC7); emit1($2<<4|$5); }
-	| LD REG ',' '@' direct		{ emit1(0xE5); emit1($5); emit1($2); }
+	| LD REG ',' '@' direct		{ emit1(0xE5); emit1($5); emit1(WREG_BASE|$2); }
 	| LD REG ',' imm8 '[' REG ']'	{ emit1(0x87); emit1($2<<4|$6); emit1($4); }
 
 	| LD direct ',' imm8		{ emit1(0xE6); emit1($2); emit1($4); }
@@ -43,16 +48,16 @@ operation
 	| LD direct ',' direct		{ emit1(0xE4); emit1($4); emit1($2); }
 	| LD direct ',' '@' reg		{ emit1(0xE5); emit1($5); emit1($2); }
 
-	| LD '@' REG ',' imm8		{ emit1(0xD6); emit1($3); emit1($5); }
+	| LD '@' REG ',' imm8		{ emit1(0xD6); emit1(WREG_BASE|$3); emit1($5); }
 	| LD '@' REG ',' REG		{ emit1(0xD7); emit1($3<<4|$5); }
-	| LD '@' REG ',' direct		{ emit1(0xF5); emit1($5); emit1($3); }
+	| LD '@' REG ',' direct		{ emit1(0xF5); emit1($5); emit1(WREG_BASE|$3); }
 
 	| LD '@' direct ',' imm8	{ emit1(0xD6); emit1($3); emit1($5); }
 	| LD '@' direct ',' reg		{ emit1(0xF5); emit1($5); emit1($3); }
 
 	| LD imm8 '[' REG ']' ',' REG	{ emit1(0x97); emit1($7<<4|$4); emit1($2); }
 
-	| LDC REG ',' '@' REGW		{ emit1(0xC3); emit1($2<<4|$5); }
+	| LDC REG ',' '@' REGW		{ emit1($1 ? 0x82 : 0xC3); emit1($2<<4|$5); }
 	| LDC REG ',' imm '[' REGW ']'	{
 						if (fitb($4)) {
 							emit1(0xE7); emit1($2<<4|$6); emit1($4);
@@ -62,7 +67,7 @@ operation
 					}
 	| LDC REG ',' directw		{ emit1(0xA7); emit1($2<<4|$1); emit2($4); }
 	| LDC directw ',' REG		{ emit1(0xB7); emit1($4<<4|$1); emit2($2); }
-	| LDC '@' REGW ',' REG		{ emit1(0xD3); emit1($5<<4|$3); }
+	| LDC '@' REGW ',' REG		{ emit1($1 ? 0x92 : 0xD3); emit1($5<<4|$3); }
 	| LDC imm '[' REGW ']' ',' REG	{
 						if (fitb($2)) {
 							emit1(0xF7); emit1($7<<4|$4); emit1($2);
@@ -80,7 +85,7 @@ operation
 	| INC '@' reg			{ emit1(0x21); emit1($3); }
 
 #ifndef SAM88RC
-	| INCW REG16			{ emit1($1|0x00); emit1($3); }
+	| INCW REGW			{ emit1($1|0x00); emit1(WREG_BASE|$2); }
 	| INCW '@' reg			{ emit1($1|0x01); emit1($3); }
 #endif
 
@@ -89,15 +94,16 @@ operation
 #endif
 
 	| CALL expr			{ emit1($1|0x06); emit2($2.val); }
-	| CALL '@' REGW			{ emit1($1|0x04); emit1($3); }
+	| CALL '@' REGW			{ emit1($1|0x04); emit1(WREG_BASE|$3); }
 
-	| BRANCH optcond address	{ emit1($2<<4|$1); emit2($3); }
-	| BRANCH '@' REGW		{ emit1(0x30); emit1($3); }
+	| JP optcond address		{ emit1($2<<4|$1); emit2($3); }
+	| JP '@' REGW			{ emit1(0x30); emit1(WREG_BASE|$3); }
+	| BRANCH address		{ emit1($1); emit2($2); }
 
 	| RBRANCH optcond offset	{ emit1($2<<4|$1); emit1($3); }
 	;
 
-reg	: REG		{ $$ = $1; }
+reg	: REG		{ $$ = WREG_BASE | $1; }
 	| direct	{ $$ = $1; }
 	;
 

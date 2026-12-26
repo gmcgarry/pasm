@@ -52,8 +52,9 @@ machfinish(int pass)
 word_t
 constant(expr_t exp)
 {
+	int is_abs = ((exp.typ & S_SCTMASK) == S_ABS);
 	int val = exp.val & 0xFFFF;
-	int sm = (val == 0xFFFF || val == 0 || val == 1 || val == 2 || val == 4 || val == 8);
+	int sm = is_abs && (val == 0xFFFF || val == 0 || val == 1 || val == 2 || val == 4 || val == 8);
 
 	if (small(sm, 2)) {
 		if (val == 4)

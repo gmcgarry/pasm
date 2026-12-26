@@ -46,14 +46,14 @@ operation
 	| MNEMONIC_ST '-' REG16 ',' reg8	{ emit2(0x9202 | ($3 << 2) | ($5 << 4)); }
 
 	| MNEMONIC_STS imm16 ',' reg8		{ emit2($1 | ($4 << 4)); emit2($2); }
-	| MNEMONIC_STD REG16 '+' imm6 ',' reg8	{ emit2($1 | ($6 << 4) | (($4 & 0x20) << 8) | (($4 & 0x18) << 7) | ($4 & 0x07) | ($2 << 2)); }
+	| MNEMONIC_STD REG16 '+' imm6 ',' reg8	{ if ($2 == XREG) serror("STD only supports Y or Z"); emit2($1 | ($6 << 4) | (($4 & 0x20) << 8) | (($4 & 0x18) << 7) | ($4 & 0x07) | ($2 << 2)); }
 
 	| MNEMONIC_LD reg8 ',' REG16		{ emit2(0x8000 | ($4 << 2) | ($2 << 4) | (($4 & 1) << 12)); }
 	| MNEMONIC_LD reg8 ',' REG16 '+'	{ emit2(0x9001 | ($4 << 2) | ($2 << 4)); }
 	| MNEMONIC_LD reg8 ',' '-' REG16 	{ emit2(0x9002 | ($5 << 2) | ($2 << 4)); }
 
 	| MNEMONIC_LDS reg8 ',' imm16		{ emit2($1 | ($2 << 4)); emit2($4); }
-	| MNEMONIC_LDD reg8 ',' REG16 '+' imm6	{ emit2($1 | ($2 << 4) | (($6 & 0x20) << 8) | (($6 & 0x18) << 7) | ($6 & 0x07) | ($4 << 2)); }
+	| MNEMONIC_LDD reg8 ',' REG16 '+' imm6	{ if ($4 == XREG) serror("LDD only supports Y or Z"); emit2($1 | ($2 << 4) | (($6 & 0x20) << 8) | (($6 & 0x18) << 7) | ($6 & 0x07) | ($4 << 2)); }
 
         | MNEMONIC_MULS regU ',' regU		{ emit2($1 | (($2 & 0x0f) << 4) | ($4 & 0x0f)); }
 	| MNEMONIC_FMUL regV ',' regV		{ emit2($1 | (($2&0x7) << 4) | ($4&0x7)); }
@@ -103,7 +103,7 @@ imm8:	expr					{ $$ = $1.val; fit(fitx($$, 8)); }
 imm16:	expr					{ $$ = $1.val; fit(fitx($$, 16)); }
 	;
 
-reg8:	REG8					{ if ($1 < 0 && $1 > 31) serror("bad register"); $$ = $1; }
+reg8:	REG8					{ if ($1 < 0 || $1 > 31) serror("bad register"); $$ = $1; }
 	| IDENT					{ if (($1->i_type & S_SCTMASK) != S_ABS) serror("bad register alias"); $$ = $1->i_valu; }
 	;
 

@@ -37,6 +37,8 @@
 %token <y_word> IMPL
 %token <y_word> BRANCH
 %token <y_word> BBRANCH
+%token <y_word> JUMP
+%token <y_word> FARJUMP
 %token <y_word> BIT
 %token <y_word> RMW
 %token <y_word> RM

@@ -86,7 +86,7 @@
 { 0,	CALL,	0xF0,	"CALL"		},
 { 0,	IMPL,	0xBF,	"IRET"		},
 { 0,	IMPL,	0xAF,	"RET"		},
-{ 0,	BRANCH,	0x0D,	"JP"		},
+{ 0,	JP,	0x0D,	"JP"		},
 { 0,	RBRANCH,0x0B,	"JR"		},
 #ifndef SAM88RC
 { 0,	RBRANCH,0x0A,	"DJNZ"		},

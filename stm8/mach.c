@@ -517,6 +517,46 @@ emit_rm(int opc, const struct operand *dst, const struct operand *src)
 {
 	const struct operand *mem;
 
+	/* ADDW (0x80) / SUBW (0x89) */
+	if (opc == 0x80 || opc == 0x89) {
+		int is_sub = (opc == 0x89);
+		check_stm8();
+		if (dst->mode == MODE_REG && dst->reg == SP && src->mode == MODE_IMM) {
+			emit1(is_sub ? 0x52 : 0x5B);
+			emit_addr8(&src->exp);
+			return;
+		}
+		if (dst->mode == MODE_REG && (dst->reg == X || dst->reg == Y)) {
+			int is_y = (dst->reg == Y);
+			if (src->mode == MODE_IMM) {
+				if (!is_y) emit1(is_sub ? 0x1D : 0x1C);
+				else emit2(is_sub ? 0x72A2 : 0x72A9);
+				emit_addr16(&src->exp);
+				return;
+			}
+			if (src->mode == MODE_DIRECT) {
+				emit2(is_y ? (is_sub ? 0x72B2 : 0x72B9) : (is_sub ? 0x72B0 : 0x72BB));
+				emit_addr16(&src->exp);
+				return;
+			}
+			if (src->mode == MODE_SP_INDEXED) {
+				emit2(is_y ? (is_sub ? 0x72F2 : 0x72F9) : (is_sub ? 0x72F0 : 0x72FB));
+				emit_addr8(&src->exp);
+				return;
+			}
+		}
+		serror("invalid operands for addw/subw");
+		return;
+	}
+
+	/* ADD SP, #imm8 (0x5B) / SUB SP, #imm8 (0x52) */
+	if ((opc == 0xAB || opc == 0xA0) && dst->mode == MODE_REG && dst->reg == SP && src->mode == MODE_IMM) {
+		check_stm8();
+		emit1(opc == 0xA0 ? 0x52 : 0x5B);
+		emit_addr8(&src->exp);
+		return;
+	}
+
 	/* Special LD register-half transfers */
 	if (opc == 0xA6 && dst->mode == MODE_REG && src->mode == MODE_REG) {
 		if (src->reg == A) {
@@ -668,5 +708,151 @@ emit_pop(const struct operand *op)
 	default:
 		serror("invalid operand for pop");
 		return;
+	}
+}
+
+void
+emit_jump(int opc, const struct operand *op)
+{
+	/* opc: 0xCC (JP) or 0xCD (CALL) */
+	switch (op->mode) {
+	case MODE_DIRECT:
+		emit1(opc);
+		emit_addr16(&op->exp);
+		return;
+	case MODE_INDEXED:
+		if (op->reg == Y) emit1(0x90);
+		if (!op->has_offset) {
+			emit1(opc + 0x30);
+		} else if (is_short_expr(&op->exp, 0, 1)) {
+			emit1(opc + 0x20);
+			emit_addr8(&op->exp);
+		} else {
+			emit1(opc + 0x10);
+			emit_addr16(&op->exp);
+		}
+		return;
+	case MODE_INDIRECT:
+		check_stm8();
+		if (is_short_expr(&op->exp, op->wide, 1)) {
+			emit1(0x92);
+			emit1(opc);
+			emit_addr8(&op->exp);
+		} else {
+			emit1(0x72);
+			emit1(opc);
+			emit_addr16(&op->exp);
+		}
+		return;
+	case MODE_INDIRECT_INDEXED:
+		check_stm8();
+		if (is_short_expr(&op->exp, op->wide, 1)) {
+			emit1(op->reg == Y ? 0x91 : 0x92);
+			emit1(opc + 0x10);
+			emit_addr8(&op->exp);
+		} else {
+			if (op->reg == Y) serror("long indirect indexed addressing not supported with Y");
+			emit1(0x72);
+			emit1(opc + 0x10);
+			emit_addr16(&op->exp);
+		}
+		return;
+	default:
+		serror("invalid addressing mode for jp/call");
+		return;
+	}
+}
+
+void
+emit_farjump(int opc, const struct operand *op)
+{
+	/* opc: 0x82 (INT), 0x8D (CALLF), 0xAC (JPF) */
+	check_stm8();
+	if (op->mode == MODE_DIRECT) {
+		emit1(opc);
+		emit1((op->exp.val >> 16) & 0xFF);
+		emit_addr16(&op->exp);
+		return;
+	}
+	if (op->mode == MODE_INDIRECT && opc != 0x82) {
+		emit1(0x92);
+		emit1(opc);
+		emit_addr16(&op->exp);
+		return;
+	}
+	serror("invalid operand for far jump/call/int");
+}
+
+void
+emit_tworeg(int opc, const struct operand *dst, const struct operand *src)
+{
+	/* opc: 0x41 (EXG), 0x51 (EXGW), 0x62 (DIV), 0x65 (DIVW), 0x42 (MUL) */
+	check_stm8();
+	if (opc == 0x41) { /* EXG */
+		if (dst->mode == MODE_REG && dst->reg == A) {
+			if (src->mode == MODE_REG && src->reg == XL) { emit1(0x41); return; }
+			if (src->mode == MODE_REG && src->reg == YL) { emit1(0x61); return; }
+			if (src->mode == MODE_DIRECT) { emit1(0x31); emit_addr16(&src->exp); return; }
+		}
+		serror("invalid operands for exg");
+		return;
+	}
+	if (opc == 0x51 || opc == 0x65) { /* EXGW X,Y / DIVW X,Y */
+		if (dst->mode == MODE_REG && dst->reg == X && src->mode == MODE_REG && src->reg == Y) {
+			emit1(opc);
+			return;
+		}
+		serror("invalid operands for exgw/divw");
+		return;
+	}
+	if (opc == 0x62 || opc == 0x42) { /* DIV / MUL X|Y, A */
+		if (dst->mode == MODE_REG && (dst->reg == X || dst->reg == Y) &&
+		    src->mode == MODE_REG && src->reg == A) {
+			if (dst->reg == Y) emit1(0x90);
+			emit1(opc);
+			return;
+		}
+		serror("invalid operands for div/mul");
+		return;
+	}
+	serror("unknown two-register instruction");
+}
+
+void
+emit_ldf(const struct operand *dst, const struct operand *src)
+{
+	int is_store = 0;
+	const struct operand *mem;
+
+	check_stm8();
+	if (dst->mode == MODE_REG && dst->reg == A) {
+		mem = src;
+	} else if (src->mode == MODE_REG && src->reg == A) {
+		is_store = 1;
+		mem = dst;
+	} else {
+		serror("invalid operands for ldf");
+		return;
+	}
+
+	if (mem->mode == MODE_DIRECT) {
+		emit1(is_store ? 0xBD : 0xBC);
+		emit1((mem->exp.val >> 16) & 0xFF);
+		emit_addr16(&mem->exp);
+	} else if (mem->mode == MODE_INDEXED && mem->has_offset) {
+		if (mem->reg == Y) emit1(0x90);
+		emit1(is_store ? 0xA7 : 0xAF);
+		emit1((mem->exp.val >> 16) & 0xFF);
+		emit_addr16(&mem->exp);
+	} else if (mem->mode == MODE_INDIRECT) {
+		emit1(0x92);
+		emit1(is_store ? 0xBD : 0xBC);
+		emit_addr16(&mem->exp);
+	} else if (mem->mode == MODE_INDIRECT_INDEXED) {
+		emit1(mem->reg == Y ? 0x91 : 0x92);
+		emit1(is_store ? 0xA7 : 0xAF);
+		emit_addr16(&mem->exp);
+	} else {
+		serror("invalid addressing mode for ldf");
 	}
 }

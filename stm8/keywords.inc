@@ -75,7 +75,7 @@
 /* implied stuff */
 { 0,	IMPL,		0x80,		"iret"	}, /* DONE */ /* SAME OPCODE!! */
 { 0,	IMPL,		0x81,		"ret"	}, /* DONE */ /* SAME OPCODE!! */
-{ 0,	BRANCH,		0x82,		"int"	}, /* DONE */ /* SAME OPCODE!! */
+{ 0,	FARJUMP,	0x82,		"int"	}, /* 24-bit ext */
 { 0,	IMPL,		0x87,		"retf"	}, /* DONE */
 { 0,	IMPL,		0x83,		"trap"	}, /* DONE */ /* SAME OPCODE!! */
 { 0,	IMPL,		0x8C,		"ccf"	}, /* DONE */ /* complement carry flag */
@@ -106,7 +106,7 @@
 { 0,	BRANCH,		0x2d,		"jrslt"	}, /* signed less-than */
 { 0,	BRANCH,		0x2e,		"jrsgt"	}, /* signed greater-than */
 { 0,	BRANCH,		0x2f,		"jrsle"	}, /* signed less-than-equal */
-{ 0,	BRANCH,		0x8D,		"callf"	}, /* call far */
+{ 0,	FARJUMP,	0x8D,		"callf"	}, /* call far */
 
 { 0,	BRANCH,		0x9028,		"bhcc"	}, /* not half-carry */ /* PREFIX */ /* 6805 opcode */
 { 0,	BRANCH,		0x9029,		"bhcs"	}, /* half-carry */ /* PREFIX */ /* 6805 opcode */
@@ -116,8 +116,8 @@
 { 0,	BRANCH,		0x902f,		"jrih"	}, /* interrupt high */ /* PREFIX */ /* 6805 opcode */
 
 /* unconditional branches */
-{ 0,	RM,		0xac,		"jpf"	}, /* DONE */ /* SAME OPCODE */ /* jump far */
-{ 0,	BRANCH,		0x0c,		"jp"	}, /* YES */
+{ 0,	FARJUMP,	0xAC,		"jpf"	}, /* jump far */
+{ 0,	JUMP,		0xCC,		"jp"	}, /* jump */
 { 0,	BRANCH,		0xad,		"callr"	}, /* DONE */ /* SAME OPCODE */
 
 /* Read modify write on anything but registers */
@@ -137,7 +137,7 @@
 { 0,	RMW,		0x3d,		"tnz"	}, /* DONE */ /* test not zero */
 { 0,	RMW,		0x3e,		"swap"	}, /* DONE */ /* swap low and high nibbles */
 { 0,	RMW,		0x3f,		"clr"	}, /* DONE */
-{ 0,	RMW,		0xad,		"call"	}, /* DONE */ 
+{ 0,	JUMP,		0xCD,		"call"	}, /* call */
 
 { 0,	OPW,		0x50,		"negw"	}, /* DONE */
 { 0,	OPW,		0x53,		"cplw"	}, /* DONE */
@@ -200,7 +200,7 @@
 { 0,	IMPL,		0x59,		"rolx"	},
 { 0,	IMPL,		0x5a,		"decx"	},
 { 0,	IMPL,		0x5c,		"incx"	},
-{ 0,	IMPL,		0x5d,		"tnzw"	}, /* YES */ /* test not zero */
+{ 0,	OPW,		0x5d,		"tnzw"	}, /* test not zero word */
 { 0,	IMPL,		0x5f,		"clrx"	},
 
 #ifdef MC6800

@@ -69,3 +69,7 @@ void emit_rmw(int opc, const struct operand *op);
 void emit_rm(int opc, const struct operand *dst, const struct operand *src);
 void emit_push(const struct operand *op);
 void emit_pop(const struct operand *op);
+void emit_jump(int opc, const struct operand *op);
+void emit_farjump(int opc, const struct operand *op);
+void emit_tworeg(int opc, const struct operand *dst, const struct operand *src);
+void emit_ldf(const struct operand *dst, const struct operand *src);

@@ -28,34 +28,36 @@ extern YYSTYPE yylval;
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
 
 int pic_isa = PIC14;
+static int pic_nbanks = 4;
 static int config_addr = 0x2007;	/* word address */
 static int config_word = 0x3fff;
 
 static const struct {
 	const char *name;
 	int isa;
+	int nbanks;
 	int config_address;
 	int default_config;
 } devices[] = {
 	/* PIC12 (12-bit baseline) */
-	{ "p10f200", PIC12, 0x0FFF, 0x0FFF },
-	{ "p10f202", PIC12, 0x0FFF, 0x0FFF },
-	{ "p10f206", PIC12, 0x0FFF, 0x0FFF },
-	{ "p12f508", PIC12, 0x0FFF, 0x0FFF },
-	{ "p12f509", PIC12, 0x0FFF, 0x0FFF },
-	{ "p16f54",  PIC12, 0x0FFF, 0x0FFF },
-	{ "p16f57",  PIC12, 0x0FFF, 0x0FFF },
+	{ "p10f200", PIC12, 1, 0x0FFF, 0x0FFF },
+	{ "p10f202", PIC12, 1, 0x0FFF, 0x0FFF },
+	{ "p10f206", PIC12, 1, 0x0FFF, 0x0FFF },
+	{ "p12f508", PIC12, 2, 0x0FFF, 0x0FFF },
+	{ "p12f509", PIC12, 4, 0x0FFF, 0x0FFF },
+	{ "p16f54",  PIC12, 1, 0x0FFF, 0x0FFF },
+	{ "p16f57",  PIC12, 4, 0x0FFF, 0x0FFF },
 
 	/* PIC14 (14-bit midrange) */
-	{ "p16f84",   PIC14, 0x2007, 0x3FFF },
-	{ "p16f84a",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f627",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f628",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f628a", PIC14, 0x2007, 0x3FFF },
-	{ "p16f630",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f676",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f887",  PIC14, 0x2007, 0x3FFF },
-	{ "p16f887a", PIC14, 0x2007, 0x3FFF },
+	{ "p16f84",   PIC14, 2, 0x2007, 0x3FFF },
+	{ "p16f84a",  PIC14, 2, 0x2007, 0x3FFF },
+	{ "p16f627",  PIC14, 4, 0x2007, 0x3FFF },
+	{ "p16f628",  PIC14, 4, 0x2007, 0x3FFF },
+	{ "p16f628a", PIC14, 4, 0x2007, 0x3FFF },
+	{ "p16f630",  PIC14, 2, 0x2007, 0x3FFF },
+	{ "p16f676",  PIC14, 2, 0x2007, 0x3FFF },
+	{ "p16f887",  PIC14, 4, 0x2007, 0x3FFF },
+	{ "p16f887a", PIC14, 4, 0x2007, 0x3FFF },
 };
 
 /* { PIC14 opcode, PIC12 opcode }; -1 = unsupported on that ISA */
@@ -160,6 +162,7 @@ setdevice(const char *name)
 	for (i = 0; i < (int)__TABLE_SIZE(devices); i++) {
 		if (strcasecmp(name, devices[i].name) == 0) {
 			pic_isa = devices[i].isa;
+			pic_nbanks = devices[i].nbanks;
 			config_addr = devices[i].config_address;
 			config_word = devices[i].default_config;
 			return;
@@ -198,10 +201,39 @@ banksel(int regno)
 	else
 		emit2(0x1283);	/* bcf STATUS, 5: 01 00 101 0000011 */
 
-	if (regno & 0x100)
-		emit2(0x1703);	/* bsf STATUS, 6: 01 01 110 0000011 */
+	if (pic_nbanks > 2) {
+		if (regno & 0x100)
+			emit2(0x1703);	/* bsf STATUS, 6: 01 01 110 0000011 */
+		else
+			emit2(0x1303);	/* bcf STATUS, 6: 01 00 110 0000011 */
+	}
+}
+
+void
+pagesel(int addr)
+{
+	if (pic_isa == PIC12) {
+		/* Baseline PIC12 page selection: PA0 = STATUS<5>, PA1 = STATUS<6> */
+		if (addr & 0x200)
+			emit2(0x05A3);	/* bsf STATUS, 5 */
+		else
+			emit2(0x04A3);	/* bcf STATUS, 5 */
+		if (addr & 0x400)
+			emit2(0x05C3);	/* bsf STATUS, 6 */
+		else
+			emit2(0x04C3);	/* bcf STATUS, 6 */
+		return;
+	}
+
+	/* Midrange PIC14 page selection: PCLATH<3> (0x800), PCLATH<4> (0x1000) */
+	if (addr & 0x800)
+		emit2(0x158A);	/* bsf PCLATH, 3 */
 	else
-		emit2(0x1303);	/* bcf STATUS, 6: 01 00 110 0000011 */
+		emit2(0x118A);	/* bcf PCLATH, 3 */
+	if (addr & 0x1000)
+		emit2(0x160A);	/* bsf PCLATH, 4 */
+	else
+		emit2(0x120A);	/* bcf PCLATH, 4 */
 }
 
 void
@@ -343,7 +375,8 @@ machstart(int pass)
 void
 machfinish(int pass)
 {
-	/* write config */
+	/* write config at absolute 2 * config_addr regardless of s_base */
+	sect[DOTSCT].s_base = 0;
 	DOTVAL = 2 * config_addr;
 	emit2(config_word);
 }

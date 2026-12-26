@@ -82,6 +82,7 @@ extern int pic_isa;
 void setdevice(const char *id);
 void setconfig(int word);
 void banksel(int regno);
+void pagesel(int addr);
 
 void emit_noop(int op);
 void emit_byteop(int op, int f, int d);

@@ -77,11 +77,12 @@ instr
 	| BRANCH expr				{ expr_t expr = {0,0}; branch($1,$2,expr); }
 	| BBRANCH expr ',' bitexp ',' expr	{ branch($1+($4 << 1), $6, $2); }
 	| BIT expr ',' bitexp			{
-							emit2($1+($4 << 1));
 							if (deviceid == DEVICE_STM8) {
+								emit2($1 + ($4 << 1));
 								newrelo($2.typ, RELO2);
 								emit2($2.val);
 							} else {
+								emit1(($1 & 0xFF) + ($4 << 1));
 								newrelo($2.typ, RELO1);
 								emit1($2.val);
 							}
@@ -160,6 +161,10 @@ instr
 
 #endif
 
+	| JUMP op1			{ emit_jump($1, &op_1); }
+	| FARJUMP op1			{ emit_farjump($1, &op_1); }
+	| TWOREG op1 ',' op2		{ emit_tworeg($1, &op_1, &op_2); }
+	| LDF op1 ',' op2		{ emit_ldf(&op_1, &op_2); }
 	| MOV op1 ',' op2		{ emit_mov(&op_1, &op_2); }
 	| LDW op1 ',' op2		{ emit_ldw($1, &op_1, &op_2); }
 	| CPW op1 ',' op2		{ emit_cpw($1, &op_1, &op_2); }
