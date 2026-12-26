@@ -1,0 +1,120 @@
+# MOS 6502 / W65C02 / W65C802 Instruction Set Tests
+# Exercises all mnemonics in 6502/keywords.inc using @macro expansion.
+
+# ALU group (all 8 addressing modes + W65C02 (zp))
+@macro op={ora:0x00, and:0x20, eor:0x40, adc:0x60, lda:0xa0, cmp:0xc0, sbc:0xe0}
+  {op} #0x12            => {op+0x09:02x} 12
+  {op} 0x34             => {op+0x05:02x} 34
+  {op} 0x34, x          => {op+0x15:02x} 34
+  {op} 0x1234           => {op+0x0d:02x} 34 12
+  {op} 0x1234, x        => {op+0x1d:02x} 34 12
+  {op} 0x1234, y        => {op+0x19:02x} 34 12
+  {op} (0x34, x)        => {op+0x01:02x} 34
+  {op} (0x34), y        => {op+0x11:02x} 34
+  {op} (0x34)           => {op+0x12:02x} 34
+@end
+
+# STA (all non-immediate modes)
+sta 0x34                => 85 34
+sta 0x34, x             => 95 34
+sta 0x1234              => 8d 34 12
+sta 0x1234, x           => 9d 34 12
+sta 0x1234, y           => 99 34 12
+sta (0x34, x)           => 81 34
+sta (0x34), y           => 91 34
+sta (0x34)              => 92 34
+@error sta #0x12
+
+# Pseudo-instructions: add (clc+adc), sub (sec+sbc)
+add #0x12               => 18 69 12
+sub #0x12               => 38 e9 12
+
+# Shifts & rotates
+@macro op={asl:0x00, rol:0x20, lsr:0x40, ror:0x60}
+  {op}                  => {op+0x0a:02x}
+  {op} a                => {op+0x0a:02x}
+  {op} 0x34             => {op+0x06:02x} 34
+  {op} 0x34, x          => {op+0x16:02x} 34
+  {op} 0x1234           => {op+0x0e:02x} 34 12
+  {op} 0x1234, x        => {op+0x1e:02x} 34 12
+@end
+
+# INC / DEC (memory)
+@macro op={dec:0xc0, inc:0xe0}
+  {op} 0x34             => {op+0x06:02x} 34
+  {op} 0x34, x          => {op+0x16:02x} 34
+  {op} 0x1234           => {op+0x0e:02x} 34 12
+  {op} 0x1234, x        => {op+0x1e:02x} 34 12
+@end
+
+# LDX / LDY / STX / STY / STZ / CPX / CPY
+ldx #0x12               => a2 12
+ldx 0x34                => a6 34
+ldx 0x34, y             => b6 34
+ldx 0x1234              => ae 34 12
+ldx 0x1234, y           => be 34 12
+
+ldy #0x12               => a0 12
+ldy 0x34                => a4 34
+ldy 0x34, x             => b4 34
+ldy 0x1234              => ac 34 12
+ldy 0x1234, x           => bc 34 12
+
+stx 0x34                => 86 34
+stx 0x34, y             => 96 34
+stx 0x1234              => 8e 34 12
+
+sty 0x34                => 84 34
+sty 0x34, x             => 94 34
+sty 0x1234              => 8c 34 12
+
+stz 0x34                => 64 34
+stz 0x34, x             => 74 34
+stz 0x1234              => 9c 34 12
+stz 0x1234, x           => 9e 34 12
+
+@macro op={cpx:0xe0, cpy:0xc0}
+  {op} #0x12            => {op:02x} 12
+  {op} 0x34             => {op+0x04:02x} 34
+  {op} 0x1234           => {op+0x0c:02x} 34 12
+@end
+
+# BIT / TRB / TSB
+bit 0x34                => 24 34
+bit 0x1234              => 2c 34 12
+bit #0x12               => 89 12
+bit 0x34, x             => 34 34
+bit 0x1234, x           => 3c 34 12
+trb 0x34                => 14 34
+trb 0x1234              => 1c 34 12
+tsb 0x34                => 04 34
+tsb 0x1234              => 0c 34 12
+
+# Jumps & calls
+jmp 0x1234              => 4c 34 12
+jmp (0x1234)            => 6c 34 12
+jmp (0x1234, x)         => 7c 34 12
+jsr 0x1234              => 20 34 12
+
+# Branches
+@macro br={bpl:0x10, bmi:0x30, bvc:0x50, bvs:0x70, bra:0x80, bcc:0x90, bcs:0xb0, bne:0xd0, beq:0xf0}
+  {br} target\nnop\ntarget: => {br:02x} 01 ea
+@end
+
+# W65C02 bit test/branch (bbr/bbs) and reset/set memory bit (rmb/smb)
+bbr 3, 0x20, target\ntarget: => 3f 20 00
+bbs 5, 0x20, target\ntarget: => df 20 00
+@macro b={bbr0:0x0f, bbr1:0x1f, bbr2:0x2f, bbr3:0x3f, bbr4:0x4f, bbr5:0x5f, bbr6:0x6f, bbr7:0x7f, bbs0:0x8f, bbs1:0x9f, bbs2:0xaf, bbs3:0xbf, bbs4:0xcf, bbs5:0xdf, bbs6:0xef, bbs7:0xff}
+  {b} 0x20, target\ntarget: => {b:02x} 20 00
+@end
+
+rmb 2, 0x30             => 27 30
+smb 6, 0x30             => e7 30
+@macro m={rmb0:0x07, rmb1:0x17, rmb2:0x27, rmb3:0x37, rmb4:0x47, rmb5:0x57, rmb6:0x67, rmb7:0x77, smb0:0x87, smb1:0x97, smb2:0xa7, smb3:0xb7, smb4:0xc7, smb5:0xd7, smb6:0xe7, smb7:0xf7}
+  {m} 0x30              => {m:02x} 30
+@end
+
+# Implied / single-byte instructions (6502 + W65C02 + W65C802)
+@macro op={brk:0x00, php:0x08, clc:0x18, ina:0x1a, plp:0x28, sec:0x38, dea:0x3a, rti:0x40, pha:0x48, cli:0x58, phy:0x5a, rts:0x60, pla:0x68, sei:0x78, ply:0x7a, dey:0x88, txa:0x8a, tya:0x98, txs:0x9a, tay:0xa8, tax:0xaa, clv:0xb8, tsx:0xba, iny:0xc8, dex:0xca, wai:0xcb, cld:0xd8, phx:0xda, stp:0xdb, inx:0xe8, nop:0xea, sed:0xf8, plx:0xfa, xce:0xfb}
+  {op}                  => {op:02x}
+@end

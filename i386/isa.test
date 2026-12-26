@@ -1,0 +1,291 @@
+# i386 / x86-64 Instruction Set Tests
+# Verified against GNU as (--64 / --32) via: python3 tests/run_isa.py --oracle i386
+
+# ============================================================================
+# 64-bit mode (-m64)
+# ============================================================================
+@flags -m64
+@header .sect .text
+@oracle as --64
+
+# 64/32/16/8-bit register-to-register moves & REX.W/R/B + bare REX (0x40)
+movq %rax, %rbx                         => 48 89 c3
+movq %r8, %r9                           => 4d 89 c1
+movq %rax, %r15                         => 49 89 c7
+movq %r12, %rsp                         => 4c 89 e4
+movl %eax, %ebx                         => 89 c3
+movl %r8d, %r9d                         => 45 89 c1
+movl %eax, %r15d                        => 41 89 c7
+movw %ax, %bx                           => 66 89 c3
+movw %r8w, %r9w                         => 66 45 89 c1
+movw %ax, %r15w                         => 66 41 89 c7
+movb %al, %bl                           => 88 c3
+movb %ah, %bh                           => 88 e7
+movb %spl, %bpl                         => 40 88 e5
+movb %sil, %dil                         => 40 88 f7
+movb %r8b, %r15b                        => 45 88 c7
+movb %al, %r9b                          => 41 88 c1
+movb %r9b, %sil                         => 44 88 ce
+mov %r9b, (%rbx)                        => 44 88 0b
+mov $1, %r9b                            => 41 b1 01
+
+# Immediates (imm64, sign-extended imm32, imm16, imm8, memory targets)
+movq $0, %rax                           => 48 c7 c0 00 00 00 00
+movq $42, %r8                           => 49 c7 c0 2a 00 00 00
+movq $-1, %r15                          => 49 c7 c7 ff ff ff ff
+movq $0x123456789abcdef0, %rax          => 48 b8 f0 de bc 9a 78 56 34 12
+movq $0x123456789abcdef0, %r8           => 49 b8 f0 de bc 9a 78 56 34 12
+movl $0x12345678, %eax                  => b8 78 56 34 12
+movl $0x12345678, %r10d                 => 41 ba 78 56 34 12
+movw $0x1234, %ax                       => 66 b8 34 12
+movw $0x1234, %r11w                     => 66 41 bb 34 12
+movb $0x55, %al                         => b0 55
+movb $0x55, %dil                        => 40 b7 55
+movb $0x55, %r12b                       => 41 b4 55
+movq $1, (%rbx)                         => 48 c7 03 01 00 00 00
+movl $1, (%rbx)                         => c7 03 01 00 00 00
+movw $1, (%rbx)                         => 66 c7 03 01 00
+movb $1, (%rbx)                         => c6 03 01
+movq $0x12345678, 8(%r8)                => 49 c7 40 08 78 56 34 12
+
+# Memory addressing: r8..r15, r12 (SIB), r13 (disp8=0), SIB index, r12 as index, 32-bit addr, abs disp32
+movq (%rax), %rbx                       => 48 8b 18
+movq (%r8), %r9                         => 4d 8b 08
+movq (%rsp), %rax                       => 48 8b 04 24
+movq (%r12), %rax                       => 49 8b 04 24
+movq 8(%r12), %rax                      => 49 8b 44 24 08
+movq (%rbp), %rax                       => 48 8b 45 00
+movq (%r13), %rax                       => 49 8b 45 00
+movq 16(%r13), %rax                     => 49 8b 45 10
+movq (%r8,%r9,4), %r10                  => 4f 8b 14 88
+movq 0x40(%r8,%r12,8), %r15             => 4f 8b 7c e0 40
+movq (%rax,%r12,2), %rbx                => 4a 8b 1c 60
+movq 0x100(%r13,%r14,1), %rcx           => 4b 8b 8c 35 00 01 00 00
+movq (%eax), %rbx                       => 67 48 8b 18
+movl (%r8d), %r9d                       => 67 45 8b 08
+movq 0x1000, %rax                       => 48 8b 04 25 00 10 00 00
+
+# RIP-relative addressing (with 0, 1, 2, and 4 immediate bytes)
+leaq target(%rip), %rax\ntarget:        => 48 8d 05 00 00 00 00
+leaq target(%rip), %r8\ntarget:         => 4c 8d 05 00 00 00 00
+movq target(%rip), %rax\ntarget:        => 48 8b 05 00 00 00 00
+movq %r9, target(%rip)\ntarget:         => 4c 89 0d 00 00 00 00
+movl target(%rip), %r10d\ntarget:       => 44 8b 15 00 00 00 00
+movq $1, target(%rip)\ntarget:          => 48 c7 05 00 00 00 00 01 00 00 00
+movw $0x1234, target(%rip)\ntarget:     => 66 c7 05 00 00 00 00 34 12
+movb $0x7f, target(%rip)\ntarget:       => c6 05 00 00 00 00 7f
+addq $1, target(%rip)\ntarget:          => 48 83 05 00 00 00 00 01
+addq $0x1000, target(%rip)\ntarget:     => 48 81 05 00 00 00 00 00 10 00 00
+cmpq $5, target(%rip)\ntarget:          => 48 83 3d 00 00 00 00 05
+testl $0xff, target(%rip)\ntarget:      => f7 05 00 00 00 00 ff 00 00 00
+shlq $3, target(%rip)\ntarget:          => 48 c1 25 00 00 00 00 03
+shldq $4, %r8, target(%rip)\ntarget:    => 4c 0f a4 05 00 00 00 00 04
+bt $3, target(%rip)\ntarget:            => 0f ba 25 00 00 00 00 03
+imulq $7, target(%rip), %r9\ntarget:    => 4c 6b 0d 00 00 00 00 07
+sete target(%rip)\ntarget:              => 0f 94 05 00 00 00 00
+
+# 64-bit ALU family via @macro
+@macro op={addq:0x01, orq:0x09, adcq:0x11, sbbq:0x19, andq:0x21, subq:0x29, xorq:0x31, cmpq:0x39}
+  {op} %r8, %r9                         => 4d {op:02x} c1
+@end
+
+addq $1, %rax                           => 48 83 c0 01
+addq $0x1000, %rax                      => 48 05 00 10 00 00
+addq $1, %r8                            => 49 83 c0 01
+addq $0x1000, %r8                       => 49 81 c0 00 10 00 00
+subq %r10, (%r11)                       => 4d 29 13
+andw $0x1234, %ax                       => 66 25 34 12
+andw $0x1234, %bx                       => 66 81 e3 34 12
+cmpb %sil, %dil                         => 40 38 f7
+
+# INC / DEC (must use 0xFF /0 /1 in 64-bit mode, never 0x40..0x4F)
+incq %rax                               => 48 ff c0
+incq %r8                                => 49 ff c0
+incl %eax                               => ff c0
+incl %r8d                               => 41 ff c0
+incw %ax                                => 66 ff c0
+incw %r8w                               => 66 41 ff c0
+incb %al                                => fe c0
+incb %dil                               => 40 fe c7
+incb %r8b                               => 41 fe c0
+decq %rax                               => 48 ff c8
+decq %r15                               => 49 ff cf
+decl %ebx                               => ff cb
+
+# NOT / NEG / MUL / DIV / IDIV
+notq %rax                               => 48 f7 d0
+notq %r8                                => 49 f7 d0
+notl %r9d                               => 41 f7 d1
+negq %r10                               => 49 f7 da
+mulq %r11                               => 49 f7 e3
+divq %r12                               => 49 f7 f4
+idivq %r13                              => 49 f7 fd
+
+# PUSH / POP (default 64-bit without REX.W; REX.B for r8..r15)
+pushq %rax                              => 50
+pushq %rbp                              => 55
+pushq %r8                               => 41 50
+pushq %r15                              => 41 57
+popq %rax                               => 58
+popq %r8                                => 41 58
+popq %r15                               => 41 5f
+pushw %ax                               => 66 50
+pushw %r8w                              => 66 41 50
+popw %bx                                => 66 5b
+pushq $5                                => 6a 05
+pushq $0x123456                         => 68 56 34 12 00
+pushq (%r8)                             => 41 ff 30
+popq (%r9)                              => 41 8f 01
+
+# Shifts & double shifts (shld/shrd)
+shlq $1, %rax                           => 48 d1 e0
+shlq $5, %r8                            => 49 c1 e0 05
+shrq %cl, %r9                           => 49 d3 e9
+sarq $3, %r10                           => 49 c1 fa 03
+shldq $4, %r8, %r9                      => 4d 0f a4 c1 04
+shldq %cl, %r8, %r9                     => 4d 0f a5 c1
+shrdq $3, %rax, %rbx                    => 48 0f ac c3 03
+shrdq %cl, %rax, (%r8)                  => 49 0f ad 00
+shldl $2, %eax, %ebx                    => 0f a4 c3 02
+shrdl %cl, %r8d, %r9d                   => 45 0f ad c1
+
+# Sign/zero extend & movsxd/movslq
+movslq %eax, %rax                       => 48 63 c0
+movslq %r8d, %r9                        => 4d 63 c8
+movslq (%r10), %r11                     => 4d 63 1a
+movzbl %al, %eax                        => 0f b6 c0
+movzbl %dil, %r8d                       => 44 0f b6 c7
+movzbq %al, %rax                        => 48 0f b6 c0
+movzbq %r8b, %r9                        => 4d 0f b6 c8
+movzwl %ax, %eax                        => 0f b7 c0
+movzwq %ax, %rax                        => 48 0f b7 c0
+movzwq %r8w, %r9                        => 4d 0f b7 c8
+movsbl %al, %eax                        => 0f be c0
+movsbq %sil, %r10                       => 4c 0f be d6
+movswl %ax, %eax                        => 0f bf c0
+movswq %r8w, %r11                       => 4d 0f bf d8
+
+# XCHG, TEST, IMUL, BITTEST, BSWAP, SETCC, XADD, CMPXCHG
+xchgq %rax, %rbx                        => 48 93
+xchgq %rax, %r8                         => 49 90
+xchgl %eax, %r8d                        => 41 90
+testq %rax, %rbx                        => 48 85 c3
+testq %r8, %r9                          => 4d 85 c1
+testq $0xff, %rax                       => 48 a9 ff 00 00 00
+testq $0xff, %r8                        => 49 f7 c0 ff 00 00 00
+imulq %r8                               => 49 f7 e8
+imulq %r8, %r9                          => 4d 0f af c8
+imulq $5, %r8                           => 4d 6b c0 05
+imulq $5, %r8, %r9                      => 4d 6b c8 05
+imulq $0x1000, %r8, %r9                 => 4d 69 c8 00 10 00 00
+btq %r8, %r9                            => 4d 0f a3 c1
+btsq $3, %r8                            => 49 0f ba e8 03
+btrq $4, %r9                            => 49 0f ba f1 04
+btcq $5, %r10                           => 49 0f ba fa 05
+bswap %eax                              => 0f c8
+bswap %r8d                              => 41 0f c8
+bswap %rax                              => 48 0f c8
+bswap %r15                              => 49 0f cf
+sete %al                                => 0f 94 c0
+sete %sil                               => 40 0f 94 c6
+setne %r8b                              => 41 0f 95 c0
+cmpxchgl %ecx, (%rdi)                   => 0f b1 0f
+cmpxchgq %r8, (%r9)                     => 4d 0f b1 01
+xaddq %r10, %r11                        => 4d 0f c1 d3
+
+# Calls, jumps, branches, misc 64-bit
+callq *%rax                             => ff d0
+callq *%r8                              => 41 ff d0
+callq *(%r9)                            => 41 ff 11
+jmpq *%r10                              => 41 ff e2
+jmp target\nnop\ntarget:                => eb 01 90
+je target\nnop\ntarget:                 => 74 01 90
+call target\ntarget:                    => e8 00 00 00 00
+syscall                                 => 0f 05
+cqto                                    => 48 99
+cltq                                    => 48 98
+cltd                                    => 99
+leaveq                                  => c9
+retq                                    => c3
+
+# FPU (x87)
+fnstsw %ax                              => df e0
+fcomi %st(1), %st                       => db f1
+fcomip %st(2), %st                      => df f2
+fucomi %st(3), %st                      => db eb
+fucomip %st(4), %st                     => df ec
+
+# 64-bit negative tests
+@error movb %edx, (%rbx)
+@error jmp %rax
+@error call %r8
+
+# ============================================================================
+# 32-bit mode (-m32)
+# ============================================================================
+@flags -m32
+@header
+@header .sect .text
+@oracle as --32
+
+movl %eax, %ebx                         => 89 c3
+movw %ax, %bx                           => 66 89 c3
+movb %al, %bh                           => 88 c7
+movl $0x12345678, %eax                  => b8 78 56 34 12
+movw $0x1234, %ax                       => 66 b8 34 12
+movw $1, (%ebx)                         => 66 c7 03 01 00
+movl (%esp), %eax                       => 8b 04 24
+movl (%ebp), %eax                       => 8b 45 00
+movl 4(%eax,%ecx,4), %edx               => 8b 54 88 04
+addl %eax, %ebx                         => 01 c3
+addw $0x1234, %ax                       => 66 05 34 12
+addw $0x1234, %bx                       => 66 81 c3 34 12
+incl %eax                               => 40
+decl %ecx                               => 49
+incw %ax                                => 66 40
+pushl %eax                              => 50
+popl %ebx                               => 5b
+pushw %ax                               => 66 50
+popw %bx                                => 66 5b
+call *%eax                              => ff d0
+jmp *(%ebx)                             => ff 23
+shldl $3, %eax, %ebx                    => 0f a4 c3 03
+shrdl %cl, %eax, %ebx                   => 0f ad c3
+movzwl %ax, %eax                        => 0f b7 c0
+movzbl %al, %eax                        => 0f b6 c0
+imull %ecx                              => f7 e9
+imull %ecx, %eax                        => 0f af c1
+imull $5, %ecx, %eax                    => 6b c1 05
+bswap %eax                              => 0f c8
+cmpxchg %ecx, (%edi)                    => 0f b1 0f
+fnstsw %ax                              => df e0
+fcomi %st(1), %st                       => db f1
+fcomip %st(2), %st                      => df f2
+fucomi %st(3), %st                      => db eb
+fucomip %st(4), %st                     => df ec
+arpl %ax, %bx                           => 63 c3
+
+# 32-bit negative tests
+@error movq %rax, %rbx
+@error movslq %eax, %eax
+
+# ============================================================================
+# 16-bit mode (-m16)
+# ============================================================================
+@flags -m16
+@header
+@header .sect .text
+@oracle as --32
+@oracle-header .code16
+
+mov %ax, %bx                            => 89 c3
+mov %eax, %ebx                          => 66 89 c3
+mov $0x1234, %ax                        => b8 34 12
+mov $0x12345678, %eax                   => 66 b8 78 56 34 12
+add %ax, %bx                            => 01 c3
+inc %ax                                 => 40
+dec %cx                                 => 49
+push %ax                                => 50
+pop %bx                                 => 5b
+mov (%bx), %ax                          => 8b 07
+mov 4(%bp,%si), %ax                     => 8b 42 04

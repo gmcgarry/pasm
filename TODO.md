@@ -10,7 +10,7 @@
 ### General Assembler & Testing
 - Consider defaulting to `.text` when instructions appear before an explicit `.sect` (or unifying `DEFAULT_SECTION` behavior across targets).
 - Audit and eliminate remaining yacc shift/reduce and reduce/reduce conflicts across targets (`8051`, `arm`, `6502`, `thumb`, `xtensa`, etc.), as they can silently shadow valid grammar rules.
-- Add an optional cross-verification test script comparing `pasm` output byte-for-byte against GNU `as` / `objcopy` for targets where GNU binutils is available.
+- Add `<arch>/isa.test` suites (with `@oracle` where GNU binutils is available) for the remaining 18 targets (currently `i386` and `6502` have `isa.test`) and expand `i386/isa.test` mnemonic coverage (`make test-coverage`).
 
 ---
 
@@ -20,6 +20,7 @@
 - Reject invalid operand `0` on `LDN 0` (`0x00` = `IDL`), `OUT 0` (`0x60` = `IRX`), and `IN 0` (`0x68`).
 
 ### `6502`
+- Add 8-bit immediate range checks (`fit(fitx(..., 8))`) on `addop '#' expr`, `LDXOP '#' expr`, `LDYOP '#' expr`, `CPXOP '#' expr`, and `BITOP '#' expr` (currently values > 255 are silently truncated).
 - Separate W65C02 `TRB`/`TSB` from `BITOP` so they don't silently accept `#imm` or `,X`.
 - Clean up empty-rule reduce/reduce conflicts in `operation`/`instr`/`pseudoop` (`6502/grammar.inc`).
 

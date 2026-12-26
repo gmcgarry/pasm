@@ -8,7 +8,7 @@ LDOPTIONS ?=
 MACH      ?= i386
 TARGETS   := 1802 6502 6800 6809 68k 8051 8080 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
 
-ifeq ($(filter all-targets list-targets test distclean,$(MAKECMDGOALS)),)
+ifeq ($(filter all-targets list-targets test test-isa test-coverage distclean,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(MACH)/machdef.h),)
 $(error Unknown target '$(MACH)'. Valid targets: $(TARGETS))
 endif
@@ -45,7 +45,7 @@ CORE_OBJ  := $(addprefix $(BUILDDIR)/,$(CORE_SRC:.c=.o))
 MACH_OBJ  := $(BUILDDIR)/mach.o
 OBJS      := $(BUILDDIR)/parser.o $(CORE_OBJ) $(MACH_OBJ)
 
-.PHONY: all all-targets list-targets test clean distclean
+.PHONY: all all-targets list-targets test test-isa test-coverage clean distclean
 
 all: pasm-$(MACH)
 
@@ -60,6 +60,13 @@ list-targets:
 
 test:
 	@sh tests/smoke.sh
+	@python3 tests/run_isa.py
+
+test-isa:
+	@python3 tests/run_isa.py
+
+test-coverage:
+	@python3 tests/run_isa.py --coverage
 
 $(BUILDDIR):
 	mkdir -p $(BUILDDIR)
