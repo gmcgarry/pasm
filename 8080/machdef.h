@@ -42,6 +42,7 @@
 
 #define IGNORECASE
 #define HEXPREFIX	'$'
+#define ASC_DOT		'$'
 #define BINPREFIX	'%'
 
 #define COMPAT_INTEL
@@ -58,7 +59,7 @@
 /* Some character constants for scanner */
 #define ASC_COMMENT	';'
 #define CTRL(x)		((x) & 037)
-#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.' || (c) == '$')
+#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.')
 #define ISALNUM(c)	(isalnum(c) || (c) == '_')
 
 #define DEFAULT_SECTION (1)

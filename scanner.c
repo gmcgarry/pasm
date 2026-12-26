@@ -115,12 +115,18 @@ yylex(void)
 #endif
 #ifdef HEXPREFIX
 				case HEXPREFIX:
-					c = innumber(c);
+					c1 = nextchar();
+					peekc = c1;
+					if (isxdigit(c1))
+						c = innumber(c);
 					break;
 #endif
 #ifdef BINPREFIX
 				case BINPREFIX:
-					c = innumber(c);
+					c1 = nextchar();
+					peekc = c1;
+					if (c1 == '0' || c1 == '1')
+						c = innumber(c);
 					break;
 #endif
 				case CTRL('A'):
@@ -503,23 +509,32 @@ innumber(int c)
 		*p = '\0';
 		p = num;
 		radix = 16;
-	} else if ((p - num) == 9 && (c == 'b' || c == 'B')) {
-		*p = '\0';
-		p = num;
-		radix = 2;
+	} else if ((p - num) >= 2 && (c == 'b' || c == 'B')) {
+		char *q;
+		for (q = num; q < p && (*q == '0' || *q == '1'); q++)
+			;
+		if (q == p) {
+			*p = '\0';
+			p = num;
+			radix = 2;
+		} else {
+			goto parse_prefix;
+		}
 	} else {
+	parse_prefix:
 		p = num;
 		if (*p == '0') {
-			radix = 8;
-			p++;
-			if (*p == 'x') {
+			if (p[1] == 'x') {
 				radix = 16;
-				p++;
-			} else if (*p == 'b') {
+				p += 2;
+			} else if (p[1] == 'b' && p[2] != '\0') {
 				radix = 2;
-				p++;
-			} else if (*p == 't') {
+				p += 2;
+			} else if (p[1] == 't') {
 				radix = 10;
+				p += 2;
+			} else if (p[1] != '\0' && !(p[1] == 'b' || p[1] == 'f')) {
+				radix = 8;
 				p++;
 			}
 #ifdef HEXPREFIX
