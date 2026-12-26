@@ -21,8 +21,6 @@
 #include "as.h"
 #include "error.h"
 
-int isa = ARMv4T;
-
 extern sect_t sect[];
 
 extern sect_t sect[];

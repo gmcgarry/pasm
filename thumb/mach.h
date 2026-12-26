@@ -14,14 +14,14 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-extern int isa;
-
 #define ARMv4T		0
 #define ARMv5T		1
 #define ARMv6		2
 #define ARMv6M		3
 #define ARMv6T2		4
 #define ARMv7		5
+
+extern int isa INIT(ARMv4T);
 
 ADDR_T add_literal(ADDR_T v);
 void emit_literals();

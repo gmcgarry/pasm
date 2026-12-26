@@ -14,6 +14,3 @@
 
 ## PIC Backend (`pic/`)
 - **`banksel()` 4-bank support:** Midrange PIC14 banks 0–3 require two bit-oriented instructions (`bcf`/`bsf STATUS, 5` for RP0 and `bcf`/`bsf STATUS, 6` for RP1). Currently `pic/mach.c` only toggles bit 5 (`0x1283`/`0x1683`), supporting banks 0 and 1.
-
-## Build / Linker (`-fno-common`)
-- `i386`, `stm8`, `thumb`, and `xtensa` fail to link under GCC 10+ (`-fno-common`) because `main.c`'s `#define extern` trick turns `extern` declarations in `<arch>/mach.h` into definitions that collide with definitions in `<arch>/mach.c` (`i386/mach.c`, `stm8/mach.c:deviceid`, `thumb/mach.c:isa`, `xtensa/mach.c:use_litbase`).

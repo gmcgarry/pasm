@@ -38,7 +38,7 @@
 #define DEVICE_ST7	2
 #define DEVICE_STM8	3
 
-extern int deviceid;
+extern int deviceid INIT(DEVICE_STM8);
 
 #define fitj(z)	((unsigned)z + 0x80 <= 0xFF)
 

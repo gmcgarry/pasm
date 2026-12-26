@@ -92,13 +92,15 @@ extern struct operand	op_1, op_2;
 
 extern int	rel_1, rel_2;
 
-extern int	use32;
-extern int	address_long;
-extern int	operand_long;
+extern int	use32 INIT(1);
+extern int	address_long INIT(1);
+extern int	operand_long INIT(1);
 
+#ifndef extern
 extern char	regindex_ind[8][8];
 extern char	sr_m[8];
 extern char	dr_m[8][8];
+#endif
 
 /* i386-specific routines */
 void ea_1_16(int param);
