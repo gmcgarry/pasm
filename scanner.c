@@ -43,8 +43,6 @@
 
 #include "y.tab.h"
 
-extern YYSTYPE yylval;
-
 static void readcode(int);
 static int induo(int);
 static int inident(int);
@@ -59,14 +57,13 @@ static int getval(int c);
 
 item_t   *hashtab[H_TOTAL];
 short    hashindex;      /* see item_search() */
-int hash(const char* p);
 
 int default_radix = DEFAULT_RADIX;
 
 static int maxstring;
 
 void
-lexinit()
+lexinit(void)
 {
 	extern item_t keytab[];
 
@@ -208,7 +205,7 @@ putval(int c)
 			goto putnum;
 		case NUMBER8:
 			v = yylval.y_valu;
-			for (n = 0; n < sizeof(v); n++) {
+			for (n = 0; n < (int)sizeof(v); n++) {
 				if (v == 0)
 					break;
 				v >>= 8;
@@ -234,7 +231,7 @@ putval(int c)
 			v = stringlen;
 			putc(c, tempfile);
 			putc(c >> 8, tempfile);
-			for (n = 0; n < sizeof(v); n++) {
+			for (n = 0; n < (int)sizeof(v); n++) {
 				if (v == 0)
 					break;
 				v >>= 8;
@@ -459,7 +456,7 @@ inident(int c)
 }
 
 static void
-need_stringbuf()
+need_stringbuf(void)
 {
 	if (!maxstring) {
 		maxstring = STRINGMAX;
@@ -491,7 +488,7 @@ innumber(int c)
 			c += ('a' - 'A');
 		*p++ = c;
 		c = nextchar();
-#if USE_FLOAT
+#ifdef USE_FLOAT
 		if (c == '.')
 			goto floatconstant;
 #endif
@@ -550,7 +547,7 @@ innumber(int c)
 		if (c > '9')
 			c -= ('a' - '9' - 1);
 		c -= '0';
-		if ((unsigned)c >= radix)
+		if ((unsigned)c >= (unsigned)radix)
 			serror("digit '%c' exceeds radix %d", '0'+c, radix);
 		v = v * radix + c;
 	}

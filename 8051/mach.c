@@ -26,12 +26,13 @@ item_t dseg = { 0, S_UND, 0, ".dseg" };
 void
 mflag(const char* flag)
 {
+	(void)flag;
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
-	if (pass == PASS_1) {
+	if (passno == PASS_1) {
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
 		item_insert(&dseg, H_GLOBAL+hash(dseg.i_name));
@@ -41,8 +42,9 @@ machstart(int pass)
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }
 
 void

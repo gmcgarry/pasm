@@ -25,6 +25,7 @@
 #include <string.h>
 
 #include "error.h"
+#include "emitter.h"
 
 /* ----------------------------------------------------------------------
  * DECLARE your own open(), close(), addr(), and byte() routines here.
@@ -84,9 +85,9 @@ static void byte_octal(unsigned char b);
 static int format;
 
 static struct {
-	char *name;
-	char *extension;
-	char *description;
+	const char *name;
+	const char *extension;
+	const char *description;
 	int (*e_open)(const char *file, const char *ftype, const char *arg);
 	void (*e_close)(void);
 	void (*e_addr)(unsigned long a);
@@ -111,7 +112,7 @@ static struct {
 
 void emitusage(void)
 {
-	int i;
+	size_t i;
 
 	fprintf(stderr, "\tfmt is one of:");
 	for (i=0; i<FORMTABSIZE;) {
@@ -124,7 +125,7 @@ void emitusage(void)
 
 const char *emit_extension(const char *ftype)
 {
-	int i;
+	size_t i;
 
 	if (ftype) {
 		for (i=0; i<FORMTABSIZE; i++) {
@@ -138,14 +139,14 @@ const char *emit_extension(const char *ftype)
 
 const char *emit_desc_lookup(int num)
 {
-	if (num >= 0 && num < FORMTABSIZE)
+	if (num >= 0 && (size_t)num < FORMTABSIZE)
 		return formtab[num].description;
 	return NULL;
 }
 
 const char *emit_desc_to_name_lookup(const char *desc)
 {
-	int i;
+	size_t i;
 
 	if (desc) {
 		for (i=0; i<FORMTABSIZE; i++) {
@@ -159,11 +160,11 @@ const char *emit_desc_to_name_lookup(const char *desc)
 
 int emitopen(const char *file, const char *ftype, const char *arg)
 {
-	int i;
+	size_t i;
 	if (ftype) {
 		for (i=0; i<FORMTABSIZE; i++) {
 			if (!strcmp(formtab[i].name,ftype)) {
-				format = i;
+				format = (int)i;
 				return (*formtab[format].e_open)
 					(file,ftype,arg);
 			}
@@ -246,6 +247,7 @@ static void hexdump(void)     /* dumps one line into file */
 
 static int open_hex(const char *file, const char *ftype, const char *arg)
 {
+	(void)arg;
 	sscanf(ftype, "hex%d", &hexwidth);
 
 	if (file == NULL) fout = stdout;
@@ -289,6 +291,8 @@ static void byte_hex(unsigned char b)
 
 static int open_bin(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
+	(void)arg;
 	if (file == NULL) fout = stdout;
 	else fout = fopen(file, "w");
 
@@ -350,6 +354,7 @@ static void byte_bin(unsigned char b)
 
 static int open_tdr(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
 	if (file == NULL)
 		fout = stdout;
 	else
@@ -410,6 +415,8 @@ static void byte_tdr(unsigned char b)
 
 static int open_byte(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
+	(void)arg;
 	if (file == NULL) fout = stdout;
 	else fout = fopen(file,"w");
 
@@ -451,7 +458,7 @@ static int od_pos;
 static unsigned char od_buf[16];
 static unsigned long saveaddr;
 
-void dumpline(unsigned long a, unsigned char *b, int len)
+static void dumpline(unsigned long a, unsigned char *b, int len)
 {
 	int i;
 
@@ -489,6 +496,8 @@ void dumpline(unsigned long a, unsigned char *b, int len)
 
 static int open_od(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
+	(void)arg;
 	if (file == NULL) fout = stdout;
 	else fout = fopen(file,"w");
 
@@ -548,9 +557,9 @@ static void byte_od(unsigned char b)
 static int srec_format;
 static int srec_check, srec_index;
 static char srec_buf[SREC_BYTESPERLINE];
-static long srec_address;
+static unsigned long srec_address;
 
-void srec_finishline(void)
+static void srec_finishline(void)
 {
 	int i;
 
@@ -674,6 +683,8 @@ static void ti_hexdump(void)     /* dumps one line into file */
 
 static int open_ti(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
+	(void)arg;
 	if (file == NULL) fout = stdout;
 	else fout = fopen(file, "w");
 
@@ -716,6 +727,8 @@ static void byte_ti(unsigned char b)
 static int
 open_octal(const char *file, const char *ftype, const char *arg)
 {
+	(void)ftype;
+	(void)arg;
 	if (file == NULL) fout = stdout;
 	else fout = fopen(file, "w");
 

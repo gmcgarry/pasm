@@ -39,6 +39,12 @@ void nofit(void);
 
 #define fit(x)	if (!(x)) nofit()
 
-void serror(const char *, ...);
-void warning(const char *, ...);
-void fatal(const char *, ...);
+#ifdef __GNUC__
+#define PASM_PRINTF(fmt, args) __attribute__((format(printf, fmt, args)))
+#else
+#define PASM_PRINTF(fmt, args)
+#endif
+
+void serror(const char *, ...) PASM_PRINTF(1, 2);
+void warning(const char *, ...) PASM_PRINTF(1, 2);
+void fatal(const char *, ...) PASM_PRINTF(1, 2);

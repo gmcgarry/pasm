@@ -126,6 +126,8 @@ newsect(item_t *ip, int type, const char* flags)
 	int sectno;
 	sect_t *sp = NULL;
 
+	(void)flags;
+
 	DPRINTF(("newsect(%s,)\n", ip->i_name));
 
 	sectno = ip->i_type & S_SCTMASK;
@@ -327,7 +329,7 @@ push_include(const char* filename)
 }
 
 int
-pop_include()
+pop_include(void)
 {
 	if (!include_stack_top)
 		return 0;

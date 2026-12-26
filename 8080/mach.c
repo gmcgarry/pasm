@@ -34,7 +34,6 @@
  */
 
 #include "as.h"
-#include "mach.h"
 
 
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
@@ -42,12 +41,13 @@ static item_t cseg = { 0, S_UND, 0, ".cseg" };
 void
 mflag(const char* flag)
 {
+	(void)flag;
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
-	if (pass == PASS_1) {
+	if (passno == PASS_1) {
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
 	}
@@ -55,6 +55,7 @@ machstart(int pass)
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }

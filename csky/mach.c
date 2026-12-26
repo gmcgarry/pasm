@@ -28,6 +28,7 @@ static item_t cseg = { 0, S_UND, 0, ".text" };
 void
 mflag(const char* flag)
 {
+	(void)flag;
 }
 
 #define MAX_POOLS 64
@@ -37,9 +38,9 @@ static ADDR_T literals[1024];
 static int nliterals;
 
 void
-machstart(int pass)
+machstart(int passno)
 {
-	if (pass == PASS_1) {
+	if (passno == PASS_1) {
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
 	}
@@ -49,8 +50,9 @@ machstart(int pass)
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }
 
 ADDR_T
@@ -68,7 +70,7 @@ add_literal(ADDR_T v)
 }
 
 void
-emit_literals()
+emit_literals(void)
 {
 	int i = 0;
 

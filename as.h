@@ -233,20 +233,20 @@ typedef	struct sect sect_t;
  * S_DOT:
  *  - dot expression
  */
-#define S_SCTMASK	0x00FFU
-#define S_UND		0x0000U
+#define S_SCTMASK	0x00FF
+#define S_UND		0x0000
 #define S_ABS		(S_SCTMASK - 1)
 
-#define S_TYPEMASK	0x0F00U
-#define S_COMMON	0x0100U
-#define S_SECTION	0x0200U
-#define S_FILE		0x0300U
-#define S_OBJECT	0x0400U
-#define S_FUNC		0x0500U
+#define S_TYPEMASK	0x0F00
+#define S_COMMON	0x0100
+#define S_SECTION	0x0200
+#define S_FILE		0x0300
+#define S_OBJECT	0x0400
+#define S_FUNC		0x0500
 
-#define S_EXTERN        0x1000U
-#define S_DOT		0x2000U
-#define S_VAR		0x3000U
+#define S_EXTERN	0x1000
+#define S_DOT		0x2000
+#define S_VAR		0x3000
 
 #ifdef BYTES_REVERSED
 #ifdef WORDS_REVERSED
@@ -361,7 +361,8 @@ long	 new_string(const char *);
 void	 newsymb(const char *, int, VALUE_T);
 
 void	push_include(const char* filename);
-int	pop_include();
+int	pop_include(void);
+void	stop(void);
 
 
 /* scanner.c */
@@ -371,6 +372,8 @@ int	pop_include();
 #ifndef ISALNUM
 #define ISALNUM(c)	(isalnum(c) || (c) == '_')
 #endif
+void	 lexinit(void);
+int	 yylex(void);
 int	 hash(const char *);
 int	 nextchar(void);
 
@@ -403,8 +406,8 @@ int mach_lex(int c);
 #endif
 
 /* out.c */
-void outstart();
-void outfinish();
+void outstart(void);
+void outfinish(void);
 
 #define fitx(x,n)	(((x)&~((1<<(n))-1)) == 0)
 
@@ -459,8 +462,8 @@ typedef Elf32_Sym Elf_Sym;
 #endif
 #endif
 
-#if YYDEBUG && 0
+#if defined(YYDEBUG) && 0
 #define DPRINTF(x)	do { printf("line %ld: ", lineno); printf x; } while(0)
 #else
-#define DPRINTF(x)	/* nothing */
+#define DPRINTF(x)	do { } while (0)
 #endif

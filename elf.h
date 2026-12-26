@@ -2315,6 +2315,6 @@ typedef struct {
 #endif	/* _SYS_ELFDEFINITIONS_H_ */
 
 
-void elfstart();
-void elffinish();
+void elfstart(void);
+void elffinish(void);
 

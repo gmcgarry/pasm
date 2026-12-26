@@ -28,16 +28,19 @@ struct a64_mem cur_mem;
 void
 mflag(const char *flag)
 {
+	(void)flag;
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
+	(void)passno;
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }
 
 /* Support Apple/LLVM '//' line comments via MACH_LEX */
@@ -533,6 +536,8 @@ void
 emit_adr(int is_page, int rd, expr_t target, int mod)
 {
 	int64_t imm;
+
+	(void)mod;
 
 	if (is_page) {
 		int64_t tpage = target.val & ~0xFFFLL;

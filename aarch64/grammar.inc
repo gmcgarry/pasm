@@ -24,17 +24,14 @@ operation
 		{ emit_p2align($2); }
 	| PSEUDOOP_TEXT
 		{
-			extern void switch_named_sect(const char *);
 			switch_named_sect(".text");
 		}
 	| PSEUDOOP_DATASECT
 		{
-			extern void switch_named_sect(const char *);
 			switch_named_sect(".data");
 		}
 	| PSEUDOOP_CONST
 		{
-			extern void switch_named_sect(const char *);
 			switch_named_sect(".const");
 		}
 	| PSEUDOOP_SECTION IDENT ',' IDENT

@@ -15,4 +15,4 @@
  */
 
 ADDR_T add_literal(ADDR_T v);
-void emit_literals();
+void emit_literals(void);

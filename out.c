@@ -9,7 +9,7 @@ extern char *aoutpath;
 extern char *output_format;
 
 void
-outstart()
+outstart(void)
 {
 	DPRINTF(("--- OUTSTART ---\n"));
 #ifdef ELF
@@ -22,7 +22,7 @@ outstart()
 }
 
 void
-outfinish()
+outfinish(void)
 {
 	DPRINTF(("--- OUTFINISH ---\n"));
 #ifdef ELF
@@ -40,7 +40,7 @@ write1(int arg)
 		case PASS_1:
 			if (DOTSCT == S_UND)
 				nosect();
-			/* no break */
+			/* fallthrough */
 		case PASS_2:
 			sect[DOTSCT].s_zero = 0;
 			break;

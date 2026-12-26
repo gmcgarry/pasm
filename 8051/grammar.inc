@@ -189,10 +189,10 @@ three_op1	: A ',' data8 ',' rel		{ set_md(mode,0); set_ov(mode,0); set_sz(mode,2
 
 rel		: expr
 {
-		ADDR_T offset = $1.val - (DOTVAL + 3);
+		long offset = $1.val - (DOTVAL + 3);
 		if (pass == PASS_2) {
 			if (offset > 127 || offset < -128)
-			   fatal("Relative offset %d exceeds -128 / +127", offset);
+			   fatal("Relative offset %ld exceeds -128 / +127", offset);
 		}
 		$$ = offset;
 }
@@ -203,7 +203,7 @@ rel2		: expr
 		long offset = $1.val - (DOTVAL + 2);
 		if (pass == PASS_2) {
 			if (offset > 127 || offset < -128)
-			   fatal("Relative offset %d exceeds -128 / +127", offset);
+			   fatal("Relative offset %ld exceeds -128 / +127", offset);
 		}
 		$$ = offset;
 }
@@ -253,7 +253,7 @@ reg		: AREG		{ $$ = $1; }
 regi		: AREG		{ $$ = $1; if ($1 > 1) fatal("Illegal indirect register: @r2"); }
 		;
 
-data8		: expr		{ if (pass == PASS_2) { if (!isbit8($1.val)) fatal("Expression 0x%02x greater than 8-bits", $1.val); } $$ = $1.val; }
+data8		: expr		{ if (pass == PASS_2) { if (!isbit8($1.val)) fatal("Expression 0x%02lx greater than 8-bits", (unsigned long)$1.val); } $$ = $1.val; }
 		;
 
 const8		: '#' expr			{ $$ = $2.val; }
@@ -271,9 +271,9 @@ addr11		: expr
 {
 		if (pass == PASS_2) {
 			if (!isbit16($1.val))
-				fatal("Address 0x%04x greater than 16-bits", $1.val);
+				fatal("Address 0x%04lx greater than 16-bits", (unsigned long)$1.val);
 			if (($1.val & ~0x7FF) != ((DOTVAL+2) & ~0x7FF))
-				fatal("Address 0x%04x outside current 2K page", $1.val);
+				fatal("Address 0x%04lx outside current 2K page", (unsigned long)$1.val);
 		}
 		set_md(mode,0);
 		set_ov(mode, ($1.val & 0x0700) >> 3);
@@ -286,7 +286,7 @@ addr16		: expr
 {
 		if (pass == PASS_2) {
 			if (!isbit16($1.val))
-				fatal("Address 0x%04x greater than 16-bits", $1.val);
+				fatal("Address 0x%04lx greater than 16-bits", (unsigned long)$1.val);
 		}
 		set_md(mode,0);
 		set_ov(mode, 0);
@@ -300,7 +300,7 @@ addr24		: expr
 {
 		if (pass == PASS_2) {
 			if (!isbit24($1.val))
-				fatal("Address 0x%04x greater than 24-bits", $1.val);
+				fatal("Address 0x%06lx greater than 24-bits", (unsigned long)$1.val);
 		}
 		set_md(mode,0);
 		set_ov(mode, 0);
@@ -316,7 +316,7 @@ relative	: expr
 		long offset = $1.val - (DOTVAL+2);
 		if (pass == PASS_2) {
 			if (!isbit8(offset+128))
-			   fatal("Relative offset %d exceeds -128 / +127", offset);
+			   fatal("Relative offset %ld exceeds -128 / +127", offset);
 		}
 		set_md(mode, 0);
 		set_ov(mode, 0);

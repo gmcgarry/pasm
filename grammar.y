@@ -50,9 +50,6 @@ _include <string.h>
 _include "as.h"
 _include "error.h"
 
-extern int yylex();
-
-
 static item_t	*last_it;
 
 %}

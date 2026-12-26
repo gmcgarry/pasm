@@ -80,7 +80,7 @@
 #endif
 
 { 0,	MNEMONIC_STS,		0x9200,		"sts" },	/* k, Rr    1001 001d dddd 0000 + 16k */
-#if notyet
+#if 0
 { 0,	MNEMONIC_STS_AVR8L,	0xa800,		"sts" },	/* Rd, k    1010 1kkk dddd kkkk */
 #endif
 
@@ -104,7 +104,7 @@
 #endif
 
 { 0,	MNEMONIC_LDS,		0x9000,		"lds" },	/* Rd, k    1001 000d dddd 0000 + 16k */
-#if notyet
+#if 0
 { 0,	MNEMONIC_LDS_AVR8L,	0xa000,		"lds" },	/* Rd, k    1010 0kkk dddd kkkk */
 #endif
 

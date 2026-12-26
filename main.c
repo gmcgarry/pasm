@@ -53,6 +53,7 @@
 #include "version.h"
 
 #include "as.h"
+#include "y.tab.h"
 
 int	curr_token;
 short	pass = PASS_1;
@@ -93,13 +94,6 @@ short	listeoln = 1;
 FILE	*listfile;
 #endif
 
-#ifdef YYDEBUG
-extern int yydebug;
-#endif
-
-extern void yyparse();
-extern void lexinit();
-
 static void pass_1(int, char **);
 static void parse(char *);
 static void pass_23(int);
@@ -127,11 +121,12 @@ stop(void)
 static void
 stop_on_signal(int sig)
 {
+	(void)sig;
 	stop();
 }
 
 static void
-banner()
+banner(void)
 {
 #define STRINGIFY(s)	#s
 #define XSTRINGIFY(s)	STRINGIFY(s)
@@ -139,7 +134,7 @@ banner()
 }
 
 static void
-usage()
+usage(void)
 {
 	banner();
 	stop();

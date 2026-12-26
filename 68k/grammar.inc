@@ -104,7 +104,6 @@ _operation
 					emit2($1 | mrg_2 | $5<<9);
 					ea_2($2, DTA);
 				} else {
-					extern int model;
 					if ($1 == 040600 ||model < MODEL_68020)
 						serror("illegal size");
 					emit2($1 | mrg_2 | $5<<9);
@@ -120,7 +119,6 @@ _operation
 					emit2((0140300^($1<<8))|mrg_2|$5<<9);
 					ea_2(SIZE_W, DTA);
 				} else {  /* 32 bit dividend or product */
-					extern int model;
 					if ($1 == 040600 || model < MODEL_68020)
 						serror("illegal size");
 					emit2((046000 | ($1 & ~1)) | mrg_2);
@@ -130,7 +128,6 @@ _operation
 			}
 	| DIVMUL sizedef ea ',' DREG ':' DREG
 			{	/* 64 bit dividend or product */
-				extern int model;
 				if ($1 == 040600 || model < MODEL_68020)
 					serror("illegal size");
 				checksize($2, 4);
@@ -140,7 +137,6 @@ _operation
 			}
 	| DIVL sizedef ea ',' DREG ':' DREG
 			{	/* 32 bit long division with remainder */
-				extern int model;
 				if ($1 == 040600 || model < MODEL_68020)
 					serror("illegal size");
 				checksize($2, 4);

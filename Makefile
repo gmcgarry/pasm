@@ -1,8 +1,9 @@
 CC        ?= gcc
 YACC      ?= yacc
 
-COPTIONS  ?= -Wall -Wunused -g
-COPTIONS  += -DYYDEBUG=1
+COPTIONS  ?= -Wall -Wextra -Wstrict-prototypes -Wmissing-prototypes \
+             -Wold-style-definition -Wshadow -Wformat=2 -Wpointer-arith \
+             -Wundef -Wredundant-decls -g
 LDOPTIONS ?=
 
 MACH      ?= i386
@@ -16,7 +17,7 @@ endif
 
 BUILDDIR  := build/$(MACH)
 INCL      := -I$(BUILDDIR) -I. -I./$(MACH)
-CFLAGS    := $(INCL) $(COPTIONS) -Dmach_$(MACH) -DMACH=$(MACH)
+CFLAGS    := $(INCL) $(COPTIONS) -DYYDEBUG=1 -Dmach_$(MACH) -DMACH=$(MACH)
 YFLAGS    := -d -l
 LDFLAGS   := $(LDOPTIONS)
 

@@ -24,7 +24,7 @@
 extern int isa;
 
 ADDR_T add_literal(ADDR_T v);
-void emit_literals();
+void emit_literals(void);
 
 void setcpu(const char* id);
 void setarch(const char* id);

@@ -23,8 +23,6 @@
 #include "error.h"
 #include "y.tab.h"
 
-extern YYSTYPE yylval;
-
 static item_t cseg = { 0, S_UND, 0, ".cseg" };
 
 int pic_isa = PIC14;
@@ -363,9 +361,9 @@ mflag(const char *flag)
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
-	if (pass == PASS_1) {
+	if (passno == PASS_1) {
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
 	}
@@ -373,8 +371,9 @@ machstart(int pass)
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 	/* write config at absolute 2 * config_addr regardless of s_base */
 	sect[DOTSCT].s_base = 0;
 	DOTVAL = 2 * config_addr;

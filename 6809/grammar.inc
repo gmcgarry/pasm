@@ -186,7 +186,7 @@ instr
 					int is_local = ($2.typ & S_SCTMASK) == DOTSCT;
 					if (($1 & 0xFC) == 0x30)
 						serror("direct/extended mode not allowed");
-					if (small((is_abs || is_local) && ((unsigned)$2.val >> 8) == dpvalue, 1)) {
+					if (small((is_abs || is_local) && ((unsigned)$2.val >> 8) == (unsigned)dpvalue, 1)) {
 						if (0 <= $1 && $1 < 0x80)
 							emit1(($1-0x20) & 0x3F);
 						else

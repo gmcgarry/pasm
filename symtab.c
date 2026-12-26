@@ -66,6 +66,8 @@ new_string(const char *s)
 void
 newsymb(const char *name, int type, VALUE_T valu)
 {
+	(void)type;
+	(void)valu;
 	DPRINTF(("new symbol: name=%s, type=%04x, value=%04lx\n", name, type, valu));
 
 	if (name && *name == 0)

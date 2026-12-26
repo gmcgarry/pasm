@@ -105,3 +105,4 @@ void emit_fcmp(int fn, int fm);
 void emit_sys_imm(int opc, int64_t imm16);
 void emit_p2align(int64_t p2);
 void ignore_ident(item_t *ip);
+void switch_named_sect(const char *name);

@@ -86,6 +86,7 @@ extern expr_t	exp_1,exp_2;
 extern VALUE_T	rel_1,rel_2;
 #endif
 extern int	curr_instr;
+extern int	model;
 
 /* addressing mode bits */
 #define	DTA		0x01

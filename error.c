@@ -41,14 +41,12 @@
 #include "as.h"
 #include "error.h"
 
-extern void stop();
-
-
 /* ARGSUSED */
 void
 yyerror(const char* message)
 {
 	/* we will do our own error printing */
+	(void)message;
 }
 
 void
@@ -63,6 +61,8 @@ nofit(void)
 	if (pass == PASS_3)
 		serror("too big");
 }
+
+static void diag(const char *, const char *, va_list) PASM_PRINTF(2, 0);
 
 static void
 diag(const char* tail, const char* s, va_list ap)

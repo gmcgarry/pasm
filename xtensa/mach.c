@@ -34,10 +34,10 @@ mflag(const char* flag)
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
 	if (use_litbase) {
-		if (pass == PASS_1) {
+		if (passno == PASS_1) {
                 	item_insert(&literals, H_GLOBAL+hash(literals.i_name));
                 	item_insert(&litbase, H_GLOBAL+hash(litbase.i_name));
 			unresolved += 2;
@@ -47,8 +47,9 @@ machstart(int pass)
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }
 
 void

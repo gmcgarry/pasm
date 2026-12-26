@@ -4,14 +4,17 @@
 void
 mflag(const char* flag)
 {
+	(void)flag;
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
+	(void)passno;
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }

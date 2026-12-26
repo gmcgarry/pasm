@@ -48,16 +48,19 @@ int mode;
 void
 mflag(const char* flag)
 {
+	(void)flag;
 }
 
 void
-machstart(int pass)
+machstart(int passno)
 {
+	(void)passno;
 }
 
 void
-machfinish(int pass)
+machfinish(int passno)
 {
+	(void)passno;
 }
 
 void
@@ -98,7 +101,7 @@ branch(word_t brtyp, word_t link, ADDR_T val)
 
 	offset = val - DOTVAL - 8;		/* Allow for pipeline */
 	if (PASS_RELO && (offset & 0xFC000000) != 0 && (offset & 0xFC000000) != 0xFC000000)
-		serror("offset %d out of range for 26-bit addressing", offset);
+		serror("offset %ld out of range for 26-bit addressing", (long)offset);
 	offset = offset>>2 & 0xFFFFFF; 
 	emit4(brtyp|link|offset);
 	return;
