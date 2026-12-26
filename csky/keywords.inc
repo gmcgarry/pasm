@@ -183,10 +183,10 @@
 { 0,	JSR,		0xE,		"jsr"		},
 { 0,	XXX,		0,		"mthi"		},	/* 32-bit */
 { 0,	XXX,		0,		"mtlo"		},	/* 32-bit */
-{ 0,	IMPL,		0,		"mfhi"		},	/* 32-bit */
-{ 0,	IMPL,		0,		"mflo"		},	/* 32-bit */
-{ 0,	IMPL,		0,		"mfhis"		},	/* 32-bit */
-{ 0,	IMPL,		0,		"mflos"		},	/* 32-bit */
+{ 0,	MFHL,		0x0020,		"mfhi"		},	/* 32-bit */
+{ 0,	MFHL,		0x0040,		"mflo"		},	/* 32-bit */
+{ 0,	MFHL,		0x0420,		"mfhis"		},	/* 32-bit */
+{ 0,	MFHL,		0x0440,		"mflos"		},	/* 32-bit */
 { 0,	XXX,		0,		"zextb"		},
 { 0,	XXX,		0,		"zexth"		},
 { 0,	XXX,		0,		"sextb"		},
@@ -205,9 +205,10 @@
 /* branch */
 /* op label */
 { 0,	JTYPE,		0x3,		"bf"		},	/* branch if carry false */
+{ 0,	JTYPE,		0x2,		"bt"		},	/* branch if carry true */
 { 0,	JTYPE,		0x1,		"br"		},	/* unconditional, relative */
 
-{ 0,	BRANCH,		0,		"bt"		},	/* branch if carry true */
+#if 0
 { 0,	BRANCH,		0,		"bsr"		},	/* relative */ /* 32-bit */
 { 0,	BRANCH,		0,		"jbf"		},
 { 0,	BRANCH,		0,		"jsri"		},	/* absolute */
@@ -228,9 +229,12 @@
 { 0,	XXX,		0,		"neg"		}, 	/* rsubi */
 { 0,	XXX,		0,		"rotlc"		}, 	/* addc */
 { 0,	XXX,		0,		"rotri"		}, 	/* rotli */
+#endif
 { 0,	IMPL,		0x783C,		"rts"		}, 	/* jmp LR */
+#if 0
 { 0,	XXX,		0,		"setc"		}, 	/* cmphs */
 { 0,	XXX,		0,		"tstle"		}, 	/* cmplti */
 { 0,	XXX,		0,		"tstlt"		}, 	/* btsti */
 { 0,	XXX,		0,		"tstne"		}, 	/* cmpnei */
+#endif
 { 0,	IMPL,		0x6C03,		"nop"		},	/* mov R0,R0 */

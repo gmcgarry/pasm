@@ -43,6 +43,7 @@
 { 0,	FORMAT_RRR_RST,		0x100000,	"and" },	/* 10rst0	ar,as,at	*/
 { 0,	FORMAT_RRR_RST,		0x200000,	"or" },		/* 20rst0	ar,as,at	*/
 { 0,	FORMAT_RRR_RST,		0x300000,	"xor" },	/* 30rst0	ar,as,at	*/
+{ 0,	FORMAT_RRR,		0x0020F0,	"nop" },	/* 0020F0	-		*/
 { 0,	FORMAT_RRR_RST,		0x800000,	"add" },	/* 80rst0	ar,as,at	*/
 { 0,	FORMAT_RRR_RST,		0xC00000,	"sub" },	/* C0rst0	ar,as,at	*/
 

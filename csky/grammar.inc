@@ -63,6 +63,7 @@ operation
 	| TWOOPI LOREG ',' expr			{ fit(fitx($2,3)); fit(fitx($4.val,8)); emit2($1|ITYPE8_1(0,$2,$4.val)); }
 	| TWOOPIO LOREG ',' expr		{ fit(fitx($2,3)); fit(fitx($4.val-1,8)); emit2($1|ITYPE8_1(0,$2,$4.val-1)); }
 	| JSR reg				{ emit2(RTYPE2($1,0xF,$2,0x1)); }
+	| MFHL reg				{ emit2(0xF800); emit2($1 | $2); }
 	| JTYPE offset				{ fit(fitx($2+0x400,11)); emit2(JTYPE($1,$2>>1)); }
 	| LDST LOREG ',' '(' reg ',' expr ')'	{
 							int shift = $1 & 0x03;

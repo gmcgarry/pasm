@@ -1,11 +1,50 @@
 # Microchip PIC14 (Midrange) & PIC12 (Baseline) Instruction Set Tests
-# Uses Intel HEX format (-F hex)? No, bin works directly for instructions before config word!
-# Wait: machfinish() emits the config word at 2*config_addr, so test via @format bin?
-# In bin format, machfinish pads up to 0x400e, so we test PIC via smoke.sh / hex;
-# here we verify core PIC14 and PIC12 instruction encodings in hex or negative tests!
+@format hex
+
+# PIC14 (4-bank default)
+nop                     => 00 00
+return                  => 08 00
+retfie                  => 09 00
+clrwdt                  => 64 00
+sleep                   => 63 00
+movlw 0x42              => 42 30
+addlw 0x10              => 10 3e
+andlw 0x0f              => 0f 39
+iorlw 0xf0              => f0 38
+xorlw 0xff              => ff 3a
+movwf 0x20              => a0 00
+clrf 0x20               => a0 01
+addwf 0x20, w           => 20 07
+addwf 0x20, f           => a0 07
+bsf 0x03, 5             => 83 16
+bcf 0x03, 5             => 83 12
+btfsc 0x03, 2           => 03 19
+btfss 0x03, 2           => 03 1d
+call 0x100              => 00 21
+goto 0x200              => 00 2a
+banksel 0x185           => 83 16 03 17
+pagesel 0x1800          => 8a 15 0a 16
+
+# PIC14 2-bank device (p16f84a -> 1-instruction banksel)
+@header .device p16f84a
+banksel 0x085           => 83 16
+banksel 0x005           => 83 12
+
+# PIC12 baseline (p12f508)
+@header
+@header .device p12f508
+movlw 0x42              => 42 0c
+movwf 0x05              => 25 00
+addwf 0x05, w           => c5 01
+addwf 0x05, f           => e5 01
+bsf 0x03, 5             => a3 05
+call 0x10               => 10 09
+goto 0x20               => 20 0a
+tris 6                  => 06 00
+option                  => 02 00
+pagesel 0x600           => a3 05 c3 05
 
 # Negative tests: PIC14-only instructions rejected on PIC12
-@header .device p12f508
 @error return
 @error retfie
 @error addlw 1

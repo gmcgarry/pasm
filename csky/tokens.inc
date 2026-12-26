@@ -31,6 +31,7 @@
 %token <y_word> MTCR
 %token <y_word> MOVI
 %token <y_word> JSR
+%token <y_word> MFHL
 %token <y_word> LDST
 %token <y_word> BIT BITO
 %token <y_word> TWOOP

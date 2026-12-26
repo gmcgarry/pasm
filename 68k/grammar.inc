@@ -71,6 +71,15 @@ _operation
 			{	and($1, $2); }
 	| SHIFT sizedef ea_ea
 			{	shift_op($1, $2); }
+	| MOVEQ '#' absexp ',' DREG
+			{	fit(fitb($3));
+				emit2(070000 | ($5 << 9) | lowb($3));
+			}
+	| MOVEQ SIZE '#' absexp ',' DREG
+			{	checksize($2, 4);
+				fit(fitb($4));
+				emit2(070000 | ($6 << 9) | lowb($4));
+			}
 	| BR expr
 			{	branch($1, $2); }
 	| DBR DREG ',' expr
@@ -237,26 +246,26 @@ _operation
 			{	emit2(0170000);
 				emit2($1);
 			}
-	|	PFLUSH fcregs ',' mask
+	|	PFLUSH mmufc ',' mask
 			{	emit2(0170000);
 				emit2($1|010000|($4<<5)|$2);
 			}
-	|	PFLUSH fcregs ',' mask ',' ea
+	|	PFLUSH mmufc ',' mask ',' ea
 			{	emit2(0170000|mrg_2);
 				emit2($1|014000|($4<<5)|$2);
 				ea_2(SIZE_L, DTA|CTR);
 			}
-	|	PTEST fcregs ',' ea ',' mask
+	|	PTEST mmufc ',' ea ',' mask
 			{	emit2(0170000|mrg_2);
 				emit2($1|($6<<10)|$2);
 				ea_2(SIZE_L, DTA|CTR);
 			}
-	|	PTEST fcregs ',' ea ',' mask ',' AREG
+	|	PTEST mmufc ',' ea ',' mask ',' AREG
 			{	emit2(0170000|mrg_2);
 				emit2($1|($6<<10)|$2|0400|($8<<5));
 				ea_2(SIZE_L, DTA|CTR);
 			}
-	|	PLOAD fcregs ',' ea
+	|	PLOAD mmufc ',' ea
 			{	emit2(0170000|mrg_2);
 				emit2($1|$2);
 				ea_2(SIZE_L, DTA|CTR);
@@ -286,10 +295,12 @@ op_ea	: OP_EA
 	| SZ_EA sizedef
 			{	$$ = $1 | $2; }
 	;
-regs	: rrange
-	| regs '/' rrange
-			{	$$ = $1 | $3; }
+regs	: rlist
 	| '#' absexp	{	$$ = $2; }
+	;
+rlist	: rrange
+	| rlist '/' rrange
+			{	$$ = $1 | $3; }
 	;
 rrange	: reg
 			{	$$ = 1<<$1; }
@@ -442,12 +453,30 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 				emit2(0170000|co_id);
 				emit2(056000|($6<<7)|low7($4));
 			} 
-	| FMOVEM fsize fregs ',' notimmreg
+	| FMOVEM fsize frlist ',' notimmreg
 			{	check_fsize($2, FSIZE_X);
 				if ((mrg_2&070) == 030)
 					serror("bad addressing category");
 				emit2((0170000|co_id|mrg_2));
-				emit2(0160000 | (((mrg_2&070)==040 || ($3&04000)) ?  $3 : (010000|reverse($3,8))));
+				emit2(0160000 | (((mrg_2&070)==040 || ($3&04000)) ? $3 : (010000|reverse($3,8))));
+				ea_2(SIZE_L, MEM|ALT);
+			}
+	| FMOVEM fsize DREG ',' notimmreg
+			{	int mask = 04000 | ($3 << 4);
+				check_fsize($2, FSIZE_X);
+				if ((mrg_2&070) == 030)
+					serror("bad addressing category");
+				emit2((0170000|co_id|mrg_2));
+				emit2(0160000 | mask);
+				ea_2(SIZE_L, MEM|ALT);
+			}
+	| FMOVEM fsize imm ',' notimmreg
+			{	int mask = exp_2.val;
+				check_fsize($2, FSIZE_X);
+				if ((mrg_2&070) == 030)
+					serror("bad addressing category");
+				emit2((0170000|co_id|mrg_2));
+				emit2(0160000 | (((mrg_2&070)==040 || (mask&04000)) ? mask : (010000|reverse(mask,8))));
 				ea_2(SIZE_L, MEM|ALT);
 			}
 	| FMOVEM fsize notimmreg ',' fregs
@@ -468,12 +497,28 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 				emit2((0120000|$3));
 				ea_2(SIZE_L, ALT);
 			}
-	| FMOVEM fsize ea ',' fcregs
+	| FMOVEM fsize DREG ',' fcregs
 			{	check_fsize($2, FSIZE_L);
-				if ((mrg_2&070) == 010 && $5 != 02000)
+				if ($5 != 02000 && $5 != 04000 && $5 != 010000)
 					serror("bad addressing category");
-				if ((mrg_2 & 070) == 0 && $5 != 02000 && $5 != 04000 && $5 != 010000)
+				emit2((0170000|co_id|$3));
+				emit2((0100000|$5));
+			}
+	| FMOVEM fsize AREG ',' fcregs
+			{	check_fsize($2, FSIZE_L);
+				if ($5 != 02000)
 					serror("bad addressing category");
+				emit2((0170000|co_id|010|$3));
+				emit2((0100000|$5));
+			}
+	| FMOVEM fsize notimmreg ',' fcregs
+			{	check_fsize($2, FSIZE_L);
+				emit2((0170000|co_id|mrg_2));
+				emit2((0100000|$5));
+				ea_2(SIZE_L, 0);
+			}
+	| FMOVEM fsize imm ',' fcregs
+			{	check_fsize($2, FSIZE_L);
 				emit2((0170000|co_id|mrg_2));
 				emit2((0100000|$5));
 				ea_2(SIZE_L, 0);
@@ -596,6 +641,10 @@ fcregs	: FPCR
 			{	$$ = $1 << 10; }
 	| fcregs '/' FPCR
 			{	$$ = $1 | ($3 << 10); }
+	;
+
+mmufc	: FPCR
+			{	$$ = $1 << 10; }
 	| '#' absexp	{	$$ = $2; }
 	;
 

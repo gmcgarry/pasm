@@ -59,6 +59,7 @@
 %token <y_word> BR
 %token <y_word> CMP
 %token <y_word> MOVE
+%token <y_word> MOVEQ
 %token <y_word> MOVEP
 %token <y_word> MOVEM
 %token <y_word> MOVEC
@@ -98,6 +99,6 @@
 %token <y_word> DEFCONST DEFBLOCK DEFZERO
 
 %type <y_word> cdata
-%type <y_word> bcdx op_ea regs rrange 
+%type <y_word> bcdx op_ea regs rlist rrange 
 %type <y_word> reg sizedef sizenon creg
-%type <y_word> fsize fregs fcregs frlist frrange mask
+%type <y_word> fsize fregs fcregs mmufc frlist frrange mask

@@ -59,7 +59,7 @@
 { 0,	PSEUDOOP_ZERO,	1,		"rmb"	},	/* reserve memory byte */
 
 { 0,	MOVE,		0,		"movea"	},	/* alias */
-{ 0,	MOVE,		0,		"moveq"	},	/* alias */
+{ 0,	MOVEQ,		0,		"moveq"	},
 
 { 0,	MODEL,		MODEL_68000,	".68000"	},
 { 0,	MODEL,		MODEL_68010,	".68010"	},

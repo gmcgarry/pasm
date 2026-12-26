@@ -24,8 +24,12 @@ subi r1, 5              => 04 29
 cmpnei r1, 0            => 40 39
 cmphsi r1, 1            => 00 39
 
-# Load / Store / Jump / Branch
+# Load / Store / Jump / Branch / 32-bit MFHI/MFLO
 ld.w r1, (r2, 8)        => 22 92
 st.w r1, (r2, 8)        => 22 b2
 jsr r1                  => c5 7b
 br target\nbkpt\ntarget: => 02 04 00 00
+mfhi r1                 => 00 f8 21 00
+mflo r2                 => 00 f8 42 00
+mfhis r3                => 00 f8 23 04
+mflos r4                => 00 f8 44 04

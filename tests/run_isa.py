@@ -221,6 +221,21 @@ def ensure_binary(arch: str) -> str:
     return binary
 
 
+def decode_ihex(data: bytes) -> bytes:
+    """Extract contiguous data bytes from Intel HEX (skipping high config-word records >= 0x1ffe)."""
+    out = bytearray()
+    for line in data.decode("ascii", errors="replace").splitlines():
+        line = line.strip()
+        if not line.startswith(":") or len(line) < 11:
+            continue
+        length = int(line[1:3], 16)
+        addr = int(line[3:7], 16)
+        rectype = int(line[7:9], 16)
+        if rectype == 0 and addr < 0x1FFE:
+            out.extend(bytes.fromhex(line[9:9 + length * 2]))
+    return bytes(out)
+
+
 def assemble_pasm(binary: str, src: str, flags: List[str], fmt: str, tmpdir: str) -> Tuple[Optional[bytes], Optional[str]]:
     in_path = os.path.join(tmpdir, "in.s")
     out_path = os.path.join(tmpdir, f"out.{fmt}")
@@ -232,7 +247,8 @@ def assemble_pasm(binary: str, src: str, flags: List[str], fmt: str, tmpdir: str
         err = (r.stderr + " " + r.stdout).strip()
         return None, err or f"exit {r.returncode}"
     with open(out_path, "rb") as f:
-        return f.read(), None
+        raw = f.read()
+    return (decode_ihex(raw) if fmt == "hex" else raw), None
 
 
 def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmpdir: str) -> Tuple[Optional[bytes], Optional[str]]:

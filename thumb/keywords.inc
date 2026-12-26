@@ -73,7 +73,10 @@
 { 0,	DATA1,			0x4040,		"EOR"		},	/* exclusive or */
 { 0,	DATA1,			0x4300,		"ORR"		},	/* logical or */
 { 0,	DATA1,			0x41c0,		"ROR"		},	/* rotate right */
+{ 0,	DATA1,			0x4240,		"NEG"		},	/* alias for RSBS Rd, Rm, #0 */
 { 0,	DATA1,			0x4240,		"RSB"		},	/* reverse subtract */
+{ 0,	DATA1,			0xB200,		"SXTH"		},	/* signed extend halfword */
+{ 0,	DATA1,			0xB240,		"SXTB"		},	/* signed extend byte */
 { 0,	DATA1,			0x4180,		"SBC"		},	/* subtract with carry */
 { 0,	DATA1,			0x43c0,		"MVN"		},	/* negate */
 { 0,	DATA1,			0x42c0,		"CMN"		},	/* compare negative */

@@ -115,7 +115,7 @@ address	: expr					{ success = 0; $$ = $1.val; }
 #ifdef notyet
 	| '=' expr				{ success = 0; $$ = $2.val; }
 #endif
-	| '[' REG ']'				{ success = 1; $$ = 0x01000000|$2<<16; }
+	| '[' REG ']'				{ success = 1; $$ = 0x01800000|$2<<16; }
 	| '[' REG ',' offset ']' optexc		{ success = 1; $$ = $2<<16|$4|$6|0x01000000; }
 	| '[' REG ']' ',' offset		{ success = 1; $$ = $2<<16|$5; }
 	;
