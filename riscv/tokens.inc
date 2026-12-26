@@ -12,5 +12,4 @@
 
 %token <y_word> LI LA
 
-%type <y_word> optsz
-%type <y_expr> imm5 imm12 imm13 imm20 imm21 offset21
+%type <y_expr> imm5 imm12 imm13 imm21 offset21

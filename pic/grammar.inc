@@ -100,15 +100,3 @@ off	: expr 					{ $$ = ($1.typ & S_ABS ? $1.val : $1.val >> 1); fit(fitx($$,OFFB
 
 expr	: '$' absexp				{ $$.typ = S_ABS; $$.val = $2; }
 	;
-
-optflags: /* empty */				{ }
-	| ',' flags				{ }
-	;
-
-flags	: flag optflags				{ }
-	;
-
-flag	: IDENT					{ $1->i_type = S_ABS; }
-	| IDENT '=' expr			{ $1->i_type = S_ABS; $3.typ = S_ABS; }
-	| PSEUDOOP_GLOBAL			{ }
-	;

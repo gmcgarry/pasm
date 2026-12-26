@@ -33,10 +33,6 @@ operation
 	| NEG REG ',' REG			{ emit4($1|RD($2)|RS2($4)); }
 	;
 
-optsz	: /* empty */	{ $$ = 0; }
-	| SIZE		{ $$ = $1; }
-	;
-
 imm5	: expr		{ $$ = $1; }
 	;
 
@@ -44,9 +40,6 @@ imm12	: expr		{ $$ = $1; }
 	;
 
 imm13	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); }
-	;
-
-imm20	: expr		{ $$ = $1; }
 	;
 
 imm21	: expr		{ $$ = $1; /* LSB must be 0 */}

@@ -110,15 +110,7 @@ newident(item_t *ip, int typ)
 void
 newlabel(item_t *ip)
 {
-#if defined(THREE_PASS) && !defined(NDEBUG)
-	ADDR_T oldval = (ADDR_T)ip->i_valu;
-#endif
-
-#if defined(THREE_PASS) && !defined(NDEBUG)
-	DPRINTF(("newlabel: (%s) lineno=%ld, pass=%d, section=%d, oldval=%d, DOTVAL=%d, gain=%d\n", ip->i_name, lineno, pass, DOTSCT, oldval, DOTVAL, sect[DOTSCT].s_gain));
-#else
 	DPRINTF(("newlabel: (%s) lineno=%ld, pass=%d, section=%d, DOTVAL=%ld\n", ip->i_name, lineno, pass, DOTSCT, DOTVAL));
-#endif
 
 	if (DOTSCT == S_UND)
 		nosect();
@@ -126,10 +118,6 @@ newlabel(item_t *ip)
 	ip->i_type |= DOTSCT;
 	if (store(ip, (VALUE_T) DOTVAL) == 0)
 		return;
-#ifdef THREE_PASS
-	DPRINTF(("oldval = %lu, ip->i_valu = %lu, gain = %lu\n", oldval, (ADDR_T) ip->i_valu, sect[DOTSCT].s_gain));
-//	assert(pass != PASS_2 || oldval - (ADDR_T) ip->i_valu == sect[DOTSCT].s_gain);
-#endif
 }
 
 void

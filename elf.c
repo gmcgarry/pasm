@@ -61,7 +61,7 @@ elfstart(void)
 
 	long nesect = nsect + 3; /* + symtab, strtab, shstrab */
 
-#ifdef RELOCATIONS
+#ifdef RELOCATION
 	if (nreloc > 0)
 		nesect++
 #endif

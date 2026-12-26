@@ -63,6 +63,6 @@
 %token <y_word> MUL
 %token <y_word> MLA
 
-%type <y_word> optlink optcond optexch opts optt optp optb optexc reglist rlist
+%type <y_word> optlink optcond opts optt optp optb optexc reglist rlist
 %type <y_word> optsign optpsr optshift shftcnt address offset aoptshift
 %type <y_expr> operand

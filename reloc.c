@@ -10,8 +10,8 @@ int nrelo = 0;
 void
 newrelo(int s, int typ)
 {
-#define RELOCATIONS
-#ifdef RELOCATIONS
+#define RELOCATION
+#ifdef RELOCATION
 
 #if 0
 	int or_nami;

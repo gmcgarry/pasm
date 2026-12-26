@@ -20,7 +20,6 @@
 #include "mach.h"
 
 extern sect_t sect[];
-extern int hash(const char *);
 
 #define fit7(x)		fitx(x+64, 7)
 #define fit12(x)	fitx(x+2048, 12)
