@@ -22,6 +22,7 @@
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS, AUTHORS, AND
  * CONTRIBUTORS ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
  * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE IMPLIED WARRANTIES OF
  * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
  * IN NO EVENT SHALL VRIJE UNIVERSITEIT OR ANY AUTHORS OR CONTRIBUTORS BE
  * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
@@ -34,10 +35,44 @@
  */
 
 #include "as.h"
+#include "error.h"
+#include "y.tab.h"
 
 int deviceid = DEVICE_STM8;
+struct operand cur_op, op_1, op_2;
 
 extern sect_t sect[];
+
+static void
+check_stm8(void)
+{
+	if (deviceid != DEVICE_STM8)
+		serror("STM8 instruction not supported on selected device");
+}
+
+static int
+is_short_expr(const expr_t *e, int wide, int gain)
+{
+	int known = ((e->typ & S_SCTMASK) == S_ABS) ||
+	            ((e->typ & S_SCTMASK) == DOTSCT);
+	if (wide)
+		return 0;
+	return small(known && fitx(e->val, 8), gain);
+}
+
+static void
+emit_addr8(const expr_t *e)
+{
+	newrelo(e->typ, RELO1);
+	emit1(e->val);
+}
+
+static void
+emit_addr16(const expr_t *e)
+{
+	newrelo(e->typ, RELO2 | RELBR);
+	emit2(e->val);
+}
 
 void
 mflag(const char* flag)
@@ -115,5 +150,524 @@ branch(int opc, expr_t exp, expr_t cell)
 		newrelo(exp.typ, RELPC|RELO2|RELBR);
 #endif
 		emit2(exp.val);
+	}
+}
+
+void
+emit_mov(const struct operand *dst, const struct operand *src)
+{
+	check_stm8();
+
+	if (dst->mode == MODE_DIRECT && src->mode == MODE_IMM) {
+		/* MOV longmem, #byte -> 0x35 imm8 longmem16 */
+		emit1(0x35);
+		emit_addr8(&src->exp);
+		emit_addr16(&dst->exp);
+		return;
+	}
+	if (dst->mode == MODE_DIRECT && src->mode == MODE_DIRECT) {
+		int known = (((dst->exp.typ & S_SCTMASK) == S_ABS || (dst->exp.typ & S_SCTMASK) == DOTSCT) &&
+		             ((src->exp.typ & S_SCTMASK) == S_ABS || (src->exp.typ & S_SCTMASK) == DOTSCT));
+		if (small(known && fitx(dst->exp.val, 8) && fitx(src->exp.val, 8), 2)) {
+			/* MOV shortmem_dst, shortmem_src -> 0x45 src8 dst8 */
+			emit1(0x45);
+			emit_addr8(&src->exp);
+			emit_addr8(&dst->exp);
+		} else {
+			/* MOV longmem_dst, longmem_src -> 0x55 src16 dst16 */
+			emit1(0x55);
+			emit_addr16(&src->exp);
+			emit_addr16(&dst->exp);
+		}
+		return;
+	}
+	serror("invalid addressing mode for mov");
+}
+
+void
+emit_ldw(int opc, const struct operand *dst, const struct operand *src)
+{
+	check_stm8();
+
+	/* Register-to-register transfers */
+	if (dst->mode == MODE_REG && src->mode == MODE_REG) {
+		if (dst->reg == SP && (src->reg == X || src->reg == Y)) {
+			if (src->reg == Y)
+				emit1(0x90);
+			emit1(0x94);
+			return;
+		}
+		if ((dst->reg == X || dst->reg == Y) && src->reg == SP) {
+			if (dst->reg == Y)
+				emit1(0x90);
+			emit1(0x96);
+			return;
+		}
+		if ((dst->reg == X && src->reg == Y) || (dst->reg == Y && src->reg == X)) {
+			if (dst->reg == Y)
+				emit1(0x90);
+			emit1(0x93);
+			return;
+		}
+		serror("invalid register transfer for ldw");
+		return;
+	}
+
+	/* Loads: LDW X/Y, <src> */
+	if (dst->mode == MODE_REG && (dst->reg == X || dst->reg == Y)) {
+		int is_y = (dst->reg == Y);
+		switch (src->mode) {
+		case MODE_IMM:
+			if (is_y) emit1(0x90);
+			emit1(opc);
+			emit_addr16(&src->exp);
+			return;
+		case MODE_DIRECT:
+			if (is_y) emit1(0x90);
+			if (is_short_expr(&src->exp, 0, 1)) {
+				emit1(opc + 0x10);
+				emit_addr8(&src->exp);
+			} else {
+				emit1(opc + 0x20);
+				emit_addr16(&src->exp);
+			}
+			return;
+		case MODE_INDEXED:
+			if (src->reg != dst->reg) {
+				serror("mismatched index register for ldw");
+				return;
+			}
+			if (is_y) emit1(0x90);
+			if (!src->has_offset) {
+				emit1(opc + 0x50);
+			} else if (is_short_expr(&src->exp, 0, 1)) {
+				emit1(opc + 0x40);
+				emit_addr8(&src->exp);
+			} else {
+				emit1(opc + 0x30);
+				emit_addr16(&src->exp);
+			}
+			return;
+		case MODE_SP_INDEXED:
+			emit1(is_y ? 0x16 : 0x1E);
+			emit_addr8(&src->exp);
+			return;
+		case MODE_INDIRECT:
+			if (is_short_expr(&src->exp, src->wide, 1)) {
+				emit1(is_y ? 0x91 : 0x92);
+				emit1(opc + 0x20);
+				emit_addr8(&src->exp);
+			} else {
+				if (is_y) serror("long indirect addressing not supported with Y");
+				emit1(0x72);
+				emit1(opc + 0x20);
+				emit_addr16(&src->exp);
+			}
+			return;
+		case MODE_INDIRECT_INDEXED:
+			if (src->reg != dst->reg) {
+				serror("mismatched index register for ldw");
+				return;
+			}
+			if (is_short_expr(&src->exp, src->wide, 1)) {
+				emit1(is_y ? 0x91 : 0x92);
+				emit1(opc + 0x30);
+				emit_addr8(&src->exp);
+			} else {
+				if (is_y) serror("long indirect indexed addressing not supported with Y");
+				emit1(0x72);
+				emit1(opc + 0x30);
+				emit_addr16(&src->exp);
+			}
+			return;
+		default:
+			serror("invalid source operand for ldw");
+			return;
+		}
+	}
+
+	/* Stores: LDW <dst>, X/Y */
+	if (src->mode == MODE_REG && (src->reg == X || src->reg == Y)) {
+		int is_y = (src->reg == Y);
+		switch (dst->mode) {
+		case MODE_DIRECT:
+			if (is_y) emit1(0x90);
+			if (is_short_expr(&dst->exp, 0, 1)) {
+				emit1(0xBF);
+				emit_addr8(&dst->exp);
+			} else {
+				emit1(0xCF);
+				emit_addr16(&dst->exp);
+			}
+			return;
+		case MODE_INDEXED:
+			/* STM8 encodes LDW (X),Y as 0xFF and LDW (Y),X as 0x90 0xFF */
+			if (dst->reg == src->reg) {
+				serror("index and source registers must differ for ldw store");
+				return;
+			}
+			if (dst->reg == Y) emit1(0x90);
+			if (!dst->has_offset) {
+				emit1(0xFF);
+			} else if (is_short_expr(&dst->exp, 0, 1)) {
+				emit1(0xEF);
+				emit_addr8(&dst->exp);
+			} else {
+				emit1(0xDF);
+				emit_addr16(&dst->exp);
+			}
+			return;
+		case MODE_SP_INDEXED:
+			emit1(is_y ? 0x17 : 0x1F);
+			emit_addr8(&dst->exp);
+			return;
+		case MODE_INDIRECT:
+			if (is_short_expr(&dst->exp, dst->wide, 1)) {
+				emit1(is_y ? 0x91 : 0x92);
+				emit1(0xCF);
+				emit_addr8(&dst->exp);
+			} else {
+				if (is_y) serror("long indirect addressing not supported with Y");
+				emit1(0x72);
+				emit1(0xCF);
+				emit_addr16(&dst->exp);
+			}
+			return;
+		case MODE_INDIRECT_INDEXED:
+			if (dst->reg == src->reg) {
+				serror("index and source registers must differ for ldw store");
+				return;
+			}
+			if (is_short_expr(&dst->exp, dst->wide, 1)) {
+				emit1(dst->reg == Y ? 0x91 : 0x92);
+				emit1(0xDF);
+				emit_addr8(&dst->exp);
+			} else {
+				if (dst->reg == Y) serror("long indirect indexed addressing not supported with Y");
+				emit1(0x72);
+				emit1(0xDF);
+				emit_addr16(&dst->exp);
+			}
+			return;
+		default:
+			serror("invalid destination operand for ldw");
+			return;
+		}
+	}
+
+	serror("invalid operands for ldw");
+}
+
+void
+emit_cpw(int opc, const struct operand *dst, const struct operand *src)
+{
+	int is_y;
+
+	check_stm8();
+	if (dst->mode != MODE_REG || (dst->reg != X && dst->reg != Y)) {
+		serror("cpw destination must be X or Y");
+		return;
+	}
+	is_y = (dst->reg == Y);
+
+	switch (src->mode) {
+	case MODE_IMM:
+		if (is_y) emit1(0x90);
+		emit1(opc);
+		emit_addr16(&src->exp);
+		return;
+	case MODE_DIRECT:
+		if (is_y) emit1(0x90);
+		if (is_short_expr(&src->exp, 0, 1)) {
+			emit1(opc + 0x10);
+			emit_addr8(&src->exp);
+		} else {
+			emit1(opc + 0x20);
+			emit_addr16(&src->exp);
+		}
+		return;
+	case MODE_INDEXED:
+		/* CPW X, (Y) has 0x90 prefix; CPW Y, (X) has no prefix */
+		if (src->reg == dst->reg) {
+			serror("cpw index register must differ from destination");
+			return;
+		}
+		if (src->reg == Y) emit1(0x90);
+		if (!src->has_offset) {
+			emit1(opc + 0x50);
+		} else if (is_short_expr(&src->exp, 0, 1)) {
+			emit1(opc + 0x40);
+			emit_addr8(&src->exp);
+		} else {
+			emit1(opc + 0x30);
+			emit_addr16(&src->exp);
+		}
+		return;
+	case MODE_SP_INDEXED:
+		if (is_y) serror("cpw Y, (off,SP) not supported");
+		emit1(0x13);
+		emit_addr8(&src->exp);
+		return;
+	case MODE_INDIRECT:
+		if (is_short_expr(&src->exp, src->wide, 1)) {
+			emit1(is_y ? 0x91 : 0x92);
+			emit1(opc + 0x20);
+			emit_addr8(&src->exp);
+		} else {
+			if (is_y) serror("long indirect addressing not supported with Y");
+			emit1(0x72);
+			emit1(opc + 0x20);
+			emit_addr16(&src->exp);
+		}
+		return;
+	case MODE_INDIRECT_INDEXED:
+		if (src->reg == dst->reg) {
+			serror("cpw index register must differ from destination");
+			return;
+		}
+		if (is_short_expr(&src->exp, src->wide, 1)) {
+			emit1(src->reg == Y ? 0x91 : 0x92);
+			emit1(opc + 0x30);
+			emit_addr8(&src->exp);
+		} else {
+			if (src->reg == Y) serror("long indirect indexed addressing not supported with Y");
+			emit1(0x72);
+			emit1(opc + 0x30);
+			emit_addr16(&src->exp);
+		}
+		return;
+	default:
+		serror("invalid operand for cpw");
+		return;
+	}
+}
+
+void
+emit_rmw(int opc, const struct operand *op)
+{
+	switch (op->mode) {
+	case MODE_REG:
+		if (op->reg != A) {
+			serror("invalid register for rmw instruction");
+			return;
+		}
+		emit1(opc + 0x10);
+		return;
+	case MODE_DIRECT:
+		if (is_short_expr(&op->exp, 0, 2)) {
+			emit1(opc);
+			emit_addr8(&op->exp);
+		} else {
+			if (opc != 0xAD)
+				emit1(0x72);
+			emit1(opc + 0x20);
+			emit_addr16(&op->exp);
+		}
+		return;
+	case MODE_INDEXED:
+		if (op->reg == Y) emit1(0x90);
+		if (!op->has_offset) {
+			emit1(opc + 0x40);
+		} else if (is_short_expr(&op->exp, 0, 1)) {
+			emit1(opc + 0x30);
+			emit_addr8(&op->exp);
+		} else {
+			if (op->reg != Y) emit1(0x72);
+			emit1(opc + 0x10);
+			emit_addr16(&op->exp);
+		}
+		return;
+	case MODE_SP_INDEXED:
+		check_stm8();
+		emit1(opc - 0x30);
+		emit_addr8(&op->exp);
+		return;
+	case MODE_INDIRECT:
+		check_stm8();
+		if (is_short_expr(&op->exp, op->wide, 1)) {
+			emit1(0x92);
+			emit1(opc);
+			emit_addr8(&op->exp);
+		} else {
+			emit1(0x72);
+			emit1(opc);
+			emit_addr16(&op->exp);
+		}
+		return;
+	case MODE_INDIRECT_INDEXED:
+		check_stm8();
+		if (is_short_expr(&op->exp, op->wide, 1)) {
+			emit1(op->reg == Y ? 0x91 : 0x92);
+			emit1(opc + 0x30);
+			emit_addr8(&op->exp);
+		} else {
+			if (op->reg == Y) serror("long indirect indexed addressing not supported with Y");
+			emit1(0x72);
+			emit1(opc + 0x30);
+			emit_addr16(&op->exp);
+		}
+		return;
+	default:
+		serror("invalid addressing mode for rmw instruction");
+		return;
+	}
+}
+
+void
+emit_rm(int opc, const struct operand *dst, const struct operand *src)
+{
+	const struct operand *mem;
+
+	/* Special LD register-half transfers */
+	if (opc == 0xA6 && dst->mode == MODE_REG && src->mode == MODE_REG) {
+		if (src->reg == A) {
+			switch (dst->reg) {
+			case XH: emit1(0x95); return;
+			case YH: emit2(0x9095); return;
+			case XL: emit1(0x97); return;
+			case YL: emit2(0x9097); return;
+			default: break;
+			}
+		} else if (dst->reg == A) {
+			switch (src->reg) {
+			case XH: emit1(0x9E); return;
+			case YH: emit2(0x909E); return;
+			case XL: emit1(0x9F); return;
+			case YL: emit2(0x909F); return;
+			default: break;
+			}
+		}
+		serror("invalid register transfer for ld");
+		return;
+	}
+
+	/* LD <mem>, A uses store opcode 0xA7 */
+	if (opc == 0xA6 && src->mode == MODE_REG && src->reg == A) {
+		opc = 0xA7;
+		mem = dst;
+	} else if (dst->mode == MODE_REG && dst->reg == A) {
+		mem = src;
+	} else {
+		serror("invalid operands");
+		return;
+	}
+
+	switch (mem->mode) {
+	case MODE_IMM:
+		switch (opc) {
+		case 0xA7:
+		case 0xAC:
+		case 0xAD:
+		case 0xAF:
+			serror("immediate mode not allowed");
+			return;
+		default:
+			emit1(opc);
+			emit_addr8(&mem->exp);
+			return;
+		}
+	case MODE_DIRECT:
+		if (is_short_expr(&mem->exp, 0, 1)) {
+			emit1(opc + 0x10);
+			emit_addr8(&mem->exp);
+		} else {
+			emit1(opc + 0x20);
+			emit_addr16(&mem->exp);
+		}
+		return;
+	case MODE_INDEXED:
+		if (mem->reg == Y) emit1(0x90);
+		if (!mem->has_offset) {
+			emit1(opc + 0x50);
+		} else if (is_short_expr(&mem->exp, 0, 1)) {
+			emit1(opc + 0x40);
+			emit_addr8(&mem->exp);
+		} else {
+			emit1(opc + 0x30);
+			emit_addr16(&mem->exp);
+		}
+		return;
+	case MODE_SP_INDEXED:
+		check_stm8();
+		if (opc == 0xA6)
+			emit1(0x7B);
+		else if (opc == 0xA7)
+			emit1(0x6B);
+		else
+			emit1(opc - 0x90);
+		emit_addr8(&mem->exp);
+		return;
+	case MODE_INDIRECT:
+		check_stm8();
+		if (is_short_expr(&mem->exp, mem->wide, 1)) {
+			emit1(0x92);
+			emit1(opc + 0x20);
+			emit_addr8(&mem->exp);
+		} else {
+			emit1(0x72);
+			emit1(opc + 0x20);
+			emit_addr16(&mem->exp);
+		}
+		return;
+	case MODE_INDIRECT_INDEXED:
+		check_stm8();
+		if (is_short_expr(&mem->exp, mem->wide, 1)) {
+			emit1(mem->reg == Y ? 0x91 : 0x92);
+			emit1(opc + 0x30);
+			emit_addr8(&mem->exp);
+		} else {
+			if (mem->reg == Y) serror("long indirect indexed addressing not supported with Y");
+			emit1(0x72);
+			emit1(opc + 0x30);
+			emit_addr16(&mem->exp);
+		}
+		return;
+	default:
+		serror("invalid addressing mode");
+		return;
+	}
+}
+
+void
+emit_push(const struct operand *op)
+{
+	switch (op->mode) {
+	case MODE_REG:
+		check_stm8();
+		if (op->reg == A) emit1(0x88);
+		else if (op->reg == CC) emit1(0x8A);
+		else serror("invalid register for push");
+		return;
+	case MODE_IMM:
+		emit1(0x4B);
+		emit_addr8(&op->exp);
+		return;
+	case MODE_DIRECT:
+		emit1(0x3B);
+		emit_addr16(&op->exp);
+		return;
+	default:
+		serror("invalid operand for push");
+		return;
+	}
+}
+
+void
+emit_pop(const struct operand *op)
+{
+	switch (op->mode) {
+	case MODE_REG:
+		check_stm8();
+		if (op->reg == A) emit1(0x84);
+		else if (op->reg == CC) emit1(0x86);
+		else serror("invalid register for pop");
+		return;
+	case MODE_DIRECT:
+		emit1(0x32);
+		emit_addr16(&op->exp);
+		return;
+	default:
+		serror("invalid operand for pop");
+		return;
 	}
 }

@@ -22,6 +22,7 @@
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS, AUTHORS, AND
  * CONTRIBUTORS ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
  * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE IMPLIED WARRANTIES OF
  * MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
  * IN NO EVENT SHALL VRIJE UNIVERSITEIT OR ANY AUTHORS OR CONTRIBUTORS BE
  * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
@@ -33,13 +34,38 @@
  * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#define DEVICE_UNKNOWN	0
-#define DEVICE_MC6805	1
-#define DEVICE_ST7	2
-#define DEVICE_STM8	3
+#define DEVICE_UNKNOWN		0
+#define DEVICE_MC6805		1
+#define DEVICE_ST7		2
+#define DEVICE_STM8		3
+
+#define MODE_NONE		0
+#define MODE_REG		1
+#define MODE_IMM		2
+#define MODE_DIRECT		3
+#define MODE_INDEXED		4
+#define MODE_SP_INDEXED		5
+#define MODE_INDIRECT		6
+#define MODE_INDIRECT_INDEXED	7
+
+struct operand {
+	int mode;
+	int reg;
+	int wide;
+	int has_offset;
+	expr_t exp;
+};
 
 extern int deviceid;
+extern struct operand cur_op, op_1, op_2;
 
-#define fitj(z)	((unsigned)z + 0x80 <= 0xFF)
+#define fitj(z)	((unsigned)(z) + 0x80 <= 0xFF)
 
 void branch(int opc, expr_t exp, expr_t cell);
+void emit_mov(const struct operand *dst, const struct operand *src);
+void emit_ldw(int opc, const struct operand *dst, const struct operand *src);
+void emit_cpw(int opc, const struct operand *dst, const struct operand *src);
+void emit_rmw(int opc, const struct operand *op);
+void emit_rm(int opc, const struct operand *dst, const struct operand *src);
+void emit_push(const struct operand *op);
+void emit_pop(const struct operand *op);

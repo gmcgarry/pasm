@@ -48,7 +48,5 @@
 %token <y_word> PSEUDOOP_DEVICE
 %token PSEUDOOP_SEGMENT
 %token WIDE
-%type <y_word> reg16
-%type <y_expr> optoff
+%type <y_word> reg16 optw
 %type <y_valu> bitexp
-%type <y_expr> immediate direct indirect

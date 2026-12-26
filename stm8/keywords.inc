@@ -55,7 +55,9 @@
 { 0,	A,		A,		"A"	}, /* DONE */
 { 0,	X,		X,		"X"	}, /* DONE */
 { 0,	Y,		Y,		"Y"	}, /* DONE */
+{ 0,	XH,		XH,		"XH"	}, /* DONE */
 { 0,	XL,		XL,		"XL"	}, /* DONE */
+{ 0,	YH,		YH,		"YH"	}, /* DONE */
 { 0,	YL,		YL,		"YL"	}, /* DONE */
 { 0,	SP,		SP,		"SP"	}, /* DONE */
 { 0,	CC,		CC,		"CC"	}, /* DONE */
