@@ -35,7 +35,6 @@
 { 0,	PSEUDOOP_SPACE,		1,	"DS" },
 { 0,	PSEUDOOP_DT,		0,	"DT" },
 { 0,	'=',			0,	"EQU" },
-{ 0,	PSEUDOOP_INCLUDE,	0,	"INCLUDE" },
 { 0,	PSEUDOOP_DEVICE,	0,	"PROCESSOR" },
 { 0,	PSEUDOOP_GLOBAL,	0,	"GLOBAL" },
 { 0,	PSEUDOOP_LIST,	  	0,	"NOLIST" },

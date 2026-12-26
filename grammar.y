@@ -107,7 +107,6 @@ static item_t	*last_it;
 %token PSEUDOOP_SEEK
 %token PSEUDOOP_CFI_IGNORE
 %token PSEUDOOP_FILE
-%token PSEUDOOP_INCLUDE
 %token <y_word> PSEUDOOP_LINE
 %token <y_word> PSEUDOOP_LIST
 %token <y_word> ELF_SHTYPE
@@ -150,7 +149,7 @@ static item_t	*last_it;
 #define	RELODONE	/* { assert(relonami == RELO_UNDEF); } while (0) */
 
 program	: /* empty */
-	| program END				{ if (!pop_include()) YYACCEPT; }
+	| program END				{ YYACCEPT; }
 	| program IDENT ':'			{ newident($2, DOTSCT); newlabel($2); RELODONE; }
 	| program NUMBER8 ':'			{ if ($2 < 0 || $2 > 9) { serror("bad f/b label"); $2 = 0; } newlabel(fb_shift((int)$2)); RELODONE; }
 	| program CODE1				{ emit1((int)$2); LISTLINE(0); }
@@ -160,7 +159,6 @@ program	: /* empty */
 	| program operation '\n'		{ lineno++; LISTLINE(1); RELODONE; }
 	| program '#' NUMBER8 STRING '\n'	{ lineno = $3; modulename = remember(stringbuf); LISTLINE(1); RELODONE; }
 	| program error '\n'			{ serror("syntax error"); yyerrok; lineno++; LISTLINE(1); RELODONE; }
-	| program PSEUDOOP_INCLUDE STRING	{ if (pass == PASS_1) push_include(stringbuf); }
 	;
 #undef LISTLINE
 #undef RELODONE

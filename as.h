@@ -366,8 +366,6 @@ long	 new_string(const char *);
 void	 newsymb(const char *, int, VALUE_T);
 
 void	add_include_path(const char* dir);
-void	push_include(const char* filename);
-int	pop_include(void);
 void	stop(void);
 
 
@@ -391,7 +389,6 @@ const char *macro_active_name(void);
 long	 macro_active_lineno(void);
 void	 macro_eof_check(void);
 void	 macro_reset(void);
-void	 macro_flush_line(void);
 
 /* misc.c */
 VALUE_T	 load(const item_t *);

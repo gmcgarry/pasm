@@ -481,13 +481,15 @@ skip:
 ENDM
 emitpair 0x11, 0x22" "c303001122"
 
-# Phase 5: -E macro-expanded source dump
-printf '.macro b2 x\n.byte \\x, \\x\n.endm\nb2 0x42\n' > "$TMPDIR/exp.s"
-if ./pasm-i386 -E "$TMPDIR/exp.s" | grep -q '\.byte 0x42, 0x42'; then
+# Phase 5: -E macro-expanded source dump (including .include)
+printf '.byte 0x99\n' > "$TMPDIR/inc_e.s"
+printf '.macro b2 x\n.byte \\x, \\x\n.endm\nb2 0x42\n.include "inc_e.s"\n' > "$TMPDIR/exp.s"
+exp_out=$(./pasm-i386 -E "$TMPDIR/exp.s")
+if printf '%s\n' "$exp_out" | grep -q '\.byte 0x42, 0x42' && printf '%s\n' "$exp_out" | grep -q '\.byte 0x99'; then
 	echo "PASS [macro/dump-E]"
 	PASS=$((PASS + 1))
 else
-	echo "FAIL [macro/dump-E]"
+	echo "FAIL [macro/dump-E]: $exp_out"
 	FAIL=$((FAIL + 1))
 fi
 

@@ -44,6 +44,7 @@
 #define MAX_PARAMS	32
 #define MAX_ARGS	64
 #define MAX_LOCALS	32
+#define MAX_INCPATHS	32
 
 /* ---------- Macro dialect flags (per-macro, determined by definition form) ---------- */
 #define MD_BSLASH	0x01	/* \param, \1..\9, \@, \#, \(), \\ (always on for native) */
@@ -220,14 +221,19 @@ macro_apply_defines(void)
 	}
 }
 
-/* ---------- Expansion stack ---------- */
+/* ---------- Unified input stack (memory buffers + .include files) ---------- */
 struct exp_frame {
+	FILE	*fp;		/* non-NULL for .include file, NULL for memory buffer */
 	char	*buf;
 	size_t	len;
 	size_t	pos;
-	const char *name;	/* macro name or NULL for .rept/.irp */
+	const char *name;	/* macro name or NULL */
 	long	call_lineno;
 	int	is_macro;
+	/* Saved file state for .include frames */
+	long	saved_lineno;
+	const char *saved_module;
+	const char *saved_filepath;
 };
 
 static struct exp_frame exp_stack[EXP_DEPTH];
@@ -235,16 +241,49 @@ static int exp_top;
 static int total_expansions;
 static unsigned long unique_counter;
 
+static const char *incpaths[MAX_INCPATHS];
+static int nincpaths;
+
 /* Current line buffer returned char-by-char to nextchar() */
 static char *cur_line;
 static size_t cur_len;
 static size_t cur_pos;
+
+void
+add_include_path(const char *dir)
+{
+	if (nincpaths >= MAX_INCPATHS)
+		fatal("too many -I include paths");
+	incpaths[nincpaths++] = dir;
+}
+
+static FILE *
+open_in_dir(const char *dir, size_t dirlen, const char *filename, char *outbuf, size_t outsz)
+{
+	int n;
+
+	if (dirlen > 0 && dir[dirlen - 1] == '/')
+		n = snprintf(outbuf, outsz, "%.*s%s", (int)dirlen, dir, filename);
+	else
+		n = snprintf(outbuf, outsz, "%.*s/%s", (int)dirlen, dir, filename);
+	if (n < 0 || (size_t)n >= outsz)
+		return NULL;
+	return fopen(outbuf, "r");
+}
+
+static int
+in_memory_expansion(void)
+{
+	return exp_top > 0 && exp_stack[exp_top - 1].fp == NULL;
+}
 
 const char *
 macro_active_name(void)
 {
 	int i;
 	for (i = exp_top - 1; i >= 0; i--) {
+		if (exp_stack[i].fp != NULL)
+			return NULL;
 		if (exp_stack[i].is_macro && exp_stack[i].name)
 			return exp_stack[i].name;
 	}
@@ -254,8 +293,13 @@ macro_active_name(void)
 long
 macro_active_lineno(void)
 {
-	if (exp_top > 0)
-		return exp_stack[0].call_lineno;
+	int i;
+	for (i = exp_top - 1; i >= 0; i--) {
+		if (exp_stack[i].fp != NULL)
+			break;
+		if (i == 0 || exp_stack[i - 1].fp != NULL)
+			return exp_stack[i].call_lineno;
+	}
 	return lineno;
 }
 
@@ -270,13 +314,65 @@ push_expansion(char *buf, size_t len, const char *name, int is_macro)
 		free(buf);
 		fatal("macro/repeat expansion limit exceeded (%d)", MAX_EXPANSIONS);
 	}
-	exp_stack[exp_top].buf = buf;
-	exp_stack[exp_top].len = len;
-	exp_stack[exp_top].pos = 0;
-	exp_stack[exp_top].name = name;
-	exp_stack[exp_top].call_lineno = (exp_top == 0) ? lineno : exp_stack[0].call_lineno;
-	exp_stack[exp_top].is_macro = is_macro;
+	struct exp_frame *f = &exp_stack[exp_top];
+	memset(f, 0, sizeof(*f));
+	f->buf = buf;
+	f->len = len;
+	f->pos = 0;
+	f->name = name;
+	f->call_lineno = (!in_memory_expansion()) ? lineno : exp_stack[exp_top - 1].call_lineno;
+	f->is_macro = is_macro;
 	exp_top++;
+}
+
+static void
+push_include_file(const char *filename)
+{
+	FILE *fp = NULL;
+	char pathbuf[1024];
+	const char *opened = filename;
+	const char *slash;
+	int i;
+
+	if (exp_top >= EXP_DEPTH)
+		fatal("too many nested include/macro levels (%d)", EXP_DEPTH);
+
+	if (filename[0] == '/') {
+		fp = fopen(filename, "r");
+	} else {
+		if (current_filepath != NULL) {
+			slash = strrchr(current_filepath, '/');
+			if (slash != NULL) {
+				fp = open_in_dir(current_filepath, (size_t)(slash - current_filepath),
+						 filename, pathbuf, sizeof(pathbuf));
+				if (fp != NULL)
+					opened = pathbuf;
+			}
+		}
+		if (fp == NULL)
+			fp = fopen(filename, "r");
+		for (i = 0; fp == NULL && i < nincpaths; i++) {
+			fp = open_in_dir(incpaths[i], strlen(incpaths[i]),
+					 filename, pathbuf, sizeof(pathbuf));
+			if (fp != NULL)
+				opened = pathbuf;
+		}
+	}
+	if (!fp)
+		fatal("cannot open %s", filename);
+
+	struct exp_frame *f = &exp_stack[exp_top];
+	memset(f, 0, sizeof(*f));
+	f->fp = fp;
+	f->saved_lineno = lineno + 1;
+	f->saved_module = modulename;
+	f->saved_filepath = current_filepath;
+	exp_top++;
+
+	current_filepath = remember(opened);
+	slash = strrchr(current_filepath, '/');
+	modulename = slash ? slash + 1 : current_filepath;
+	lineno = 1;
 }
 
 static void
@@ -285,16 +381,27 @@ pop_expansion(void)
 	if (exp_top <= 0)
 		return;
 	exp_top--;
-	free(exp_stack[exp_top].buf);
-	exp_stack[exp_top].buf = NULL;
-	if (exp_top == 0)
-		lineno = exp_stack[0].call_lineno + 1;
+	struct exp_frame *f = &exp_stack[exp_top];
+	if (f->fp != NULL) {
+		fclose(f->fp);
+		f->fp = NULL;
+		lineno = f->saved_lineno;
+		modulename = f->saved_module;
+		current_filepath = f->saved_filepath;
+	} else {
+		free(f->buf);
+		f->buf = NULL;
+		if (!in_memory_expansion())
+			lineno = f->call_lineno + 1;
+	}
 }
 
 static void
 exit_current_macro(void)
 {
 	while (exp_top > 0) {
+		if (exp_stack[exp_top - 1].fp != NULL)
+			break;
 		int was_macro = exp_stack[exp_top - 1].is_macro;
 		pop_expansion();
 		if (was_macro)
@@ -303,7 +410,7 @@ exit_current_macro(void)
 	serror(".exitm outside of macro expansion");
 }
 
-/* Read one raw line from top of expansion stack or FILE *input.
+/* Read one raw line from top of unified input stack or top-level FILE *input.
  * Returns 1 if a line was read (stored in sb, including trailing '\n' if present),
  * or 0 on EOF. */
 static int
@@ -312,6 +419,22 @@ read_raw_line(struct sbuf *sb)
 	sb_init(sb);
 	while (exp_top > 0) {
 		struct exp_frame *f = &exp_stack[exp_top - 1];
+		if (f->fp != NULL) {
+			int c = getc(f->fp);
+			if (c == EOF) {
+				pop_expansion();
+				continue;
+			}
+			for (;;) {
+				sb_putc(sb, (char)c);
+				if (c == '\n')
+					break;
+				c = getc(f->fp);
+				if (c == EOF)
+					break;
+			}
+			return 1;
+		}
 		if (f->pos >= f->len) {
 			pop_expansion();
 			continue;
@@ -885,7 +1008,7 @@ collect_block(int is_macro, size_t *out_len)
 			sb_free(&body);
 			fatal(is_macro ? "unterminated .macro definition" : "unterminated .rept/.irp block");
 		}
-		if (exp_top == 0)
+		if (!in_memory_expansion())
 			extra_lines++;
 		if (is_macro ? is_macro_start_line(line.data) : is_rept_start_line(line.data)) {
 			depth++;
@@ -899,7 +1022,7 @@ collect_block(int is_macro, size_t *out_len)
 		sb_putn(&body, line.data, line.len);
 		sb_free(&line);
 	}
-	if (exp_top == 0)
+	if (!in_memory_expansion())
 		lineno += extra_lines;
 	*out_len = body.len;
 	return body.data ? body.data : strdup("");
@@ -1460,7 +1583,32 @@ process_line(const char *line)
 	if (!cond_active())
 		return 1;
 
-	/* 2. .error / .warning */
+	/* 2. .include (and COMPAT_MPASM INCLUDE) */
+	if (ci_eq(w1, ".include")
+#ifdef COMPAT_MPASM
+	    || ci_eq(w1, "include")
+#endif
+	) {
+		strip_comment_trim(p, clean, sizeof(clean));
+		const char *fn = skip_ws(clean);
+		size_t fl = strlen(fn);
+		char unq[1024];
+		if (fl >= 2 && ((fn[0] == '"' && fn[fl - 1] == '"') ||
+				(fn[0] == '<' && fn[fl - 1] == '>'))) {
+			size_t n = fl - 2;
+			if (n >= sizeof(unq)) n = sizeof(unq) - 1;
+			memcpy(unq, fn + 1, n);
+			unq[n] = '\0';
+			fn = unq;
+		}
+		if (fn[0] == '\0')
+			serror(".include requires filename");
+		else
+			push_include_file(fn);
+		return 2;	/* consumed and switched file; do not emit '\n' */
+	}
+
+	/* 3. .error / .warning */
 	if (ci_eq(w1, ".error") || ci_eq(w1, ".warning")) {
 		strip_comment_trim(p, clean, sizeof(clean));
 		const char *msg = skip_ws(clean);
@@ -1628,10 +1776,12 @@ macro_nextchar(void)
 			sb_free(&line);
 			return 0;
 		}
-		if (process_line(line.data)) {
+		int rc = process_line(line.data);
+		if (rc != 0) {
 			sb_free(&line);
-			/* Return a single newline for top-level directive lines so lineno advances */
-			if (exp_top == 0) {
+			/* Return a single newline for top-level/file directive lines so lineno advances
+			 * (except rc == 2 for .include which already switched to line 1 of the new file) */
+			if (rc == 1 && !in_memory_expansion()) {
 				cur_line = strdup("\n");
 				cur_len = 1;
 				cur_pos = 0;
@@ -1651,12 +1801,6 @@ macro_eof_check(void)
 		serror("unterminated .if block at end of file");
 		cond_top = 0;
 	}
-}
-
-void
-macro_flush_line(void)
-{
-	cur_pos = cur_len;
 }
 
 void
