@@ -739,7 +739,7 @@ hash(const char* p)
 	h = 0;
 	while ((c = *p++)) {
 		h <<= 2;
-#ifdef IGNORECASE
+#if defined(IGNORECASE) || defined(IGNORECASE_KEYWORDS)
 		h += tolower(c);
 #else
 		h += c;
@@ -753,7 +753,7 @@ static int
 strcompare(const char *s1, const char *s2)
 {
 	DPRINTF(("comparing \"%s\" with \"%s\"\n", s1, s2));
-#ifdef IGNORECASE
+#if defined(IGNORECASE) || defined(IGNORECASE_KEYWORDS)
 	while (*s1 && *s2) {
 		int a = tolower(*s1++);
 		int b = tolower(*s2++);

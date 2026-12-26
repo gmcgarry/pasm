@@ -28,7 +28,7 @@
 #define PASS_SYMB       (pass != PASS_1)
 #define PASS_RELO       (pass != PASS_1)
 
-#define IGNORECASE
+#define IGNORECASE_KEYWORDS
 
 /*
 #define WORDS_REVERSED
@@ -47,7 +47,6 @@
 #define ASC_COMMENT     ';'
 #define CTRL(x)         ((x) & 037)
 #define ISALPHA(c)      (isalpha(c) || (c) == '_' || (c) == '.' || (c) == '$')
-#define ISALNUM(c)      (isalnum(c) || (c) == '_')
 
 #define DEFAULT_SECTION (1)
 
