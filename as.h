@@ -383,6 +383,16 @@ int	 yylex(void);
 int	 hash(const char *);
 int	 nextchar(void);
 
+/* macro.c */
+int	 macro_nextchar(void);
+void	 macro_define_sym(const char *);
+void	 macro_apply_defines(void);
+const char *macro_active_name(void);
+long	 macro_active_lineno(void);
+void	 macro_eof_check(void);
+void	 macro_reset(void);
+void	 macro_flush_line(void);
+
 /* misc.c */
 VALUE_T	 load(const item_t *);
 int	 store(item_t *, VALUE_T);

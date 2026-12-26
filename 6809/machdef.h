@@ -34,6 +34,7 @@
  */
 
 #define COMPAT
+#define COMPAT_MOTOROLA
 
 #define	THREE_PASS	/* branch and offset optimization */
 #define	LISTING		/* enable listing facilities */

@@ -42,6 +42,7 @@
 #define COMPAT
 #define COMPAT_GAS		/* for PCC */
 #define COMPAT_ELF		/* for PCC */
+#define COMPAT_MOTOROLA
 
 #define	THREE_PASS		/* branch and offset optimization */
 #define	BYTES_REVERSED		/* high order byte has lowest address */

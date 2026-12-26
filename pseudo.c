@@ -387,6 +387,7 @@ push_include(const char* filename)
 	slash = strrchr(current_filepath, '/');
 	modulename = slash ? slash + 1 : current_filepath;
 	lineno = 1;
+	macro_flush_line();
 	input = fp;
 }
 

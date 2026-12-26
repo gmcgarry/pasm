@@ -103,6 +103,7 @@ static void commfinish(void);
 
 
 const char *aoutpath = "a.out";
+static int eflag = 0;
 
 extern int nsect;
 extern int nsymb;
@@ -155,7 +156,8 @@ usage(void)
 	printf("  -s[octal]   Symbol table verbosity\n");
 	printf("  -w          Suppress warnings\n");
 	printf("  -W / -Wall  Enable extra warnings (e.g. unused local symbols)\n");
-	printf("  -D          Enable parser debug trace\n");
+	printf("  -D[sym[=v]] Define symbol for .if/.ifdef (bare -D enables parser debug)\n");
+	printf("  -E          Preprocess / expand macros only and print to stdout\n");
 	printf("  -v          Print version banner\n");
 	printf("  -h          Print this help and exit\n");
 	stop();
@@ -194,9 +196,16 @@ main(int argc, char **argv)
 			mflag(argv[i]);
 			break;
 		case 'D':
+			if (*p != '\0') {
+				macro_define_sym(p);
+				break;
+			}
 #ifdef YYDEBUG
 			yydebug = 1;
 #endif
+			break;
+		case 'E':
+			eflag = 1;
 			break;
 		case 'F':
 			if (*p != '\0') {
@@ -307,6 +316,33 @@ pass_1(int argc, char **argv)
 		listfile = tmpfile();
 #endif
 	lexinit();
+	macro_apply_defines();
+	if (eflag) {
+		while (--argc >= 0) {
+			p = *argv++;
+			if (p == 0)
+				continue;
+			if (p[0] == '-' && p[1] == '\0') {
+				input = stdin;
+				current_filepath = NULL;
+				newmodule("STDIN");
+			} else {
+				if ((input = fopen(p, "r")) == NULL)
+					fatal("cannot open %s", p);
+				current_filepath = p;
+				newmodule(p);
+			}
+			peekc = -1;
+			int ch;
+			while ((ch = nextchar()) != 0)
+				putchar(ch);
+			macro_eof_check();
+			macro_reset();
+			if (input != stdin)
+				fclose(input);
+		}
+		exit(nerrors != 0);
+	}
 	machstart(PASS_1);
 	while (--argc >= 0) {
 		p = *argv++;
@@ -347,6 +383,8 @@ parse(const char *s)
 	newmodule(s);
 	peekc = -1;
 	yyparse();
+	macro_eof_check();
+	macro_reset();
 
 	/*
 	 * Check for undefined symbols, convert to external symbols

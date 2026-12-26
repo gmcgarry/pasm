@@ -366,5 +366,130 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+# Phase 1: Conditionals (.if/.elseif/.else/.endif, .ifdef/.ifndef, -D, .error)
+printf '.if MODE == 1\n.byte 0x11\n.elseif MODE == 2\n.byte 0x22\n.else\n.byte 0x33\n.endif\n.ifdef FLAG\n.byte 0xAA\n.endif\n.ifndef NOFLAG\n.byte 0xBB\n.endif\n.if 0\nthis is invalid syntax!\n.endif\n' > "$TMPDIR/cond.s"
+if ./pasm-i386 -DMODE=2 -DFLAG -F bin -o "$TMPDIR/cond.bin" "$TMPDIR/cond.s" 2>"$TMPDIR/err"; then
+	got=$(od -An -tx1 -v "$TMPDIR/cond.bin" | tr -d ' \n')
+	if [ "$got" = "22aabb" ]; then
+		echo "PASS [macro/conditionals]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [macro/conditionals]: got $got expected 22aabb"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [macro/conditionals]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+printf '.error "boom"\n' > "$TMPDIR/errdir.s"
+if ./pasm-i386 -F bin -o "$TMPDIR/errdir.bin" "$TMPDIR/errdir.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [macro/error-directive]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+elif grep -q "boom" "$TMPDIR/err"; then
+	echo "PASS [macro/error-directive]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [macro/error-directive]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+# Phase 2: Repeats (.rept, .irp, .irpc)
+check_bin i386 "macro/repeats" ".rept 3
+.byte 0x90
+.endr
+.irp v, 1, 2, 3
+.byte \\v
+.endr
+.irpc c, AB
+.byte '\\c'
+.endr" "9090900102034142"
+
+# Phase 3: Native macros (params, defaults, :req, :vararg, \@, \#, \(), .ifb, .exitm, .purgem)
+check_bin i386 "macro/native" ".macro emit2b a:req, b=0x55
+.byte \\a, \\b
+.endm
+.macro emit_list first, rest:vararg
+.byte \\first
+.ifnb \\rest
+.byte \\rest
+.endif
+.endm
+.macro uniq_lbl
+L_\\@:
+.byte \\#
+.endm
+.macro early x
+.byte \\x
+.exitm
+.byte 0xFF
+.endm
+emit2b 0x10
+emit2b 0x20, 0x30
+emit_list 1, 2, 3
+uniq_lbl a, b
+uniq_lbl c
+early 0x77
+.purgem early" "10552030010203020177"
+
+# Macro error diagnostics & keyword-redefinition rejection
+printf '.macro nop\n.byte 1\n.endm\n' > "$TMPDIR/redef.s"
+if ./pasm-i386 -F bin -o "$TMPDIR/redef.bin" "$TMPDIR/redef.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [macro/reject-keyword]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+elif grep -q "cannot redefine keyword" "$TMPDIR/err"; then
+	echo "PASS [macro/reject-keyword]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [macro/reject-keyword]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+printf '.macro badm\n.byte undef_in_macro\n.endm\nbadm\n' > "$TMPDIR/inmac.s"
+if ./pasm-i386 -F bin -o "$TMPDIR/inmac.bin" "$TMPDIR/inmac.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [macro/error-context]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+else
+	echo "PASS [macro/error-context]"
+	PASS=$((PASS + 1))
+fi
+
+# Phase 4: COMPAT_* dialect conformance (aarch64 Apple, 68k Motorola, avr AVRASM, 8080 Intel)
+check_bin aarch64 "macro/dialect-apple" ".macro addimm dst, src, imm
+add \$dst, \$src, #\$imm
+.endmacro
+addimm x0, x1, 42" "20a80091"
+
+check_bin 68k "macro/dialect-motorola" "ld2 MACRO
+moveq #\\1, d0
+moveq #NARG, d1
+MEXIT
+nop
+ENDM
+ld2 7, 9" "70077202"
+
+check_bin avr "macro/dialect-avrasm" ".MACRO load2
+ldi @0, @1
+.ENDMACRO
+load2 r16, 0x42" "02e4"
+
+check_bin 8080 "macro/dialect-intel" "emitpair MACRO a, b
+LOCAL skip
+jmp skip
+skip:
+.byte a, b
+ENDM
+emitpair 0x11, 0x22" "c303001122"
+
+# Phase 5: -E macro-expanded source dump
+printf '.macro b2 x\n.byte \\x, \\x\n.endm\nb2 0x42\n' > "$TMPDIR/exp.s"
+if ./pasm-i386 -E "$TMPDIR/exp.s" | grep -q '\.byte 0x42, 0x42'; then
+	echo "PASS [macro/dump-E]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [macro/dump-E]"
+	FAIL=$((FAIL + 1))
+fi
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

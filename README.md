@@ -79,7 +79,8 @@ pasm-<arch> [options] input.s [...]
 | `-s[onum]` | Control symbol table verbosity (octal bitmask). |
 | `-w` | Suppress assembler warnings. |
 | `-W` / `-Wall` | Enable extra assembler diagnostics (e.g., unused local symbols). |
-| `-D` | Enable parser debug output (when built with `YYDEBUG=1`). |
+| `-D<sym>[=<val>]` | Define a symbol for `.if`/`.ifdef` (bare `-D` enables parser debug trace when built with `YYDEBUG=1`). |
+| `-E` | Preprocess and expand conditionals/repeats/macros only, writing expanded source to stdout. |
 | `-v` | Print version and target banner. |
 | `-h` | Print usage summary and exit. |
 
@@ -121,7 +122,8 @@ Target backends may define additional syntax and compatibility directives (such 
 - **Data:** `.byte`, `.word`, `.dword`, `.long`, `.quad`, `.ascii`, `.asciz`, `.string`, `.zero`, `.fill`, `.space`
 - **Location & Alignment:** `.org`, `.base`, `.align`, `.seek` (plus `.p2align`, `.balign` when `COMPAT_GAS` is enabled)
 - **Sections & Symbols:** `.sect`, `.section`, `.comm`, `.equ`, `.set`, `.local`, `.export`, `.extern`, `.define` (plus `.global`/`.globl`, `.weak`, `.size`, `.type` under `COMPAT_GAS`)
-- **Control & Misc:** `.include`, `.radix`, `.assert`, `.list`, `.nolist`, `.message`, `.end`
+- **Control & Misc:** `.include`, `.radix`, `.assert`, `.list`, `.nolist`, `.message`, `.error`, `.warning`, `.end`
+- **Conditionals, Repeats & Macros:** `.if`/`.elseif`/`.else`/`.endif`, `.ifdef`/`.ifndef`, `.ifb`/`.ifnb`, `.rept`/`.irp`/`.irpc`/`.endr`, `.macro`/`.endm`/`.exitm`/`.purgem` (with `\param`, `\1`–`\9`, `\@`, `\#`, `\()`, `\\`, defaults, `:req`, `:vararg`, plus `COMPAT_*`-gated dialect spellings).
 
 Expressions follow C-style operator precedence, `.` refers to the current location counter, and local numeric labels (`0:`–`9:`) can be referenced with `Nf` (forward) and `Nb` (backward).
 

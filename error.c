@@ -67,11 +67,16 @@ static void diag(const char *, const char *, va_list) PASM_PRINTF(2, 0);
 static void
 diag(const char* tail, const char* s, va_list ap)
 {
+	const char *mname = macro_active_name();
 	fflush(stdout);
-	if (modulename)
-		fprintf(stderr, "\"%s\", line %ld: ", modulename, lineno);
-	else
+	if (modulename) {
+		if (mname)
+			fprintf(stderr, "\"%s\", line %ld (in macro '%s'): ", modulename, macro_active_lineno(), mname);
+		else
+			fprintf(stderr, "\"%s\", line %ld: ", modulename, lineno);
+	} else {
 		fprintf(stderr, "%s: ", progname);
+	}
 	vfprintf(stderr, s, ap);
 	fprintf(stderr, "%s", tail);
 }

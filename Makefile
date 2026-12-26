@@ -43,6 +43,7 @@ CORE_SRC  := \
 	error.c \
 	file.c \
 	keywords.c \
+	macro.c \
 	main.c \
 	misc.c \
 	out.c \

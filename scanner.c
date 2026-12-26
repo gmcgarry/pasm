@@ -357,12 +357,8 @@ nextchar(void)
 		peekc = -1;
 		return c;
 	}
-	if ((c = getc(input)) == EOF)
+	if ((c = macro_nextchar()) == 0)
 		return 0;
-#if 0
-	if (!isascii(c))
-		fatal("non-ascii character");
-#endif
 #ifdef LISTING
 	if (listflag & 0440)
 		putc(c, listfile);
