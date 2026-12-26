@@ -52,6 +52,7 @@ static int innumber(int);
 static int instring(int);
 static int inescape(void);
 static int infbsym(const char*);
+static int strcompare(const char *, const char *);
 
 static void putval(int c);
 static int getval(int c);
@@ -70,8 +71,17 @@ lexinit()
 	extern item_t keytab[];
 
 	item_t *ip;
-	for (ip = keytab; ip->i_type; ip++)
-		item_insert(ip, H_KEY+hash(ip->i_name));
+	for (ip = keytab; ip->i_type; ip++) {
+		int h = H_KEY + hash(ip->i_name);
+		item_t *p;
+		for (p = hashtab[h]; p != 0; p = p->i_next) {
+			if (strcompare(ip->i_name, p->i_name) == 0) {
+				warning("duplicate keyword \"%s\"", ip->i_name);
+				break;
+			}
+		}
+		item_insert(ip, h);
+	}
 }
 
 int

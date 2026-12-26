@@ -349,6 +349,12 @@ int	pop_include();
 
 
 /* scanner.c */
+#ifndef ISALPHA
+#define ISALPHA(c)	(isalpha(c) || (c) == '_' || (c) == '.')
+#endif
+#ifndef ISALNUM
+#define ISALNUM(c)	(isalnum(c) || (c) == '_')
+#endif
 int	 hash(const char *);
 int	 nextchar(void);
 
