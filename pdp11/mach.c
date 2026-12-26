@@ -84,7 +84,7 @@ op1(int mode)
 		if (rflag != 0 && PASS_RELO)
 			newrelo(exp_1.typ, RELO2|relpc);
 #endif
-		emit2(exp_1.val);
+		emit2((int)exp_1.val);
 		im1flag = 0;
 	}
 }
@@ -107,7 +107,7 @@ op2(int mode)
 		if (rflag != 0 && PASS_RELO)
 			newrelo(exp_2.typ, RELO2|relpc);
 #endif
-		emit2(exp_2.val);
+		emit2((int)exp_2.val);
 		im2flag = 0;
 	}
 }
@@ -121,7 +121,7 @@ branch(int opc,expr_t exp)
 
 	if (pass >= PASS_2 && (adj & 1))
 		serror("odd branch target");
-	eval = adj >> 1;
+	eval = (int)(adj >> 1);
 	sm = fitb(eval);
 	if (((exp.typ & S_SCTMASK) != DOTSCT) && pass >= PASS_2)
 		 sm = 0;
@@ -142,7 +142,7 @@ ejump(int opc, expr_t exp)
 		VALUE_T adj = adjust(exp);
 		if (pass >= PASS_2 && (adj & 1))
 			serror("odd branch target");
-		eval = adj >> 1;
+		eval = (int)(adj >> 1);
 	}
 	sm = fitb(eval);
 	if ((exp.typ & S_SCTMASK) != DOTSCT) {
@@ -180,7 +180,7 @@ sob(int reg, expr_t exp)
 		exp.val = (-adj) >> 1;
 	}
 	fit(fit6(exp.val));
-	emit2( OPSOB | (reg << 6) | exp.val);
+	emit2( OPSOB | (reg << 6) | (int)exp.val);
 }
 
 int
@@ -192,7 +192,7 @@ jump(int opc,int opr)
 	if (opr==067) {
 		int sm = 0;
 
-		val = adjust(exp_1) >> 1;
+		val = (int)(adjust(exp_1) >> 1);
 		if (fitb(val) && (exp_1.typ & S_SCTMASK) == DOTSCT) {
 			sm = 1;
 		}

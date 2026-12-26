@@ -68,15 +68,15 @@ branch(int opc, expr_t exp)
 		emit1(dist);
 	} else {
 		emit1(opc);
-		emit2(exp.val);
+		emit2((int)exp.val);
 	}
 */
 	emit1(opc);
 	if ((opc & 0xC0) == 0xC0) { 
 		/* fit(fitx(exp.val,16)); */
-		emit2(exp.val);
+		emit2((int)exp.val);
 	} else {
-		int v = exp.val - (DOTVAL & ~255);
+		int v = (int)(exp.val - (DOTVAL & ~255));
 		fit(fitx(v,8));
 		emit1(v);
 	}

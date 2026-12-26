@@ -272,7 +272,7 @@ void
 emit_jmpop(int op, expr_t exp)
 {
 	int offbits;
-	int off = ((exp.typ & S_SCTMASK) == S_ABS) ? exp.val : (exp.val >> 1);
+	int off = (int)(((exp.typ & S_SCTMASK) == S_ABS) ? exp.val : (exp.val >> 1));
 
 	if (pic_isa == PIC12)
 		offbits = (op == OP_CALL) ? 8 : 9;
@@ -376,6 +376,6 @@ machfinish(int passno)
 	(void)passno;
 	/* write config at absolute 2 * config_addr regardless of s_base */
 	sect[DOTSCT].s_base = 0;
-	DOTVAL = 2 * config_addr;
+	DOTVAL = (ADDR_T)(2 * config_addr);
 	emit2(config_word);
 }

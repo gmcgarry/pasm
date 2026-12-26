@@ -79,7 +79,7 @@ branch(int opc, expr_t exp)
 	int sm, saving;
 #endif
 
-	dist = exp.val - (DOTVAL + 2);
+	dist = (int)(exp.val - (DOTVAL + 2));
 	if (PASS_RELO && dist > 0 && !(exp.typ & S_DOT))
 		dist -= sect[DOTSCT].s_gain;
 #ifdef AUTOCONVERT_LONG_BRANCHES

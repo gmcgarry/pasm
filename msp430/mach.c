@@ -74,5 +74,5 @@ constant(expr_t exp)
 		fatal("something went wrong");
 	}
 	/* encoded as @PC+ val */
-	return (exp.val<<16)|(0x0<<8)|0x30;
+	return ((unsigned int)exp.val << 16) | (0x0U << 8) | 0x30U;
 }

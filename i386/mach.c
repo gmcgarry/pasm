@@ -178,16 +178,16 @@ ea_1_16(int param)
 		if (reg_1 == 6 || (reg_1 & 040)) {
 			RELOMOVE(relonami, rel_1);
 			newrelo(exp_1.typ, RELO2);
-			emit2(exp_1.val);
+			emit2((int)exp_1.val);
 		}
 		break;
 	case 1:
-		emit1(exp_1.val);
+		emit1((int)exp_1.val);
 		break;
 	case 2:
 		RELOMOVE(relonami, rel_1);
 		newrelo(exp_1.typ, RELO2);
-		emit2(exp_1.val);
+		emit2((int)exp_1.val);
 		break;
 	}
 }
@@ -255,7 +255,7 @@ ea_2(int param)
 int
 checkscale(ADDR_T val)
 {
-	int v = val;
+	int v = (int)val;
 
 	if (!address_long) {
 		serror("scaling not allowed in 16-bit mode");

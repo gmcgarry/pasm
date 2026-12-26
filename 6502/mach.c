@@ -70,7 +70,7 @@ branch(int opc, expr_t exp)
 {
 	int dist;
 
-	dist = exp.val - (DOTVAL + 2);
+	dist = (int)(exp.val - (DOTVAL + 2));
 	if (PASS_RELO && dist > 0 && !(exp.typ & S_DOT))
 		dist -= sect[DOTSCT].s_gain;
 	if (small(fitb(dist) && (exp.typ & ~S_DOT) == DOTSCT, opc == 0x80 ? 1 : 3)) {
@@ -83,7 +83,7 @@ branch(int opc, expr_t exp)
 		}
 		emit1(0x4C);		/* ... far jump. */
 		newrelo(exp.typ, RELO2);
-		emit2(exp.val);
+		emit2((int)exp.val);
 	}
 }
 
@@ -96,13 +96,13 @@ bbranch(int opc, expr_t zp, expr_t label)
 	if (PASS_RELO && lowb(zp.val) != zp.val)
 		serror("bad zp memref");
 
-	dist = label.val - (DOTVAL + 3);
+	dist = (int)(label.val - (DOTVAL + 3));
 	if (PASS_RELO && dist > 0 && !(label.typ & S_DOT))
 		dist -= sect[DOTSCT].s_gain;
 	if (PASS_RELO && !fitb(dist))
 		serror("offset too large");
 	emit1(opc);
-	emit1(zp.val);
+	emit1((int)zp.val);
 	emit1(dist);
 }
 #endif
@@ -114,11 +114,11 @@ code(expr_t exp, int opc1, int opc2)
 	int is_local = (exp.typ & S_SCTMASK) == DOTSCT;
 	if (small((is_abs || is_local) && fits_zeropage(exp.val),1)) {
 		emit1(opc1);
-		emit1(exp.val);
+		emit1((int)exp.val);
 	} else {
 		emit1(opc2);
 		newrelo(exp.typ, RELO2);
-		emit2(exp.val);
+		emit2((int)exp.val);
 	}
 }
 

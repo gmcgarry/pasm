@@ -91,7 +91,7 @@ branch(int opc, expr_t exp)
 	else
 		saving = 2;
 
-	dist = exp.val - (DOTVAL + 2);
+	dist = (int)(exp.val - (DOTVAL + 2));
 
 	if (PASS_RELO && dist > 0 && !(exp.typ & S_DOT))
                 dist -= sect[DOTSCT].s_gain;
@@ -151,7 +151,7 @@ offset(int reg, expr_t exp, int ind)
 	if (reg == PC) {
 		int	sm, dist;
 
-		dist = exp.val - (DOTVAL + 2);
+		dist = (int)(exp.val - (DOTVAL + 2));
 		if (PASS_RELO && dist > 0 && !(exp.typ & S_DOT))
                 	dist -= sect[DOTSCT].s_gain;
 		sm = fitb(dist);
@@ -175,14 +175,14 @@ offset(int reg, expr_t exp, int ind)
 			emit1(reg + (exp.val & 037));
 		else if (small(is_abs && -128 <= exp.val && exp.val <= 127, 1)) {
 			emit1(0x88 + reg + ind);
-			emit1(exp.val);
+			emit1((int)exp.val);
 		} else {
 			emit1(0x89 + reg + ind);
 #ifdef RELOCATION
 			if (rflag != 0 && PASS_RELO)
 				newrelo(exp.typ, RELO2|RELBR);
 #endif
-			emit2(exp.val);
+			emit2((int)exp.val);
 		}
 	}
 }

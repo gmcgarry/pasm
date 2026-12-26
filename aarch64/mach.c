@@ -233,7 +233,7 @@ emit_logic_imm(int opc, int rd, int rn, uint64_t imm)
 		serror("bic/orn/eon/bics do not support immediate operand");
 	if (IS_SP(rd) && opc == 6)
 		serror("sp not valid as destination for ands immediate");
-	if (!encode_bitmask(sf, imm, &n, &immr, &imms)) {
+	if (!encode_bitmask((int)sf, imm, &n, &immr, &imms)) {
 		serror("invalid logical bitmask immediate");
 		return;
 	}
@@ -317,7 +317,7 @@ emit_mov_imm(int rd, int64_t val)
 	/* Try ORR rd, zr, #bitmask */
 	{
 		uint32_t n, immr, imms;
-		if (encode_bitmask(sf, uval, &n, &immr, &imms)) {
+		if (encode_bitmask((int)sf, uval, &n, &immr, &imms)) {
 			emit4((sf << 31) | (1U << 29) | (0x24U << 23) |
 			      (n << 22) | (immr << 16) | (imms << 10) |
 			      (31U << 5) | (uint32_t)REG_NUM(rd));
@@ -599,7 +599,7 @@ emit_ldst(int flags, int rt, const struct a64_mem *m)
 		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
 	} else if (m->mode == AM_UOFF) {
-		int64_t scale = 1LL << size;
+		int64_t scale = (int64_t)1 << size;
 		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
 			off &= 0xFFF;
 		if (off < 0 || (off & (scale - 1)) != 0 || (off >> size) > 4095)
@@ -655,7 +655,7 @@ emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m)
 {
 	uint32_t opc = IS_64(rt1) ? 2U : 0U;
 	int shift = IS_64(rt1) ? 3 : 2;
-	int64_t scale = 1LL << shift;
+	int64_t scale = (int64_t)1 << shift;
 	int64_t off = m->exp.val;
 	uint32_t mode_bits;
 
@@ -698,7 +698,7 @@ emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
 		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	} else if (m->mode == AM_UOFF) {
-		int64_t scale = 1LL << shift;
+		int64_t scale = (int64_t)1 << shift;
 		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
 			off &= 0xFFF;
 		if (off < 0 || (off & (scale - 1)) != 0 || (off >> shift) > 4095)
@@ -721,7 +721,7 @@ emit_ldpstp_fp(int is_load, int ft1, int ft2, const struct a64_mem *m)
 {
 	uint32_t opc = IS_128(ft1) ? 2U : (IS_64(ft1) ? 1U : 0U);
 	int shift = IS_128(ft1) ? 4 : (IS_64(ft1) ? 3 : 2);
-	int64_t scale = 1LL << shift;
+	int64_t scale = (int64_t)1 << shift;
 	int64_t off = m->exp.val;
 	uint32_t mode_bits;
 

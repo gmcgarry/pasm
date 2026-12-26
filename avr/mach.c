@@ -55,7 +55,7 @@ setdevice(const char *name)
 void
 branch(int opc, expr_t exp)
 {
-	int distw = (exp.val - (DOTVAL + 2)) / 2;
+	int distw = (int)((exp.val - (DOTVAL + 2)) / 2);
 	int same_sect = ((exp.typ & S_SCTMASK) == DOTSCT);
 	int sm1, sm2, s1, s2;
 
@@ -73,7 +73,7 @@ branch(int opc, expr_t exp)
 		emit2((opc ^ 0x400) | (0x1 << 3));
 		emit2(0xc000 | ((distw - 1) & 0x0fff)); /* RJMP */
 	} else {
-		int waddr = exp.val >> 1;
+		int waddr = (int)(exp.val >> 1);
 		emit2((opc ^ 0x400) | (0x02 << 3));
 		newrelo(exp.typ, RELO4);
 		emit2(0x940c | ((waddr >> 13) & 0x1f0) | ((waddr >> 16) & 0x01));
@@ -84,7 +84,7 @@ branch(int opc, expr_t exp)
 void
 jump(int opc, expr_t exp)
 {
-	int distw = (exp.val - (DOTVAL + 2)) / 2;
+	int distw = (int)((exp.val - (DOTVAL + 2)) / 2);
 	int same_sect = ((exp.typ & S_SCTMASK) == DOTSCT);
 	int sm;
 
@@ -101,7 +101,7 @@ jump(int opc, expr_t exp)
 			opc = 0xd000;
 		emit2(opc | (distw & 0x0fff));
 	} else {
-		int waddr = exp.val >> 1;
+		int waddr = (int)(exp.val >> 1);
 		if (opc == 0xc000 || opc == 0x940c) /* RJMP/JMP */
 			opc = 0x940c;
 		else if (opc == 0xd000 || opc == 0x940e) /* RCALL/CALL */

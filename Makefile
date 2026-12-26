@@ -102,7 +102,7 @@ $(BUILDDIR)/%.o: %.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.
 	$(CC) $(CFLAGS) -Wconversion -c $< -o $@
 
 $(MACH_OBJ): $(MACH)/mach.c $(BUILDDIR)/y.tab.h $(HDRS) $(MACH)/machdef.h $(MACH)/mach.h
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -Wconversion -c $< -o $@
 
 install: pasm-$(MACH)
 	$(INSTALL) -d $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)

@@ -65,14 +65,14 @@ emit_addr8(const expr_t *e)
 	if (pass == PASS_3 && (e->val < -128 || e->val > 255))
 		serror("8-bit value out of range");
 	newrelo(e->typ, RELO1);
-	emit1(e->val);
+	emit1((int)e->val);
 }
 
 static void
 emit_addr16(const expr_t *e)
 {
 	newrelo(e->typ, RELO2 | RELBR);
-	emit2(e->val);
+	emit2((int)e->val);
 }
 
 void
@@ -105,7 +105,7 @@ branch(int opc, expr_t exp, expr_t cell)
 	DPRINTF(("opcode = 0x%02x\n", opc));
 	DPRINTF(("DOTVAL=0x%04x exp=0x%04x, cell=0x%04x\n", DOTVAL, exp.val, cell.val));
 
-	dist = exp.val - (DOTVAL + 2);
+	dist = (int)(exp.val - (DOTVAL + 2));
 	DPRINTF(("dist = %d\n", dist));
 	if ((opc & 0xf0) == 0) { /* bitbranch */
 		if (opc & 0xff00)
@@ -127,8 +127,8 @@ branch(int opc, expr_t exp, expr_t cell)
 		emit1(opc);
 		if ((opc & 0xF0) == 0) {	/* bit branch */
 			if (opc & 0xff00)
-				emit1(cell.val>>8);
-			emit1(cell.val);
+				emit1((int)(cell.val >> 8));
+			emit1((int)cell.val);
 		}
 #ifdef RELOCATION
 		newrelo(exp.typ, RELPC|RELO1);
@@ -143,8 +143,8 @@ branch(int opc, expr_t exp, expr_t cell)
 				emit1(opc ^ 1);
 				if ((opc & 0xF0) == 0) { /* bitbranch */
 					if (opc & 0xff00)
-						emit1(cell.val>>8);
-					emit1(cell.val);
+						emit1((int)(cell.val >> 8));
+					emit1((int)cell.val);
 				}
 				emit1(3);
 			}
@@ -153,7 +153,7 @@ branch(int opc, expr_t exp, expr_t cell)
 #ifdef RELOCATION
 		newrelo(exp.typ, RELPC|RELO2|RELBR);
 #endif
-		emit2(exp.val);
+		emit2((int)exp.val);
 	}
 }
 

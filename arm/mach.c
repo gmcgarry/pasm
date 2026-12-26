@@ -258,10 +258,10 @@ word_t
 calcoffset(ADDR_T val)
 {
 	if((val & 0xFFFFF000) == 0)
-		return(val|0x00800000);
+		return((unsigned int)val | 0x00800000U);
 	val *= -1;
 	if((val & 0xFFFFF000) == 0)
-		return(val);
+		return((unsigned int)val);
 	serror("offset out of range");
 	return(0);
 }
@@ -440,7 +440,7 @@ rotateleft2(ADDR_T *x)
 	*x <<= 2 ;
 	if (bits) {
 		bits >>= 30;
-		*x |= bits;
+		*x |= (long)bits;
 	}
 	return;
 }
@@ -571,7 +571,7 @@ oursmall(int fitsmall, int gain)
 	case PASS_2:
 		if (fitsmall) {
 			sect[DOTSCT].s_gain += gain;
-			*p |= bit;
+			*p |= (char)bit;
 		}
 		return(fitsmall);
 	case PASS_3:

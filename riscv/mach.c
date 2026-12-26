@@ -40,7 +40,7 @@ emit_li(int rd, int64_t val)
 {
 	if (!rv64 || (val >= -2147483648LL && val <= 2147483647LL)) {
 		int32_t v32 = (int32_t)val;
-		int32_t hi = (v32 + 0x800) & 0xFFFFF000;
+		int32_t hi = (int32_t)((uint32_t)(v32 + 0x800) & 0xFFFFF000U);
 		emit4(0x37 | RD(rd) | hi);
 		emit4(0x13 | RD(rd) | RS1(rd) | IMM12I(v32 & 0xFFF));
 		return;
@@ -62,7 +62,7 @@ emit_li(int rd, int64_t val)
 				emit4(0x13 | RD(rd) | RS1(0) | IMM12I(top28 & 0xFFF));
 			} else {
 				int32_t t32 = (int32_t)top28;
-				int32_t thi = (t32 + 0x800) & 0xFFFFF000;
+				int32_t thi = (int32_t)((uint32_t)(t32 + 0x800) & 0xFFFFF000U);
 				emit4(0x37 | RD(rd) | thi);
 				emit4(0x1B | RD(rd) | RS1(rd) | IMM12I(t32 & 0xFFF)); /* addiw */
 			}

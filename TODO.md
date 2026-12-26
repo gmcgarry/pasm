@@ -30,15 +30,6 @@ Design notes: macro expansion must be character/line level in pass 1 (pass 1 wri
 - Add a macro-expanded source dump (`-E` style) for debugging, and tests: macro `@case` blocks in the per-target `isa.test` files plus a macro smoke section covering nesting, defaults, `vararg`, `\@`, recursion-limit errors and error-location reporting.
 - Full survey and rationale: see the macro syntax proposal written for this task (survey of GAS, Motorola/vasm, Intel/MASM, MPASM, AVRASM, ca65 and cpp).
 
-### Driver, Tooling & Infrastructure
-- Extend `--oracle` (and `--fuzz`) in `tests/run_isa.py` to `thumb` (`thumbv7m-none-eabi`) and `mips` (`mips-linux-gnu`) to cross-verify encodings against `clang`.
-- Unlink partial/corrupt output file at `aoutpath` in `stop()` when `nerrors != 0` (e.g. after a `PASS_3` error) once output has been opened.
-- Fix `push_include()` in `pseudo.c` resetting `lineno = 0` so errors on line 1 of an `.include`d file report `line 1` instead of `line 0`.
-
-### Code Quality & Compiler Strictness
-- Fix latent heap-overflow bug in `symtab.c:new_string()`: `malloc(sizeof(strtab))` allocates pointer size instead of `sizeof(strtab_t)`, and `strncpy(strtab->buf, s, len)` always overwrites offset 0 instead of advancing `p` (will trigger once ELF uses `strtab`).
-- Extend `-Wconversion` beyond core (`CORE_OBJ`, already enabled) to per-target backends (`MACH_OBJ`), and consider an unsigned `word_t` per target where backends compare `unsigned` against `short` in generated `parser.c`.
-
 ---
 
 ## Per-Target Outstanding Work
