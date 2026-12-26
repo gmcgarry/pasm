@@ -21,7 +21,7 @@
 #define ARMv6T2		4
 #define ARMv7		5
 
-extern int isa INIT(ARMv4T);
+extern int isa;
 
 ADDR_T add_literal(ADDR_T v);
 void emit_literals();

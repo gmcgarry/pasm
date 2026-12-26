@@ -42,6 +42,10 @@
 
 extern sect_t sect[];
 
+word_t opcode;
+int success;
+int mode;
+
 void
 mflag(const char* flag)
 {

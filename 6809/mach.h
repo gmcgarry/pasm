@@ -33,25 +33,8 @@
  * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-extern int dpvalue INIT(0);	/* for setdp pseudo-op */
-
-#ifndef extern
+extern int dpvalue;	/* for setdp pseudo-op */
 extern int regbit[];
-#else
-int regbit[] = {	/* push-pull coding */
-	6,	/* D */
-	0x10,	/* X */
-	0x20,	/* Y */
-	0x40,	/* U */
-	0x40,	/* S */
-	0x80,	/* PC */
-	-1, -1,
-	2,	/* A */
-	4,	/* B */
-	1,	/* CC */
-	8,	/* DP */
-};
-#endif
 
 /*
  * Motorola 6809 register names

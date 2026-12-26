@@ -43,6 +43,12 @@
 
 extern sect_t sect[]; /* XXXGJM remove */
 
+struct operand op_1, op_2;
+int rel_1, rel_2;
+int use32 = 1;
+int address_long = 1;
+int operand_long = 1;
+
 char regindex_ind[8][8] = {
 	{ 000,  010,    020,    030,    -1,     050,    060,    070 },
 	{ 001,  011,    021,    031,    -1,     051,    061,    071 },

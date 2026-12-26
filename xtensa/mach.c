@@ -19,12 +19,12 @@
 #include "as.h"
 #include "error.h"
 
-extern int hash(const char* p);
 
 
 /* XXXGJM still cannot use sections with the same names as keywords */
 static item_t literals = { 0, S_UND, 0, ".literals" };
 static item_t litbase = { 0, S_UND, 0, ".litbase" };
+int use_litbase = 0;
 
 void
 mflag(const char* flag)

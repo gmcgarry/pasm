@@ -38,8 +38,8 @@
 
 extern expr_t exp_1, exp_2;
 extern int rel_1, rel_2;
-extern int im1flag INIT(0);
-extern int im2flag INIT(0);
+extern int im1flag;
+extern int im2flag;
 
 void op1(int mode);
 void op2(int mode);

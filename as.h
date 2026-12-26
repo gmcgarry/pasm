@@ -249,23 +249,15 @@ typedef	struct sect sect_t;
  * variable declarations
  */
 
-#ifdef extern
-#define	INIT(x)		= x
-#else
-#define	INIT(x)		/* empty */
-#endif
-
 extern int	curr_token;	/* accessed by target-specific backend */
 
-extern short	pass INIT(PASS_1);
-				/* PASS 1, 2 or 3 */
+extern short	pass;		/* PASS 1, 2 or 3 */
 extern short	peekc;		/* push back symbol (PASS_1) */
 extern short	unresolved;	/* number of unresolved references */
 extern long	lineno;		/* input line number */
 extern short	hllino;		/* high-level language line number */
 extern short	nerrors;	/* terminate at end of pass if set */
-extern short	sflag INIT(SYM_DEF);
-				/* -s option (symbol table info) */
+extern short	sflag;		/* -s option (symbol table info) */
 extern const char	*progname;	/* for error messages */
 extern char	*modulename;	/* for error messages */
 extern common_t	*commons;	/* header of commons list */
@@ -278,7 +270,7 @@ extern short	dflag;		/* -d option (list mode) */
 #endif
 
 #define RELO_UNDEF	0
-extern ADDR_T relonami INIT(RELO_UNDEF);
+extern ADDR_T relonami;
 
 #ifdef THREE_PASS
 extern short	bflag;		/* -b option (no optimizations) */
@@ -323,7 +315,7 @@ extern short	listmode;	/* -d option for current pass */
 extern short	listtemp;	/* listmode if .list seen */
 extern short	listflag;	/* copied from listtemp at '\n' */
 extern short	listcolm;	/* column on output */
-extern short	listeoln INIT(1); /* set by endline, tested by emit1 */
+extern short	listeoln; /* set by endline, tested by emit1 */
 extern FILE	*listfile;	/* copy of source text */
 #endif
 
@@ -434,7 +426,7 @@ typedef Elf32_Sym Elf_Sym;
 #include "mach.h"
 
 #ifndef RELOMOVE
-#ifdef RELOCATIONS
+#ifdef RELOCATION
 #define RELOMOVE(a,b)	{ a = b; b = 0; }
 #else
 #define RELOMOVE(a,b)	/* empty */

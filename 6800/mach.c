@@ -38,7 +38,8 @@
 #include "error.h"
 
 extern sect_t sect[];
-extern int hash(const char *);
+
+int opt_cmos;
 
 item_t bseg = { 0, S_UND, 0, ".bss" };
 item_t dseg = { 0, S_UND, 0, ".data" };

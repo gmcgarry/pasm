@@ -18,7 +18,7 @@
 #include "as.h"
 #include "error.h"
 
-extern int hash(const char *);
+struct mode mode;
 
 item_t cseg = { 0, S_UND, 0, ".cseg" };
 item_t dseg = { 0, S_UND, 0, ".dseg" };

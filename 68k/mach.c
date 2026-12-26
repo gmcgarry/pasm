@@ -82,7 +82,14 @@ unsigned short eamode[] = {
 };
 
 extern sect_t sect[];
-extern int hash(const char *);
+
+int co_id;
+int mrg_1, mrg_2;
+expr_t exp_1, exp_2;
+#ifndef ASLD
+VALUE_T rel_1, rel_2;
+#endif
+int curr_instr;
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 

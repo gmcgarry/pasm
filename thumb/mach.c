@@ -21,10 +21,11 @@
 #include "as.h"
 #include "error.h"
 
+int isa = ARMv4T;
+
 extern sect_t sect[];
 
 extern sect_t sect[];
-extern int hash(const char *);
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 

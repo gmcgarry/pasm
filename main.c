@@ -52,11 +52,46 @@
 
 #include "version.h"
 
-/* this is _very_ dangerous and breaks system headers on macos */
-/* be sure that no system headers are included after this */
-#define extern  /* empty, to force storage allocation */
 #include "as.h"
-#undef extern
+
+int	curr_token;
+short	pass = PASS_1;
+short	peekc;
+short	unresolved;
+long	lineno;
+short	hllino;
+short	nerrors;
+short	sflag = SYM_DEF;
+const char	*progname;
+char	*modulename;
+common_t	*commons;
+short	uflag;
+#ifdef LISTING
+short	dflag;
+#endif
+ADDR_T	relonami = RELO_UNDEF;
+#ifdef THREE_PASS
+short	bflag;
+#endif
+FILE	*input;
+FILE	*tempfile;
+char	*stringbuf;
+int	stringlen;
+ADDR_T	DOTVAL;
+short	DOTSCT;
+item_t	*fb_ptr[4*FB_SIZE];
+#ifdef THREE_PASS
+int	nbits;
+int	bitindex;
+#endif
+#ifdef LISTING
+short	listmode;
+short	listtemp;
+short	listflag;
+short	listcolm;
+short	listeoln = 1;
+FILE	*listfile;
+#endif
 
 #ifdef YYDEBUG
 extern int yydebug;

@@ -37,7 +37,11 @@
 #include "error.h"
 
 extern sect_t sect[];
-extern int hash(const char *);
+
+expr_t exp_1, exp_2;
+int rel_1, rel_2;
+int im1flag = 0;
+int im2flag = 0;
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 
@@ -65,11 +69,15 @@ machfinish(int pass)
 void
 op1(int mode)
 {
+#ifdef RELOCATION
 	int relpc = 0;
+#endif
 	if (im1flag)	{
 		if (mode == 067 || mode == 077) {
 			exp_1.val = adjust(exp_1);
+#ifdef RELOCATION
 			relpc = RELPC;
+#endif
 		}
 #ifdef RELOCATION
 		RELOMOVE(relonami, rel_1);
@@ -84,10 +92,14 @@ op1(int mode)
 void
 op2(int mode)
 {
+#ifdef RELOCATION
 	int relpc = 0;
+#endif
 	if (im2flag)	{
 		if (mode == 067 || mode == 077) {
+#ifdef RELOCATION
 			relpc = RELPC;
+#endif
 			exp_2.val = adjust(exp_2);
 		}
 #ifdef RELOCATION

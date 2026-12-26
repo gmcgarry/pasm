@@ -41,7 +41,22 @@
 #define fitb(x)		((((x) + 0x80) & ~((int)0xFF)) == 0)
 
 extern sect_t sect[];
-extern int hash(const char *);
+
+int dpvalue = 0;
+
+int regbit[] = {	/* push-pull coding */
+	6,	/* D */
+	0x10,	/* X */
+	0x20,	/* Y */
+	0x40,	/* U */
+	0x40,	/* S */
+	0x80,	/* PC */
+	-1, -1,
+	2,	/* A */
+	4,	/* B */
+	1,	/* CC */
+	8,	/* DP */
+};
 
 static item_t cseg = { 0, S_UND, 0, ".text" };
 

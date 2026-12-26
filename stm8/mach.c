@@ -35,6 +35,8 @@
 
 #include "as.h"
 
+int deviceid = DEVICE_STM8;
+
 extern sect_t sect[];
 
 void
