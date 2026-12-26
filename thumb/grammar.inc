@@ -39,7 +39,10 @@ operation
 	| IMPL					{ emit2($1); }
 
 	| SHIFT format_01			{ emit2($1|$2); }
-	| SHIFT format_04			{ emit2(0x4000|BITS($1>>12,1,8)|BITS(~($1>>12),1,7)|BITS($1>>11,1,6)|$2); }
+	| SHIFT REG ',' REG			{ emit2(0x4000|BITS($1>>12,1,8)|BITS(~($1>>12),1,7)|BITS($1>>11,1,6)|BITS($4,3,3)|BITS($2,3,0)); }
+#ifdef COMPAT_GAS
+	| SHIFT REG ',' REG ',' REG		{ if ($2 != $4) serror("bad operands"); emit2(0x4000|BITS($1>>12,1,8)|BITS(~($1>>12),1,7)|BITS($1>>11,1,6)|BITS($6,3,3)|BITS($2,3,0)); }
+#endif
 
 	| ADD format_02				{ emit2($1|$2); }
 	| ADD format_03				{ ISA(ARMv6); emit2(0x3000|BITS($1>>9,1,11)|$2); }		/* XXXGJM: thumb2 */
@@ -62,7 +65,7 @@ operation
 	| LDST format_07			{ emit2(0x5000|BITS($1,1,11)|$2); }
 	| LDST format_09			{ emit2(0x6000|BITS($1,1,11)|$2); }
 	| LDST format_11			{ emit2(0x9000|BITS($1,1,11)|$2); }
-	| LDST format_12			{ emit2(0x4800|$2); if ($1 != 1) serror("invalid format"); }
+	| LDST format_12_pc			{ emit2(0x4800|$2); if ($1 != 1) serror("invalid format"); }
 	| LDST format_06			{ emit2(0x4800|$2); if ($1 != 1) serror("invalid format"); }
 
 	| LDSTB format_07			{ emit2(0x5400|BITS($1,1,11)|$2); }
@@ -147,21 +150,21 @@ format_04
 //        4673            mov     r3, r14
 //	0x4673 -> 0 1 0 0 | 0 1 1 0 | 0 | 1 1 1 0 | 0 1 1
 
+hireg
+	: REGHI					{ $$ = $1; }
+	| SP					{ $$ = $1; }
+	| LR					{ $$ = $1; }
+	| PC					{ $$ = $1; }
+	;
+
+anyreg
+	: REG					{ $$ = $1; }
+	| hireg					{ $$ = $1; }
+	;
+
 format_05
-	: REGHI ',' REGHI			{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| SP ',' REGHI				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| LR ',' REGHI				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| PC ',' REGHI				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-
-	| REGHI ',' REG				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| SP ',' REG				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| LR ',' REG				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| PC ',' REG				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-
-	| REG ',' REGHI				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| REG ',' SP				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| REG ',' LR				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
-	| REG ',' PC				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	: hireg ',' anyreg			{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| REG ',' hireg				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
 	;
 
 //	add ip,ip,7
@@ -169,15 +172,22 @@ format_05
 //	1 0111 100
 
 format_05b
+	: REGHI ',' anyreg			{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| LR ',' anyreg				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| PC ',' anyreg				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| SP ',' anyreg				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| REG ',' REGHI				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| REG ',' LR				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| REG ',' SP				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
+	| REG ',' PC				{ $$ = BITS($1>>3,1,7)|BITS($3,4,3)|BITS($1,3,0); }
 #ifdef COMPAT_GAS
-	: format_05 optimm			{ $$ = $1; if ($2 != 0) serror("bad syntax"); }
-	| REGHI ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| SP ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| LR ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| PC ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| REG ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-#else
-	: format_05				{ $$ = $1; }
+	| REGHI ',' REGHI ',' anyreg		{ if ($1 != $3) serror("bad syntax"); $$ = BITS($1>>3,1,7)|BITS($5,4,3)|BITS($1,3,0); }
+	| LR ',' LR ',' anyreg			{ if ($1 != $3) serror("bad syntax"); $$ = BITS($1>>3,1,7)|BITS($5,4,3)|BITS($1,3,0); }
+	| PC ',' PC ',' anyreg			{ if ($1 != $3) serror("bad syntax"); $$ = BITS($1>>3,1,7)|BITS($5,4,3)|BITS($1,3,0); }
+	| SP ',' SP ',' anyreg			{ if ($1 != $3) serror("bad syntax"); $$ = BITS($1>>3,1,7)|BITS($5,4,3)|BITS($1,3,0); }
+	| REG ',' REG ',' hireg			{ if ($1 != $3) serror("bad syntax"); $$ = BITS($1>>3,1,7)|BITS($5,4,3)|BITS($1,3,0); }
+	| REG ',' SP ',' anyreg			{ serror("bad syntax"); $$ = 0; }
+	| REG ',' PC ',' anyreg			{ serror("bad syntax"); $$ = 0; }
 #endif
 	;
 
@@ -215,15 +225,19 @@ format_11
 	: REG ',' '[' SP optimm ']'		{ $$ = BITS($1,3,8)|BITS($5>>2,8,0); }
 	;
 
-format_12
-	: REG ',' '[' SP optimm ']'		{ $$ = BITS(1,1,10)|BITS($1,3,8)|BITS($5>>2,8,0);}
-	| REG ',' '[' PC optimm ']'		{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($5>>2,8,0);}
+format_12_pc
+	: REG ',' '[' PC optimm ']'		{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($5>>2,8,0); }
 	| REG ',' offset32			{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($3>>2,8,0); }
 	;
 
+format_12
+	: REG ',' '[' SP optimm ']'		{ $$ = BITS(1,1,10)|BITS($1,3,8)|BITS($5>>2,8,0); }
+	| format_12_pc				{ $$ = $1; }
+	;
+
 format_12b
-	: REG ',' SP optimm 			{ $$ = BITS(1,1,10)|BITS($1,3,8)|BITS($4>>2,8,0);}
-	| REG ',' PC optimm 			{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($4>>2,8,0);}
+	: REG ',' SP ',' '#' absexp		{ $$ = BITS(1,1,10)|BITS($1,3,8)|BITS($6>>2,8,0); }
+	| REG ',' PC ',' '#' absexp		{ $$ = BITS(0,1,10)|BITS($1,3,8)|BITS($6>>2,8,0); }
 	;
 
 format_13

@@ -458,8 +458,8 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 				emit2((0150000|(($5&04000)?$5:reverse($5,8))));
 				ea_2(SIZE_L, MEM);
 			}
-	| FMOVEM SIZE fcregs ',' ea
-			{	checksize($2, 4);
+	| FMOVEM fsize fcregs ',' ea
+			{	check_fsize($2, FSIZE_L);
 				if ((mrg_2&070) == 010 && $3 != 02000)
 					serror("bad addressing category");
 				if ((mrg_2 & 070) == 0 && $3 != 02000 && $3 != 04000 && $3 != 010000)
@@ -468,8 +468,8 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 				emit2((0120000|$3));
 				ea_2(SIZE_L, ALT);
 			}
-	| FMOVEM SIZE ea ',' fcregs
-			{	checksize($2, 4);
+	| FMOVEM fsize ea ',' fcregs
+			{	check_fsize($2, FSIZE_L);
 				if ((mrg_2&070) == 010 && $5 != 02000)
 					serror("bad addressing category");
 				if ((mrg_2 & 070) == 0 && $5 != 02000 && $5 != 04000 && $5 != 010000)

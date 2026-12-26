@@ -46,12 +46,13 @@ expr: expr EXTENSION		{
 				}
 	;
 
-operation: optlabel instr
-	| optlabel pseudoop
+operation: instr
+	| label instr
+	| label pseudoop
+	| PSEUDOOP_SCR STRING	{ machscr(); }
 	;
 
-pseudoop:
-	| PSEUDOOP_SCR STRING	{ machscr(); }
+pseudoop: PSEUDOOP_SCR STRING	{ machscr(); }
 	| PSEUDOOP_DATA datalist
 	| PSEUDOOP_ASCII STRING	{ emitstr($1); }
 	| PSEUDOOP_SPACE absexp	{ if (DOTSCT == S_UND) nosect(); DOTVAL += $2; sect[DOTSCT].s_zero += $2; }
@@ -59,12 +60,10 @@ pseudoop:
 	;
 
 /* for compatibility with asl assembler */
-optlabel:	/* empty */
-	| IDENT			{ newident($1, DOTSCT); newlabel($1); }
+label	: IDENT			{ newident($1, DOTSCT); newlabel($1); }
 	;
 
-instr	:	/* empty */
-	| NOPOP			{ emit1($1); }
+instr	: NOPOP			{ emit1($1); }
 	| BITOP expr		{ code($2,$1,$1+8); }
 #ifdef W65C02
 	| BITOP '#' expr	{ emit1(0x89); emit1($3.val); }
@@ -110,8 +109,8 @@ instr	:	/* empty */
 			  	emit1($3.val);
 				}
 	| addop	sexpr		{ code($2,$1+0x05,$1+0x0D); }
-	| addop	expr ',' X	{ code($2,$1+0x15,$1+0x1D); }
-	| addop	expr ',' Y	{ emit1($1+0x19); newrelo($2.typ, RELO2); emit2($2.val); }
+	| addop	sexpr ',' X	{ code($2,$1+0x15,$1+0x1D); }
+	| addop	sexpr ',' Y	{ emit1($1+0x19); newrelo($2.typ, RELO2); emit2($2.val); }
 	| addop	'(' expr ',' X ')'	{ fit(fitx($3.val,8)); emit1($1+0x01); newrelo($3.typ, RELO1); emit1(lowb($3.val)); }
 	| addop	'(' expr ')' ',' Y	{ fit(fitx($3.val,8)); emit1($1+0x11); newrelo($3.typ, RELO1); emit1(lowb($3.val)); }
 #ifdef W65C02

@@ -94,7 +94,7 @@ operation	: NOP			{ emit1($1); }
 		| MOVX A ',' '@' DPTR		{ movxop(2); }
 		| MOVX '@' regi ',' A		{ movxop($3+3); }
 		| MOVX '@' DPTR ',' A		{ movxop(2+3); }
-		| IDENT '=' bit			{ newequate($1, S_ABS); store($1, $3); }
+		| IDENT '=' bitaddr		{ newequate($1, S_ABS); store($1, $3); }
 		| IDENT '=' AREG		{ item_remove($1); $1->i_type = AREG; $1->i_valu = $3; item_insert($1, H_KEY+hash($1->i_name)); }
 		| PSEUDOOP_BIT IDENT ',' bit	{ newequate($2, S_ABS); store($2, $4); }
 #ifdef COMPAT_SDCC
@@ -207,39 +207,38 @@ rel2		: expr
 }
 		;
 
-bit		: bitv BITPOS
+bitaddr		: expr BITPOS
 {
 	if (pass == PASS_2) {
-		if (!isbit8($1))
+		if (!isbit8($1.val))
 			fatal("Bit address exceeds 8-bits");
 	}
-	if (isbmram($1))
-		$$ = ($1 - 0x20)*8 + $2;
-	else if (isbmsfr($1))
-		$$ = $1 + $2;
+	if (isbmram($1.val))
+		$$ = ($1.val - 0x20)*8 + $2;
+	else if (isbmsfr($1.val))
+		$$ = $1.val + $2;
 	else
 		fatal("Invalid bit addressable RAM location");
 }
 #ifdef COMPAT_SDCC
-		| bitv '[' NUMBER8 ']'		/* for compatibility with SDCC */
+		| expr '[' NUMBER8 ']'		/* for compatibility with SDCC */
 {
 	if (pass == PASS_2) {
-		if (!isbit8($1))
+		if (!isbit8($1.val))
 			fatal("Bit address exceeds 8-bits");
 	}
-	if (isbmram($1))
-		$$ = ($1 - 0x20)*8 + $3;
-	else if (isbmsfr($1))
-		$$ = $1 + $3;
+	if (isbmram($1.val))
+		$$ = ($1.val - 0x20)*8 + $3;
+	else if (isbmsfr($1.val))
+		$$ = $1.val + $3;
 	else
 		fatal("Invalid bit addressable RAM location");
 }
 #endif
-		| bitv		{ if (pass == PASS_2) { if (!isbit8($1) ) fatal("Bit address exceeds 8-bits"); } $$ = $1; }
 		;
 
-bitv		: SFR		{ $$ = $1; }
-		| expr		{ $$ = $1.val; }
+bit		: bitaddr			{ $$ = $1; }
+		| expr				{ if (pass == PASS_2) { if (!isbit8($1.val)) fatal("Bit address exceeds 8-bits"); } $$ = $1.val; }
 		;
 
 reg		: AREG		{ $$ = $1; }
@@ -252,7 +251,6 @@ data8		: expr		{ if (pass == PASS_2) { if (!isbit8($1.val)) fatal("Expression 0x
 		;
 
 const8		: '#' expr			{ $$ = $2.val; }
-		| expr				{ if (pass == PASS_2 && $1.typ != S_ABS) serror("non-const expressions"); $$ = $1.val; }
 		| '#' SHIFTFUNC expr 		{ $$ = ($3.val >> $2) & 0xff; }
 		;
 
@@ -260,8 +258,7 @@ const16		: '#' expr	{ $$ = $2.val; }
 		| expr		{ if (pass == PASS_2 && $1.typ != S_ABS) serror("non-const expressions"); $$ = $1.val; }
 		;
 
-expr		: '#' expr	{ $$.typ = S_ABS; $$.val = $2.val; }
-		| SFR		{ $$.typ = S_ABS; $$.val = $1; }
+expr		: SFR		{ $$.typ = S_ABS; $$.val = $1; }
 		;
 
 addr11		: expr

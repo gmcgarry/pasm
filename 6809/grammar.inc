@@ -34,13 +34,13 @@
  */
 
 operation
-	: optlabel instr
-	| optlabel pseudoop
+	: instr
+	| label instr
+	| label pseudoop
 	;
 
-optlabel
-	: /* empty */
-	| IDENT				{ newident($1, DOTSCT); newlabel($1); }
+label
+	: IDENT				{ newident($1, DOTSCT); newlabel($1); }
 	;
 
 pseudoop
@@ -132,9 +132,9 @@ instr
 					default:serror("register error");
 					}
 				}
-	| XOP expr ',' REG	{ emit1or2($1); offset($4,$2,0); }
-	| XOP lbrac expr ',' REG rbrac { emit1or2($1); offset($5,$3,0x10); }
-	| XOP lbrac expr rbrac 	{
+	| XOP sexpr ',' REG	{ emit1or2($1); offset($4,$2,0); }
+	| XOP '[' expr ',' REG ']' { emit1or2($1); offset($5,$3,0x10); }
+	| XOP '[' expr ']' 	{
 					emit1or2($1);
 					emit1(0x9F);
 #ifdef RELOCATION
@@ -143,13 +143,29 @@ instr
 #endif
 					emit2($3.val);
 				}
-	| XOP xmode		{ emit1or2($1); emit1($2); }
-	| XOP lbrac xmode rbrac	{
+	| XOP '[' xmode ']'	{
 					if (($3 & 0x8D) == 0x80)
 						serror("invalid index mode");
 					emit1or2($1);
 					emit1($3 + 0x10);
 				}
+	| XOP '(' expr ',' REG ')' { emit1or2($1); offset($5,$3,0x10); }
+	| XOP '(' expr ')' 	{
+					emit1or2($1);
+					emit1(0x9F);
+#ifdef RELOCATION
+					if (rflag != 0 && PASS_RELO)
+						newrelo($3.typ, RELO2|RELBR);
+#endif
+					emit2($3.val);
+				}
+	| XOP '(' xmode ')'	{
+					if (($3 & 0x8D) == 0x80)
+						serror("invalid index mode");
+					emit1or2($1);
+					emit1($3 + 0x10);
+				}
+	| XOP xmode		{ emit1or2($1); emit1($2); }
 	| XOP sexpr		{
 					int is_abs = ($2.typ & S_SCTMASK & ~S_VAR) == S_ABS;
 					int is_local = ($2.typ & S_SCTMASK) == DOTSCT;
@@ -200,12 +216,3 @@ xmode
 					}
 				}
 	;
-
-lbrac
-	: '['
-	| '('
-	;
-
-rbrac
-	: ']'
-	| ')'

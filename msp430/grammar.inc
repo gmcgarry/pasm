@@ -120,5 +120,4 @@ optsiz
 
 expr
 	: SFR				{ $$.val = $1; $$.typ = S_ABS; }
-	| '#' expr			{ $$ = $2; }
 	;

@@ -36,19 +36,9 @@
 #define fitb(x)		(((x) & ~((int)0xFF)) == 0)
 
 operation
-	: optlabel instr
-	| optlabel pseudoop
-	;
-
-optlabel
-	: /* empty */
-	| IDENT					{ newident($1, DOTSCT); newlabel($1); }
-	;
-
-pseudoop
-	: PSEUDOOP_ZERO absexp			{ int i; for (i = 0; i < $2; i++) emit1(0); }
-	| PSEUDOOP_ASCII STRING			{ emitstr($1); }
-	| PSEUDOOP_DATA datalist 
+	: instr
+	| label instr
+	| label pseudoop
 #ifdef COMPAT_AS68
 	| PSEUDOOP_SEG				{
 							extern item_t cseg;
@@ -63,6 +53,16 @@ pseudoop
 							}
 						}
 #endif
+	;
+
+label
+	: IDENT					{ newident($1, DOTSCT); newlabel($1); }
+	;
+
+pseudoop
+	: PSEUDOOP_ZERO absexp			{ int i; for (i = 0; i < $2; i++) emit1(0); }
+	| PSEUDOOP_ASCII STRING			{ emitstr($1); }
+	| PSEUDOOP_DATA datalist
 	;
 
 instr

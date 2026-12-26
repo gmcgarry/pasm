@@ -80,5 +80,5 @@ k8	: expr					{ int v = $1.val; if ($1.typ != S_ABS) v >>= 1; $$ = v; fit(fitx($
 k3	: absexp				{ $$ = $1; fit(fitx($1,3)); }
 	;
 
-expr	: '$' absexp				{ $$.typ = S_ABS; $$.val = $2; }
+expr	: '$' expr %prec '~'			{ $$.typ = S_ABS; $$.val = $2.val; }
 	;

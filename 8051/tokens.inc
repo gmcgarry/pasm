@@ -23,7 +23,7 @@
 %type <y_word> regi
 %type <y_word> reg
 %type <y_word> bit
-%type <y_word> bitv
+%type <y_word> bitaddr
 %type <y_word> rel
 %type <y_word> rel2
 

@@ -8,8 +8,6 @@
 - Add GAS/GCC directive compatibility gated behind ELF/target macros (`COMPAT_ELF` or per-target where appropriate): `.globl`, `.string`, standalone `.text`/`.data`/`.bss`/`.rodata`, `.section name,"flags",@type`, `.type`, `.size`, `.file`, and `.ident`.
 
 ### General Assembler & Testing
-- Consider defaulting to `.text` when instructions appear before an explicit `.sect` (or unifying `DEFAULT_SECTION` behavior across targets).
-- Audit and eliminate remaining yacc shift/reduce and reduce/reduce conflicts across targets (`8051`, `arm`, `6502`, `thumb`, `xtensa`, etc.), as they can silently shadow valid grammar rules.
 - Add `<arch>/isa.test` suites (with `@oracle` where GNU binutils is available) for the remaining 18 targets (currently `i386` and `6502` have `isa.test`) and expand `i386/isa.test` mnemonic coverage (`make test-coverage`).
 
 ---
@@ -22,7 +20,6 @@
 ### `6502`
 - Add 8-bit immediate range checks (`fit(fitx(..., 8))`) on `addop '#' expr`, `LDXOP '#' expr`, `LDYOP '#' expr`, `CPXOP '#' expr`, and `BITOP '#' expr` (currently values > 255 are silently truncated).
 - Separate W65C02 `TRB`/`TSB` from `BITOP` so they don't silently accept `#imm` or `,X`.
-- Clean up empty-rule reduce/reduce conflicts in `operation`/`instr`/`pseudoop` (`6502/grammar.inc`).
 
 ### `6800`
 - Reject invalid `#imm` and `<dp` modes on store/jump `XOP` instructions (`staa`, `stab`, `stx`, `sts`, `jmp`, `jsr`).
@@ -36,13 +33,12 @@
 ### `68k`
 - Fix MMU `mask` range check (`0..7` instead of `fit3` `1..8`).
 - Fix `FSAVRES` `ALT` check (masked off by `$1 & 07`).
-- Resolve duplicate `pmove` keyword and re-enable `chk`.
+- Resolve duplicate `pmove` keyword, re-enable `chk`, and resolve remaining 3 s/r + 3 r/r `FMOVEM`/`fcregs` yacc conflicts.
 
 ### `8051`
 - Fix `T2`/`T2EX` SFR bit addresses (`P1(0)`/`P1(1)` instead of `P0(0)`/`P0(1)`).
 - Map `.ds`/`ds` to space reservation (`PSEUDOOP_ZERO`/`PSEUDOOP_SPACE`) instead of 2-byte `PSEUDOOP_DATA`.
 - Guard `bit` RAM/SFR range checks with `pass != PASS_1` so forward symbols don't trigger `fatal()`.
-- Resolve `expr : '#' expr` and `const8 : expr` grammar conflicts (54 s/r, 15 r/r).
 
 ### `8080`
 - Distinguish `M`, `SP`, and `PSW` (all currently aliased to `6`) so invalid register combinations (e.g., `PUSH SP`, `LXI PSW`, `MOV SP, A`) are rejected.
@@ -72,7 +68,6 @@
 ### `msp430`
 - Add grammar rule for `RM2` (`RLA`, `RLC`).
 - Check `(exp.typ & S_SCTMASK) == S_ABS` in `constant()` before shrinking to constant generator registers.
-- Remove `expr : '#' expr` so illegal `#imm` isn't accepted in `dst`.
 
 ### `pdp11`
 - Restrict `fregister` to `f0`–`f3` / `r0`–`r3` (reject `r4`–`r7` which overflow the 2-bit AC field into the opcode).
@@ -98,7 +93,7 @@
 - Separate `SUB` from `ADD` on `format_05b` and `format_12b` (currently `SUB` emits `ADD`).
 - Fix `CBZ`/`CBNZ` (`format_20`) to take a PC-relative label and shift `offset >> 1`.
 - Fix `LDR Rd, =expr` literal pool placement when `.pool` is omitted (`machfinish()` currently only emits literals in `PASS_3`).
-- Fix `MSR`/`MRS` (distinguish `MSR` vs `MRS`, support `APSR`/`SPSR`, fix `BASEPRI`/`BASEPRI_MAX`/`FAULTMASK` IDs `0x11`/`0x12`/`0x13`), `CPSIE`/`CPSID` (flag operands instead of registers), `PUSH {PC}`/`POP {LR}` validation, `LDST` reduce/reduce conflict, and missing `LE` condition code.
+- Fix `MSR`/`MRS` (distinguish `MSR` vs `MRS`, support `APSR`/`SPSR`, fix `BASEPRI`/`BASEPRI_MAX`/`FAULTMASK` IDs `0x11`/`0x12`/`0x13`), `CPSIE`/`CPSID` (flag operands instead of registers), `PUSH {PC}`/`POP {LR}` validation, and missing `LE` condition code.
 - Remove bogus `ISA(ARMv6)` gate on `ADD format_03`.
 
 ### `xtensa`
