@@ -63,10 +63,10 @@ mach_lex(int c)
 void
 switch_named_sect(const char *name)
 {
-	item_t *ip = item_search((char *)name);
+	item_t *ip = item_search(name);
 	if (!ip) {
 		ip = item_alloc(S_UND);
-		ip->i_name = remember((char *)name);
+		ip->i_name = remember(name);
 		unresolved++;
 		item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
 	}
@@ -680,16 +680,17 @@ emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m)
 void
 emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
 {
-	uint32_t size = IS_64(ft) ? 3U : 2U;
-	uint32_t opc = (flags & LDST_LOAD) ? 1U : 0U;
+	uint32_t size = IS_128(ft) ? 0U : (IS_64(ft) ? 3U : 2U);
+	int shift = IS_128(ft) ? 4 : (IS_64(ft) ? 3 : 2);
+	uint32_t opc = (IS_128(ft) ? 2U : 0U) | ((flags & LDST_LOAD) ? 1U : 0U);
 	int64_t off = m->exp.val;
 
 	if ((flags & 0xF) != 0 || (flags & (LDST_SIGNED | LDST_SW)))
-		serror("invalid load/store mnemonic for FP register");
+		serror("invalid load/store mnemonic for FP/SIMD register");
 	if (m->mode == AM_REG) {
 		uint32_t sbit = 0;
 		if (m->shift != 0) {
-			if (m->shift != (int)size)
+			if (m->shift != shift)
 				serror("register-offset shift must be 0 or element size shift");
 			sbit = 1;
 		}
@@ -697,22 +698,50 @@ emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
 		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	} else if (m->mode == AM_UOFF) {
-		int64_t scale = 1LL << size;
+		int64_t scale = 1LL << shift;
 		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
 			off &= 0xFFF;
-		if (off < 0 || (off & (scale - 1)) != 0 || (off >> size) > 4095)
-			serror("unsigned FP load/store offset out of range or misaligned");
+		if (off < 0 || (off & (scale - 1)) != 0 || (off >> shift) > 4095)
+			serror("unsigned FP/SIMD load/store offset out of range or misaligned");
 		emit4((size << 30) | (0x3DU << 24) | (opc << 22) |
-		      (((uint32_t)(off >> size) & 0xFFFU) << 10) |
+		      (((uint32_t)(off >> shift) & 0xFFFU) << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	} else {
 		uint32_t idx = (m->mode == AM_PRE) ? 3U : 1U;
 		if (off < -256 || off > 255)
-			serror("pre/post-indexed FP offset out of range (-256..255)");
+			serror("pre/post-indexed FP/SIMD offset out of range (-256..255)");
 		emit4((size << 30) | (0x3CU << 24) | (opc << 22) |
 		      (((uint32_t)off & 0x1FFU) << 12) | (idx << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	}
+}
+
+void
+emit_ldpstp_fp(int is_load, int ft1, int ft2, const struct a64_mem *m)
+{
+	uint32_t opc = IS_128(ft1) ? 2U : (IS_64(ft1) ? 1U : 0U);
+	int shift = IS_128(ft1) ? 4 : (IS_64(ft1) ? 3 : 2);
+	int64_t scale = 1LL << shift;
+	int64_t off = m->exp.val;
+	uint32_t mode_bits;
+
+	if ((IS_128(ft1) != IS_128(ft2)) || (IS_64(ft1) != IS_64(ft2)))
+		serror("mismatched FP/SIMD register widths in ldp/stp");
+	if ((off & (scale - 1)) != 0 || (off >> shift) < -64 || (off >> shift) > 63)
+		serror("FP/SIMD ldp/stp offset out of range or misaligned");
+
+	if (m->mode == AM_POST)
+		mode_bits = 1U;
+	else if (m->mode == AM_PRE)
+		mode_bits = 3U;
+	else
+		mode_bits = 2U;
+
+	emit4((opc << 30) | (0x0BU << 26) | (mode_bits << 23) |
+	      ((uint32_t)(is_load ? 1 : 0) << 22) |
+	      (((uint32_t)(off >> shift) & 0x7FU) << 15) |
+	      ((uint32_t)REG_NUM(ft2) << 10) |
+	      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft1));
 }
 
 void
@@ -782,6 +811,146 @@ emit_fcmp(int fn, int fm)
 	check_same_width(fn, fm);
 	emit4(0x1E202000U | (is64 << 22) | ((uint32_t)REG_NUM(fm) << 16) |
 	      ((uint32_t)REG_NUM(fn) << 5));
+}
+
+static void
+check_same_vec(int v1, int v2)
+{
+	if (VEC_ARR(v1) != VEC_ARR(v2))
+		serror("mismatched NEON vector register arrangements");
+}
+
+void
+emit_vec_addsub(int opc, int vd, int vn, int vm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vd);
+	uint32_t u;
+
+	check_same_vec(vd, vn);
+	check_same_vec(vd, vm);
+	if (opc == 0)
+		u = 0U;
+	else if (opc == 2)
+		u = 1U;
+	else {
+		serror("adds/subs not valid for NEON vectors");
+		return;
+	}
+	emit4((q << 30) | (u << 29) | 0x0E208400U | (sz << 22) |
+	      ((uint32_t)REG_NUM(vm) << 16) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_mul(int opc, int vd, int vn, int vm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t sz = (uint32_t)VEC_SZ(vd);
+
+	check_same_vec(vd, vn);
+	check_same_vec(vd, vm);
+	if (opc != 0)
+		serror("mneg not valid for NEON vectors");
+	if (sz == 3)
+		serror("vector mul does not support .2d arrangement");
+	emit4((q << 30) | 0x0E209C00U | (sz << 22) |
+	      ((uint32_t)REG_NUM(vm) << 16) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_logic(int opc, int vd, int vn, int vm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t base;
+
+	check_same_vec(vd, vn);
+	check_same_vec(vd, vm);
+	if (VEC_SZ(vd) != 0)
+		serror("NEON bitwise/mov requires .8b or .16b arrangement");
+	switch (opc) {
+	case 0: base = 0x0E201C00U; break;	/* and */
+	case 1: base = 0x0E601C00U; break;	/* bic */
+	case 2: base = 0x0EA01C00U; break;	/* orr / mov */
+	case 3: base = 0x0EE01C00U; break;	/* orn */
+	case 4: base = 0x2E201C00U; break;	/* eor */
+	default:
+		serror("unsupported NEON bitwise operation");
+		return;
+	}
+	emit4((q << 30) | base | ((uint32_t)REG_NUM(vm) << 16) |
+	      ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_fp_bin(int opc, int vd, int vn, int vm)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t vsz = (uint32_t)VEC_SZ(vd);
+	uint32_t sz, base;
+
+	check_same_vec(vd, vn);
+	check_same_vec(vd, vm);
+	if (vsz == 2)
+		sz = 0U;	/* .2s / .4s */
+	else if (vsz == 3)
+		sz = 1U;	/* .2d */
+	else {
+		serror("NEON FP binary op requires .2s, .4s, or .2d arrangement");
+		return;
+	}
+	switch (opc) {
+	case 0: base = 0x2E20DC00U; break;	/* fmul */
+	case 1: base = 0x2E20FC00U; break;	/* fdiv */
+	case 2: base = 0x0E20D400U; break;	/* fadd */
+	case 3: base = 0x0EA0D400U; break;	/* fsub */
+	default:
+		serror("unsupported NEON FP binary operation");
+		return;
+	}
+	emit4((q << 30) | base | (sz << 22) | ((uint32_t)REG_NUM(vm) << 16) |
+	      ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_fp_un(int opc, int vd, int vn)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t vsz = (uint32_t)VEC_SZ(vd);
+	uint32_t sz, base;
+
+	check_same_vec(vd, vn);
+	if (vsz == 2)
+		sz = 0U;
+	else if (vsz == 3)
+		sz = 1U;
+	else {
+		serror("NEON FP unary op requires .2s, .4s, or .2d arrangement");
+		return;
+	}
+	switch (opc) {
+	case 1: base = 0x0EA0F800U; break;	/* fabs */
+	case 2: base = 0x2EA0F800U; break;	/* fneg */
+	case 3: base = 0x2EA1F800U; break;	/* fsqrt */
+	default:
+		serror("unsupported NEON FP unary operation");
+		return;
+	}
+	emit4((q << 30) | base | (sz << 22) | ((uint32_t)REG_NUM(vn) << 5) | (uint32_t)REG_NUM(vd));
+}
+
+void
+emit_vec_dup(int vd, int rn)
+{
+	uint32_t q = VEC_IS_Q(vd) ? 1U : 0U;
+	uint32_t vsz = (uint32_t)VEC_SZ(vd);
+	uint32_t imm5 = 1U << vsz;
+
+	if (vsz == 3 && !IS_64(rn))
+		serror("dup .2d requires 64-bit X register");
+	if (vsz != 3 && IS_64(rn))
+		serror("dup .8b/.16b/.4h/.8h/.2s/.4s requires 32-bit W register");
+	emit4((q << 30) | 0x0E000C00U | (imm5 << 16) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(vd));
 }
 
 void

@@ -125,6 +125,35 @@
 { 0,	DREG,	24 | REG_64,	"d24"	}, { 0, DREG, 25 | REG_64, "d25" }, { 0, DREG, 26 | REG_64, "d26" }, { 0, DREG, 27 | REG_64, "d27" },
 { 0,	DREG,	28 | REG_64,	"d28"	}, { 0, DREG, 29 | REG_64, "d29" }, { 0, DREG, 30 | REG_64, "d30" }, { 0, DREG, 31 | REG_64, "d31" },
 
+/* 128-bit SIMD/FP registers (Q0..Q31) */
+{ 0,	QREG,	0  | REG_128,	"q0"	}, { 0, QREG, 1  | REG_128, "q1"  }, { 0, QREG, 2  | REG_128, "q2"  }, { 0, QREG, 3  | REG_128, "q3"  },
+{ 0,	QREG,	4  | REG_128,	"q4"	}, { 0, QREG, 5  | REG_128, "q5"  }, { 0, QREG, 6  | REG_128, "q6"  }, { 0, QREG, 7  | REG_128, "q7"  },
+{ 0,	QREG,	8  | REG_128,	"q8"	}, { 0, QREG, 9  | REG_128, "q9"  }, { 0, QREG, 10 | REG_128, "q10" }, { 0, QREG, 11 | REG_128, "q11" },
+{ 0,	QREG,	12 | REG_128,	"q12"	}, { 0, QREG, 13 | REG_128, "q13" }, { 0, QREG, 14 | REG_128, "q14" }, { 0, QREG, 15 | REG_128, "q15" },
+{ 0,	QREG,	16 | REG_128,	"q16"	}, { 0, QREG, 17 | REG_128, "q17" }, { 0, QREG, 18 | REG_128, "q18" }, { 0, QREG, 19 | REG_128, "q19" },
+{ 0,	QREG,	20 | REG_128,	"q20"	}, { 0, QREG, 21 | REG_128, "q21" }, { 0, QREG, 22 | REG_128, "q22" }, { 0, QREG, 23 | REG_128, "q23" },
+{ 0,	QREG,	24 | REG_128,	"q24"	}, { 0, QREG, 25 | REG_128, "q25" }, { 0, QREG, 26 | REG_128, "q26" }, { 0, QREG, 27 | REG_128, "q27" },
+{ 0,	QREG,	28 | REG_128,	"q28"	}, { 0, QREG, 29 | REG_128, "q29" }, { 0, QREG, 30 | REG_128, "q30" }, { 0, QREG, 31 | REG_128, "q31" },
+
+/* NEON vector registers (V0..V31 with arrangement specifiers) */
+#define VREG_ENT(n) \
+	{ 0, VREG, (n) | VEC_8B,  "v" #n ".8b"  }, \
+	{ 0, VREG, (n) | VEC_16B, "v" #n ".16b" }, \
+	{ 0, VREG, (n) | VEC_4H,  "v" #n ".4h"  }, \
+	{ 0, VREG, (n) | VEC_8H,  "v" #n ".8h"  }, \
+	{ 0, VREG, (n) | VEC_2S,  "v" #n ".2s"  }, \
+	{ 0, VREG, (n) | VEC_4S,  "v" #n ".4s"  }, \
+	{ 0, VREG, (n) | VEC_2D,  "v" #n ".2d"  }
+VREG_ENT(0),  VREG_ENT(1),  VREG_ENT(2),  VREG_ENT(3),
+VREG_ENT(4),  VREG_ENT(5),  VREG_ENT(6),  VREG_ENT(7),
+VREG_ENT(8),  VREG_ENT(9),  VREG_ENT(10), VREG_ENT(11),
+VREG_ENT(12), VREG_ENT(13), VREG_ENT(14), VREG_ENT(15),
+VREG_ENT(16), VREG_ENT(17), VREG_ENT(18), VREG_ENT(19),
+VREG_ENT(20), VREG_ENT(21), VREG_ENT(22), VREG_ENT(23),
+VREG_ENT(24), VREG_ENT(25), VREG_ENT(26), VREG_ENT(27),
+VREG_ENT(28), VREG_ENT(29), VREG_ENT(30), VREG_ENT(31),
+#undef VREG_ENT
+
 /* System registers */
 { 0,	SYSREG_TOK, SYSREG(3,3,4,2,0),	"nzcv"		},
 { 0,	SYSREG_TOK, SYSREG(3,3,4,2,1),	"daif"		},
@@ -225,6 +254,7 @@
 { 0,	FPUNOP,  3,	"fsqrt"	},
 { 0,	FMOVOP,  0,	"fmov"	},
 { 0,	FCMPOP,  0,	"fcmp"	},
+{ 0,	DUPOP,   0,	"dup"	},
 
 /* Conditional select & set */
 { 0,	CSELOP,	0,	"csel"	},

@@ -18,13 +18,28 @@
 
 /* Register encoding flags packed into y_word register values */
 #define REG_NUM(r)	((r) & 0x1F)
-#define REG_64		0x100		/* X0..X30, XZR, SP */
+#define REG_64		0x100		/* X0..X30, XZR, SP, D0..D31 */
 #define REG_SP		0x200		/* SP / WSP (distinct from XZR / WZR) */
 #define REG_ZR		0x400		/* XZR / WZR */
+#define REG_128		0x800		/* Q0..Q31 */
 
 #define IS_64(r)	(((r) & REG_64) != 0)
 #define IS_SP(r)	(((r) & REG_SP) != 0)
 #define IS_ZR(r)	(((r) & REG_ZR) != 0)
+#define IS_128(r)	(((r) & REG_128) != 0)
+
+/* NEON vector register arrangement flags packed into VREG y_word */
+#define VEC_Q		0x100		/* 1 = 128-bit, 0 = 64-bit */
+#define VEC_8B		(0 << 9)
+#define VEC_16B		(VEC_Q | (0 << 9))
+#define VEC_4H		(1 << 9)
+#define VEC_8H		(VEC_Q | (1 << 9))
+#define VEC_2S		(2 << 9)
+#define VEC_4S		(VEC_Q | (2 << 9))
+#define VEC_2D		(VEC_Q | (3 << 9))
+#define VEC_IS_Q(r)	(((r) & VEC_Q) != 0)
+#define VEC_SZ(r)	(((r) >> 9) & 3)
+#define VEC_ARR(r)	((r) & ~0x1F)
 
 /* Shift types (bits 23:22 in shifted register instructions) */
 #define SH_LSL		0
@@ -91,6 +106,7 @@ void emit_br(int opc, int rn);
 void emit_adr(int is_page, int rd, expr_t target, int mod);
 void emit_ldst(int flags, int rt, const struct a64_mem *m);
 void emit_ldst_fp(int flags, int ft, const struct a64_mem *m);
+void emit_ldpstp_fp(int is_load, int ft1, int ft2, const struct a64_mem *m);
 void emit_ldur(int flags, int rt, const struct a64_mem *m);
 void emit_ldr_lit(int rt, expr_t target);
 void emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m);
@@ -102,6 +118,12 @@ void emit_fmov_fp(int fd, int fn);
 void emit_fmov_gpr_to_fp(int fd, int rn);
 void emit_fmov_fp_to_gpr(int rd, int fn);
 void emit_fcmp(int fn, int fm);
+void emit_vec_addsub(int opc, int vd, int vn, int vm);
+void emit_vec_mul(int opc, int vd, int vn, int vm);
+void emit_vec_logic(int opc, int vd, int vn, int vm);
+void emit_vec_fp_bin(int opc, int vd, int vn, int vm);
+void emit_vec_fp_un(int opc, int vd, int vn);
+void emit_vec_dup(int vd, int rn);
 void emit_sys_imm(int opc, int64_t imm16);
 void emit_p2align(int64_t p2);
 void ignore_ident(item_t *ip);

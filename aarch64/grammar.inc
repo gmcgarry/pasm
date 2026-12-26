@@ -135,6 +135,22 @@ operation
 	| FCMPOP fpreg ',' fpreg
 		{ emit_fcmp($2, $4); }
 
+	/* NEON / Advanced SIMD vector instructions */
+	| ADDSUB VREG ',' VREG ',' VREG
+		{ emit_vec_addsub($1, $2, $4, $6); }
+	| MULOP VREG ',' VREG ',' VREG
+		{ emit_vec_mul($1, $2, $4, $6); }
+	| LOGICOP VREG ',' VREG ',' VREG
+		{ emit_vec_logic($1, $2, $4, $6); }
+	| MOVOP VREG ',' VREG
+		{ emit_vec_logic(2, $2, $4, $4); }
+	| FPBINOP VREG ',' VREG ',' VREG
+		{ emit_vec_fp_bin($1, $2, $4, $6); }
+	| FPUNOP VREG ',' VREG
+		{ emit_vec_fp_un($1, $2, $4); }
+	| DUPOP VREG ',' gpr
+		{ emit_vec_dup($2, $4); }
+
 	/* Conditional Select & Set */
 	| CSELOP gpr ',' gpr ',' gpr ',' cond
 		{ emit_csel($1, $2, $4, $6, $8); }
@@ -170,7 +186,7 @@ operation
 	/* Loads & Stores */
 	| LDSTOP gpr ',' mem
 		{ emit_ldst($1, $2, &cur_mem); }
-	| LDSTOP fpreg ',' mem
+	| LDSTOP fpreg_q ',' mem
 		{ emit_ldst_fp($1, $2, &cur_mem); }
 	| LDSTOP gpr ',' expr
 		{ if ($1 != LDST_LOAD) serror("PC-relative literal only valid for ldr"); emit_ldr_lit($2, $4); }
@@ -178,6 +194,8 @@ operation
 		{ emit_ldur($1, $2, &cur_mem); }
 	| LDPSTP gpr ',' gpr ',' mem
 		{ emit_ldpstp($1, $2, $4, &cur_mem); }
+	| LDPSTP fpreg_q ',' fpreg_q ',' mem
+		{ emit_ldpstp_fp($1, $2, $4, &cur_mem); }
 
 	/* System & Hints */
 	| SYSIMM imm_expr
@@ -206,6 +224,11 @@ mem
 fpreg
 	: SREG		{ $$ = $1; }
 	| DREG		{ $$ = $1; }
+	;
+
+fpreg_q
+	: fpreg		{ $$ = $1; }
+	| QREG		{ $$ = $1; }
 	;
 
 gpr

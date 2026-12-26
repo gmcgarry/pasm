@@ -16,7 +16,7 @@
  * OR IN CONNECTION WITH THE USE OF THIS SOFTWARE.
  */
 
-%token <y_word> XREG WREG XZR WZR SP WSP SREG DREG SYSREG_TOK
+%token <y_word> XREG WREG XZR WZR SP WSP SREG DREG QREG VREG SYSREG_TOK
 %token <y_word> COND SHIFT
 
 %token <y_word> ADDSUB CMPOP NEGOP
@@ -29,7 +29,7 @@
 %token <y_word> ADROP
 %token <y_word> LDSTOP LDUROP LDPSTP
 %token <y_word> MRSOP MSROP
-%token <y_word> FPBINOP FPUNOP FMOVOP FCMPOP
+%token <y_word> FPBINOP FPUNOP FMOVOP FCMPOP DUPOP
 %token <y_word> SYSIMM IMPL
 
 /* Apple Mach-O / GAS directives */
@@ -38,6 +38,6 @@
 %token PSEUDOOP_SUBSECTIONS PSEUDOOP_BUILDVER PSEUDOOP_PRIVATE_EXTERN
 %token <y_word> RELOC_MOD
 
-%type <y_word> gpr gpr_sp reg64_sp fpreg cond
+%type <y_word> gpr gpr_sp reg64_sp fpreg fpreg_q cond
 %type <y_word> opt_lsl12 opt_lsl_wide
 %type <y_expr> imm_expr

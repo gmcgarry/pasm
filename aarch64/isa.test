@@ -186,7 +186,48 @@ str s0, [sp, #8]                    => e0 0b 00 bd
 ldr d0, [x1, x2, lsl #3]            => 20 78 62 fc
 str s0, [x1, #4]!                   => 20 4c 00 bc
 
+# NEON / Advanced SIMD vector instructions & 128-bit Q loads/stores
+add v0.16b, v1.16b, v2.16b          => 20 84 22 4e
+add v0.8b, v1.8b, v2.8b             => 20 84 22 0e
+add v3.4h, v4.4h, v5.4h             => 83 84 65 0e
+add v3.8h, v4.8h, v5.8h             => 83 84 65 4e
+add v0.4s, v1.4s, v2.4s             => 20 84 a2 4e
+add v0.2d, v1.2d, v2.2d             => 20 84 e2 4e
+sub v0.4s, v1.4s, v2.4s             => 20 84 a2 6e
+sub v2.2d, v3.2d, v4.2d             => 62 84 e4 6e
+mul v0.4s, v1.4s, v2.4s             => 20 9c a2 4e
+mul v3.8h, v4.8h, v5.8h             => 83 9c 65 4e
+and v0.16b, v1.16b, v2.16b          => 20 1c 22 4e
+bic v0.8b, v1.8b, v2.8b             => 20 1c 62 0e
+orr v0.16b, v1.16b, v2.16b          => 20 1c a2 4e
+orn v0.16b, v1.16b, v2.16b          => 20 1c e2 4e
+eor v0.16b, v1.16b, v2.16b          => 20 1c 22 6e
+mov v0.16b, v1.16b                  => 20 1c a1 4e
+mov v2.8b, v3.8b                    => 62 1c a3 0e
+fadd v0.4s, v1.4s, v2.4s            => 20 d4 22 4e
+fadd v0.2d, v1.2d, v2.2d            => 20 d4 62 4e
+fsub v0.2s, v1.2s, v2.2s            => 20 d4 a2 0e
+fmul v3.4s, v4.4s, v5.4s            => 83 dc 25 6e
+fdiv v3.2d, v4.2d, v5.2d            => 83 fc 65 6e
+fabs v0.4s, v1.4s                   => 20 f8 a0 4e
+fneg v0.2d, v1.2d                   => 20 f8 e0 6e
+fsqrt v2.4s, v3.4s                  => 62 f8 a1 6e
+dup v0.16b, w1                      => 20 0c 01 4e
+dup v0.4s, w2                       => 40 0c 04 4e
+dup v0.2d, x3                       => 60 0c 08 4e
+ldr q0, [x1, #16]                   => 20 04 c0 3d
+str q0, [sp, #32]                   => e0 0b 80 3d
+ldr q0, [x1, x2, lsl #4]            => 20 78 e2 3c
+str q0, [x1, #16]!                  => 20 0c 81 3c
+stp q0, q1, [sp, #-32]!             => e0 07 bf ad
+ldp q0, q1, [sp], #32               => e0 07 c1 ac
+stp d0, d1, [sp, #16]               => e0 07 01 6d
+ldp s0, s1, [sp, #8]                => e0 07 41 2d
+
 # Negative tests
+@error add v0.4s, v1.2d, v2.4s
+@error mul v0.2d, v1.2d, v2.2d
+@error dup v0.2d, w1
 @error add x0, w1, #1
 @error mov sp, #42
 @error and x0, x1, #0
