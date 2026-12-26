@@ -47,3 +47,8 @@ add.s f0, f2, f4        => 00 10 04 46
 sub.d f0, f2, f4        => 01 10 24 46
 c.eq.s 0, f2, f4        => 32 10 04 46
 c.lt.d 0, f2, f4        => 3c 10 24 46
+
+# Negative tests (range & operand errors)
+@error sll r1, r2, 32
+@error addi r1, r2, -40000
+@error andi r1, r2, 0x10000

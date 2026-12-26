@@ -44,3 +44,8 @@ bra target\nnop\ntarget: => 60 02 4e 71
 beq target\nnop\ntarget: => 67 02 4e 71
 bne target\nnop\ntarget: => 66 02 4e 71
 bsr target\nnop\ntarget: => 61 02 4e 71
+
+# Negative tests (range & operand errors)
+@error moveq #200, d0
+@error trap #16
+@error lsl.l #9, d0

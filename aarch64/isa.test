@@ -1,5 +1,6 @@
 # AArch64 (ARM64 / Apple Silicon) Instruction Set Tests
 # Verified byte-for-byte against clang -target aarch64-linux-gnu and arm64-apple-darwin.
+@oracle clang -target aarch64-linux-gnu -c
 
 # Add / Subtract (immediate & shifted/extended register, 64-bit, 32-bit, SP, Apple bare imm)
 add x0, x1, #42                     => 20 a8 00 91
@@ -135,6 +136,7 @@ wfi                                 => 7f 20 03 d5
 isb                                 => df 3f 03 d5
 
 # Apple Silicon Mach-O syntax (@PAGE, @PAGEOFF, .p2align, .globl, ; and // comments)
+@oracle
 @case apple_macho
   ; Apple Mach-O function prologue/epilogue
   // C++ comment
@@ -155,6 +157,7 @@ L_dat:
 @end
 
 # Register-offset loads/stores, smull/umull, mrs/msr, scalar FP
+@oracle clang -target aarch64-linux-gnu -c
 ldr x0, [x1, x2]                    => 20 68 62 f8
 ldr x0, [x1, x2, lsl #3]            => 20 78 62 f8
 str w0, [x1, x2, lsl #2]            => 20 78 22 b8

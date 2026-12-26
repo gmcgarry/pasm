@@ -60,3 +60,8 @@ jnz target\nnop\ntarget:  => 70 01 00
 jc target\nnop\ntarget:   => 40 01 00
 jnc target\nnop\ntarget:  => 50 01 00
 djnz r0, target\nnop\ntarget: => d8 01 00
+
+# Negative tests (range & operand errors)
+@error mov @r2, a
+@error ljmp 0x10000
+@error mov 0x100, a

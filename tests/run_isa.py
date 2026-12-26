@@ -12,9 +12,11 @@ Usage:
 import argparse
 import glob
 import os
+import random
 import re
 import shlex
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -251,13 +253,44 @@ def assemble_pasm(binary: str, src: str, flags: List[str], fmt: str, tmpdir: str
     return (decode_ihex(raw) if fmt == "hex" else raw), None
 
 
+def extract_elf_text(path: str) -> bytes:
+    """Extract the .text section bytes from an ELF32 or ELF64 object (LE or BE)."""
+    with open(path, "rb") as f:
+        d = f.read()
+    if len(d) < 52 or d[:4] != b"\x7fELF":
+        raise ValueError("not an ELF object")
+    ei_class = d[4]   # 1 = ELF32, 2 = ELF64
+    ei_data = d[5]    # 1 = LE, 2 = BE
+    endian = "<" if ei_data == 1 else ">"
+    if ei_class == 2:
+        e_shoff = struct.unpack_from(endian + "Q", d, 40)[0]
+        e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(endian + "HHH", d, 58)
+        str_off = struct.unpack_from(endian + "Q", d, e_shoff + e_shstrndx * e_shentsize + 24)[0]
+        for i in range(e_shnum):
+            off = e_shoff + i * e_shentsize
+            sh_name, _, _, _, sh_offset, sh_size = struct.unpack_from(endian + "IIQQQQ", d, off)
+            end = d.index(b"\x00", str_off + sh_name)
+            if d[str_off + sh_name:end] == b".text":
+                return d[sh_offset:sh_offset + sh_size]
+    elif ei_class == 1:
+        e_shoff = struct.unpack_from(endian + "I", d, 32)[0]
+        e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(endian + "HHH", d, 46)
+        str_off = struct.unpack_from(endian + "I", d, e_shoff + e_shstrndx * e_shentsize + 16)[0]
+        for i in range(e_shnum):
+            off = e_shoff + i * e_shentsize
+            sh_name, _, _, _, sh_offset, sh_size = struct.unpack_from(endian + "IIIIII", d, off)
+            end = d.index(b"\x00", str_off + sh_name)
+            if d[str_off + sh_name:end] == b".text":
+                return d[sh_offset:sh_offset + sh_size]
+    raise ValueError("no .text section in ELF object")
+
+
 def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmpdir: str) -> Tuple[Optional[bytes], Optional[str]]:
     parts = shlex.split(oracle_cmd)
     if not shutil.which(parts[0]):
         return None, f"oracle '{parts[0]}' not found"
     in_path = os.path.join(tmpdir, "ora.s")
     obj_path = os.path.join(tmpdir, "ora.o")
-    bin_path = os.path.join(tmpdir, "ora.bin")
     with open(in_path, "w", encoding="utf-8") as f:
         f.write(".text\n")
         if oracle_header:
@@ -266,11 +299,140 @@ def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmp
     r = subprocess.run([*parts, "-o", obj_path, in_path], capture_output=True, text=True)
     if r.returncode != 0:
         return None, f"oracle error: {r.stderr.strip()}"
-    r2 = subprocess.run(["objcopy", "-O", "binary", "-j", ".text", obj_path, bin_path], capture_output=True, text=True)
-    if r2.returncode != 0:
-        return None, f"objcopy error: {r2.stderr.strip()}"
-    with open(bin_path, "rb") as f:
-        return f.read(), None
+    try:
+        return extract_elf_text(obj_path), None
+    except Exception as exc:
+        return None, f"ELF extract error: {exc}"
+
+
+# Randomized operand-combination generators cross-checked against clang
+FUZZ_ORACLES: Dict[str, Tuple[str, List[str], Optional[str]]] = {
+    "aarch64": ("clang -target aarch64-linux-gnu -c", [], None),
+    "i386":    ("clang -target x86_64-linux-gnu -c", ["-m64"], ".code64"),
+    "arm":     ("clang -target arm-linux-gnueabi -c", [], None),
+    "riscv":   ("clang -target riscv32-unknown-elf -c", [], None),
+}
+
+
+def gen_fuzz_cases(arch: str, count: int, seed: int) -> List[str]:
+    rng = random.Random(seed)
+    out: List[str] = []
+    if arch == "aarch64":
+        xregs = [f"x{i}" for i in range(29)]
+        wregs = [f"w{i}" for i in range(29)]
+        dregs = [f"d{i}" for i in range(32)]
+        vregs = [f"v{i}" for i in range(32)]
+        for _ in range(count):
+            kind = rng.randrange(6)
+            if kind == 0:
+                op = rng.choice(["add", "sub", "adds", "subs"])
+                regs = rng.choice([xregs, wregs])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, #{rng.randrange(0, 4096)}")
+            elif kind == 1:
+                op = rng.choice(["add", "sub", "and", "orr", "eor", "bic"])
+                regs = rng.choice([xregs, wregs])
+                sh = rng.choice(["lsl", "lsr", "asr"])
+                amt = rng.randrange(0, 32 if regs is wregs else 64)
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.choice(regs)}, {sh} #{amt}")
+            elif kind == 2:
+                op = rng.choice(["ldr", "str"])
+                r = rng.choice(xregs)
+                b = rng.choice(xregs + ["sp"])
+                off = rng.randrange(0, 512) * 8
+                out.append(f"{op} {r}, [{b}, #{off}]")
+            elif kind == 3:
+                op = rng.choice(["fadd", "fsub", "fmul", "fdiv"])
+                out.append(f"{op} {rng.choice(dregs)}, {rng.choice(dregs)}, {rng.choice(dregs)}")
+            elif kind == 4:
+                op = rng.choice(["add", "sub"])
+                arr = rng.choice([".8b", ".16b", ".4h", ".8h", ".2s", ".4s", ".2d"])
+                out.append(f"{op} {rng.choice(vregs)}{arr}, {rng.choice(vregs)}{arr}, {rng.choice(vregs)}{arr}")
+            else:
+                op = rng.choice(["mul", "udiv", "sdiv"])
+                regs = rng.choice([xregs, wregs])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.choice(regs)}")
+    elif arch == "i386":
+        r64 = ["%rax", "%rbx", "%rcx", "%rdx", "%rsi", "%rdi", "%r8", "%r9", "%r10", "%r11", "%r12", "%r15"]
+        r32 = ["%eax", "%ebx", "%ecx", "%edx", "%esi", "%edi", "%r8d", "%r9d", "%r12d"]
+        for _ in range(count):
+            kind = rng.randrange(4)
+            if kind == 0:
+                op = rng.choice(["addq", "subq", "andq", "orq", "xorq", "movq"])
+                out.append(f"{op} {rng.choice(r64)}, {rng.choice(r64)}")
+            elif kind == 1:
+                op = rng.choice(["addl", "subl", "andl", "orl", "xorl", "movl"])
+                out.append(f"{op} {rng.choice(r32)}, {rng.choice(r32)}")
+            elif kind == 2:
+                op = rng.choice(["addq", "subq", "xorq"])
+                imm = rng.randrange(-128, 128)
+                out.append(f"{op} ${imm}, {rng.choice(r64)}")
+            else:
+                op = rng.choice(["pushq", "popq", "incq", "decq", "negq", "notq"])
+                out.append(f"{op} {rng.choice(r64)}")
+    elif arch == "arm":
+        regs = [f"r{i}" for i in range(13)]
+        for _ in range(count):
+            kind = rng.randrange(3)
+            if kind == 0:
+                op = rng.choice(["add", "sub", "and", "orr", "eor"])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.choice(regs)}")
+            elif kind == 1:
+                op = rng.choice(["add", "sub", "mov"])
+                imm = rng.randrange(0, 256)
+                if op == "mov":
+                    out.append(f"mov {rng.choice(regs)}, #{imm}")
+                else:
+                    out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, #{imm}")
+            else:
+                op = rng.choice(["ldr", "str"])
+                off = rng.randrange(0, 1024) * 4
+                out.append(f"{op} {rng.choice(regs)}, [{rng.choice(regs)}, #{off}]")
+    elif arch == "riscv":
+        regs = [f"x{i}" for i in range(32)]
+        for _ in range(count):
+            kind = rng.randrange(3)
+            if kind == 0:
+                op = rng.choice(["add", "sub", "and", "or", "xor", "sll", "srl", "sra", "slt", "sltu"])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.choice(regs)}")
+            elif kind == 1:
+                op = rng.choice(["addi", "andi", "ori", "xori", "slti"])
+                imm = rng.randrange(-2048, 2048)
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {imm}")
+            else:
+                op = rng.choice(["lw", "sw"])
+                imm = rng.randrange(-512, 512) * 4
+                out.append(f"{op} {rng.choice(regs)}, {imm}({rng.choice(regs)})")
+    return out
+
+
+def run_fuzz(arch: str, count: int, seed: int) -> Tuple[int, int]:
+    if arch not in FUZZ_ORACLES:
+        return 0, 0
+    oracle_cmd, pasm_flags, oracle_hdr = FUZZ_ORACLES[arch]
+    if not shutil.which(shlex.split(oracle_cmd)[0]):
+        print(f"FUZZ SKIP [{arch}]: oracle not found")
+        return 0, 0
+    binary = ensure_binary(arch)
+    cases = gen_fuzz_cases(arch, count, seed)
+    passed = 0
+    failed = 0
+    with tempfile.TemporaryDirectory() as tmpdir:
+        src = "\n".join(cases) + "\n"
+        pbytes, perr = assemble_pasm(binary, src, pasm_flags, "bin", tmpdir)
+        obytes, oerr = assemble_oracle(oracle_cmd, src, oracle_hdr, tmpdir)
+        if perr is None and oerr is None and pbytes == obytes:
+            passed = len(cases)
+        else:
+            for ins in cases:
+                pb, pe = assemble_pasm(binary, ins + "\n", pasm_flags, "bin", tmpdir)
+                ob, oe = assemble_oracle(oracle_cmd, ins + "\n", oracle_hdr, tmpdir)
+                if pe or oe or pb != ob:
+                    print(f"FUZZ FAIL [{arch}]: {ins}\n  pasm:   {pe or pb.hex(' ')}\n  oracle: {oe or ob.hex(' ')}")
+                    failed += 1
+                else:
+                    passed += 1
+    print(f"FUZZ [{arch}]: {passed}/{passed + failed} matched clang (seed={seed})")
+    return passed, failed
 
 
 def run_target(arch: str, use_oracle: bool, show_coverage: bool) -> Tuple[int, int]:
@@ -446,6 +608,8 @@ def main() -> int:
     ap.add_argument("targets", nargs="*", help="Target architectures to test (default: all with isa.test)")
     ap.add_argument("--coverage", action="store_true", help="Report mnemonic coverage against keywords.inc")
     ap.add_argument("--oracle", action="store_true", help="Cross-check expected bytes against @oracle assembler")
+    ap.add_argument("--fuzz", type=int, default=0, metavar="N", help="Run N randomized operand-combination oracle checks per supported target")
+    ap.add_argument("--seed", type=int, default=42, help="RNG seed for --fuzz (default: 42)")
     args = ap.parse_args()
 
     targets = args.targets if args.targets else discover_targets()
@@ -463,6 +627,10 @@ def main() -> int:
         p, f = run_target(arch, use_oracle=args.oracle, show_coverage=args.coverage)
         total_pass += p
         total_fail += f
+        if args.fuzz > 0:
+            fp, ff = run_fuzz(arch, args.fuzz, args.seed)
+            total_pass += fp
+            total_fail += ff
 
     print(f"ISA Summary: {total_pass} passed, {total_fail} failed")
     return 1 if total_fail else 0

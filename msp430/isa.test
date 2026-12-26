@@ -1,4 +1,5 @@
 # TI MSP430 Instruction Set Tests
+@oracle clang -target msp430-none-elf -c
 
 # Basic & emulated single-operand
 nop             => 03 43

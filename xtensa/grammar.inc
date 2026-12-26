@@ -136,10 +136,10 @@ imm5_p	: absexp			{ $$ = 32 - $1; if (!FIT($$,5) || $$ == 0) serror("too large f
 imm7_m32: expr				{ $$ = $1.val; if ($$ > 95 || $$ < -32) serror("out of range for constant"); }
 	;
 
-imm8	: expr				{ $$ = $1.val; }
+imm8	: expr				{ $$ = $1.val; if (pass == PASS_3 && ($$ < -128 || $$ > 255)) serror("8-bit immediate out of range"); }
 	;
 
-imm8_x4	: absexp			{ $$ = $1 / 4;  if (!FIT($$,8)) serror("too large for 8-bit immediate"); }
+imm8_x4	: absexp			{ if ($1 & 3) serror("offset must be 4-byte aligned"); $$ = $1 / 4; if (!FIT($$,8)) serror("too large for 8-bit immediate"); }
 	;
 
 imm8_x256 : absexp			{ $$ = ($1 >> 8) & 0xff; }

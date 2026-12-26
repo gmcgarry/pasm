@@ -1,4 +1,5 @@
 # Atmel / Microchip AVR Instruction Set Tests
+@oracle clang -target avr-none-elf -mmcu=atmega2560 -c
 
 # Basic & implied
 nop             => 00 00
@@ -43,9 +44,9 @@ st Z, r16       => 00 83
 ldd r16, Y+4    => 0c 81
 std Z+2, r16    => 02 83
 lpm r16, Z+     => 05 91
-rjmp target\nnop\ntarget: => 01 c0 00 00
-breq target\nnop\ntarget: => 09 f0 00 00
-brne target\nnop\ntarget: => 09 f4 00 00
+rjmp target\nnop\ntarget: => 01 c0 00 00 @oracle-skip
+breq target\nnop\ntarget: => 09 f0 00 00 @oracle-skip
+brne target\nnop\ntarget: => 09 f4 00 00 @oracle-skip
 
 # Negative tests (LDD/STD X rejected, ldi r0 rejected)
 @error ldd r16, X+1

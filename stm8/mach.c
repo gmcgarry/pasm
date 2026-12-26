@@ -62,6 +62,8 @@ is_short_expr(const expr_t *e, int wide, int gain)
 static void
 emit_addr8(const expr_t *e)
 {
+	if (pass == PASS_3 && (e->val < -128 || e->val > 255))
+		serror("8-bit value out of range");
 	newrelo(e->typ, RELO1);
 	emit1(e->val);
 }
@@ -720,6 +722,8 @@ emit_jump(int opc, const struct operand *op)
 	/* opc: 0xCC (JP) or 0xCD (CALL) */
 	switch (op->mode) {
 	case MODE_DIRECT:
+		if (pass == PASS_3 && (op->exp.val < 0 || op->exp.val > 0xFFFF))
+			serror("16-bit jump target out of range");
 		emit1(opc);
 		emit_addr16(&op->exp);
 		return;

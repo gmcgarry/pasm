@@ -66,3 +66,8 @@ ldf 0x012345, a   => bd 01 23 45
 jra target\nnop\ntarget:  => 20 01 9d
 jreq target\nnop\ntarget: => 27 01 9d
 jrne target\nnop\ntarget: => 26 01 9d
+
+# Negative tests (range & operand errors)
+@error ld a, #0x100
+@error bset 0x1000, #8
+@error jp 0x10000

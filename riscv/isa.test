@@ -4,6 +4,7 @@
 # RV64 mode (-m64)
 # ============================================================================
 @flags -m64
+@oracle clang -target riscv64-unknown-elf -march=rv64ima -c
 
 # RV64I loads & stores
 ld a0, 16(sp)                   => 03 35 01 01
@@ -36,24 +37,24 @@ remw a0, a1, a2                 => 3b e5 c5 02
 remuw a0, a1, a2                => 3b f5 c5 02
 
 # RV64A 64-bit atomics
-lr.d a0, (a1)                   => 2f b5 05 16
-sc.d a0, a2, (a1)               => 2f b5 c5 1e
-amoadd.d a0, a2, (a1)           => 2f b5 c5 06
-amoswap.d a0, a2, (a1)          => 2f b5 c5 0e
-amoxor.d a0, a2, (a1)           => 2f b5 c5 26
-amoand.d a0, a2, (a1)           => 2f b5 c5 66
-amoor.d a0, a2, (a1)            => 2f b5 c5 46
-amomin.d a0, a2, (a1)           => 2f b5 c5 86
-amomax.d a0, a2, (a1)           => 2f b5 c5 a6
-amominu.d a0, a2, (a1)          => 2f b5 c5 c6
-amomaxu.d a0, a2, (a1)          => 2f b5 c5 e6
+lr.d a0, (a1)                   => 2f b5 05 10
+sc.d a0, a2, (a1)               => 2f b5 c5 18
+amoadd.d a0, a2, (a1)           => 2f b5 c5 00
+amoswap.d a0, a2, (a1)          => 2f b5 c5 08
+amoxor.d a0, a2, (a1)           => 2f b5 c5 20
+amoand.d a0, a2, (a1)           => 2f b5 c5 60
+amoor.d a0, a2, (a1)            => 2f b5 c5 40
+amomin.d a0, a2, (a1)           => 2f b5 c5 80
+amomax.d a0, a2, (a1)           => 2f b5 c5 a0
+amominu.d a0, a2, (a1)          => 2f b5 c5 c0
+amomaxu.d a0, a2, (a1)          => 2f b5 c5 e0
 
 # RV64 pseudo-instructions
 sext.w a0, a1                   => 1b 85 05 00
 negw a0, a1                     => 3b 05 b0 40
 
 # RV64 64-bit li (0x0000000100000000 -> addi 256; slli 12; slli 12)
-li a0, 0x100000000              => 13 05 00 10 13 15 c5 00 13 15 c5 00
+li a0, 0x100000000              => 13 05 00 10 13 15 c5 00 13 15 c5 00 @oracle-skip
 
 # RV64 negative tests
 @error slli a0, a1, 64
@@ -63,6 +64,7 @@ li a0, 0x100000000              => 13 05 00 10 13 15 c5 00 13 15 c5 00
 # RV32 mode (-m32)
 # ============================================================================
 @flags -m32
+@oracle clang -target riscv32-unknown-elf -march=rv32ima -c
 
 sub x7, x1, x2                  => b3 83 20 40
 li x7, 0x800                    => b7 13 00 00 93 83 03 80
