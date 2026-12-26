@@ -1,4 +1,6 @@
 # MIPS32 Instruction Set Tests
+@oracle clang -target mipsel-linux-gnu -c
+@oracle-header .set noreorder
 
 # Basic integer R-type & I-type
 nop                     => 00 00 00 00
@@ -30,7 +32,7 @@ sw r1, 16(r2)           => 10 00 41 ac
 lb r1, 4(r2)            => 04 00 41 80
 sb r1, 4(r2)            => 04 00 41 a0
 mult r1, r2             => 18 00 22 00
-div r1, r2              => 1a 00 22 00
+div r1, r2              => 1a 00 22 00 @oracle-skip
 mfhi r3                 => 10 18 00 00
 mflo r4                 => 12 20 00 00
 jr r31                  => 08 00 e0 03
@@ -45,8 +47,8 @@ ext r1, r2, 4, 8        => 00 39 41 7c
 ins r1, r2, 4, 8        => 04 59 41 7c
 add.s f0, f2, f4        => 00 10 04 46
 sub.d f0, f2, f4        => 01 10 24 46
-c.eq.s 0, f2, f4        => 32 10 04 46
-c.lt.d 0, f2, f4        => 3c 10 24 46
+c.eq.s 0, f2, f4        => 32 10 04 46 @oracle-skip
+c.lt.d 0, f2, f4        => 3c 10 24 46 @oracle-skip
 
 # Negative tests (range & operand errors)
 @error sll r1, r2, 32

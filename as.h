@@ -412,6 +412,7 @@ int mach_lex(int c);
 #endif
 
 /* out.c */
+extern int out_opened;
 void outstart(void);
 void outfinish(void);
 

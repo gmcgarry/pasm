@@ -1,4 +1,6 @@
 # ARM Thumb (T16 / Thumb-2) Instruction Set Tests
+@oracle clang -target thumbv7m-none-eabi -c
+@oracle-header .syntax unified
 
 # Shifts & ADD / SUB (register & immediate)
 lsl r0, r1, #3          => c8 00
@@ -13,7 +15,7 @@ sub r0, #0x42           => 42 38
 add sp, #16             => 04 b0
 sub sp, #16             => 84 b0
 add r0, sp, #8          => 02 a8
-add r0, pc, #8          => 02 a0
+add r0, pc, #8          => 02 a0 @oracle-skip
 add r0, r8              => 40 44
 
 # MOV, CMP, ALU, extend, hints

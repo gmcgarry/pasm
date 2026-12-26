@@ -340,5 +340,31 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+printf 'movq %%rax, %%rbx, %%rcx\n' > "$TMPDIR/inc_err.s"
+printf '.include "inc_err.s"\n' > "$TMPDIR/main_inc_err.s"
+if ./pasm-i386 -F bin -o "$TMPDIR/inc_err.bin" "$TMPDIR/main_inc_err.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [driver/include-lineno]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+elif grep -q '"inc_err.s", line 1:' "$TMPDIR/err"; then
+	echo "PASS [driver/include-lineno]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [driver/include-lineno]: expected line 1, got: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+rm -f "$TMPDIR/pass3_err.bin"
+printf 'addi a2, a3, 200\n' > "$TMPDIR/pass3_err.s"
+if ./pasm-xtensa -F bin -o "$TMPDIR/pass3_err.bin" "$TMPDIR/pass3_err.s" 2>"$TMPDIR/err"; then
+	echo "FAIL [driver/pass3-unlink]: unexpectedly succeeded"
+	FAIL=$((FAIL + 1))
+elif [ ! -e "$TMPDIR/pass3_err.bin" ]; then
+	echo "PASS [driver/pass3-unlink]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [driver/pass3-unlink]: partial output file was left behind"
+	FAIL=$((FAIL + 1))
+fi
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

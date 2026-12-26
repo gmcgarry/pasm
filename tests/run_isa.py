@@ -285,7 +285,35 @@ def extract_elf_text(path: str) -> bytes:
     raise ValueError("no .text section in ELF object")
 
 
-def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmpdir: str) -> Tuple[Optional[bytes], Optional[str]]:
+def rewrite_for_oracle(arch: str, src: str) -> str:
+    """Adapt minor dialect differences (MIPS rN/$N, Thumb divided->unified) for clang oracle."""
+    if arch == "mips":
+        src = re.sub(r"\br(\d+)\b", r"$\1", src)
+        src = re.sub(r"\bf(\d+)\b", r"$f\1", src)
+    elif arch == "thumb":
+        out_lines = []
+        for line in src.splitlines():
+            s = line.strip()
+            # Map 16-bit Thumb divided-syntax flag-setting mnemonics to unified syntax
+            m = re.match(r"^(lsl|lsr|asr|and|eor|orr|bic|mvn|neg|mul|mov)(\s+.*)$", s)
+            if m:
+                op, rest = m.group(1), m.group(2)
+                # mov with high reg (r8..r15/sp/lr/pc) stays mov; low reg + imm becomes movs
+                if op == "mov" and re.search(r"\b(r[89]|r1[0-5]|sp|lr|pc)\b", rest):
+                    out_lines.append(line)
+                elif op == "neg":
+                    out_lines.append(f"rsbs{rest}, #0")
+                else:
+                    out_lines.append(f"{op}s{rest}")
+            elif re.match(r"^(add|sub)\s+r[0-7]\s*,\s*(r[0-7]|#)", s):
+                out_lines.append(re.sub(r"^(add|sub)", r"\1s", s, count=1))
+            else:
+                out_lines.append(line)
+        src = "\n".join(out_lines)
+    return src
+
+
+def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmpdir: str, arch: str = "") -> Tuple[Optional[bytes], Optional[str]]:
     parts = shlex.split(oracle_cmd)
     if not shutil.which(parts[0]):
         return None, f"oracle '{parts[0]}' not found"
@@ -295,7 +323,7 @@ def assemble_oracle(oracle_cmd: str, src: str, oracle_header: Optional[str], tmp
         f.write(".text\n")
         if oracle_header:
             f.write(oracle_header + "\n")
-        f.write(src + "\n")
+        f.write(rewrite_for_oracle(arch, src) + "\n")
     r = subprocess.run([*parts, "-o", obj_path, in_path], capture_output=True, text=True)
     if r.returncode != 0:
         return None, f"oracle error: {r.stderr.strip()}"
@@ -310,7 +338,9 @@ FUZZ_ORACLES: Dict[str, Tuple[str, List[str], Optional[str]]] = {
     "aarch64": ("clang -target aarch64-linux-gnu -c", [], None),
     "i386":    ("clang -target x86_64-linux-gnu -c", ["-m64"], ".code64"),
     "arm":     ("clang -target arm-linux-gnueabi -c", [], None),
+    "thumb":   ("clang -target thumbv7m-none-eabi -c", [], ".syntax unified"),
     "riscv":   ("clang -target riscv32-unknown-elf -c", [], None),
+    "mips":    ("clang -target mipsel-linux-gnu -c", [], ".set noreorder"),
 }
 
 
@@ -402,6 +432,37 @@ def gen_fuzz_cases(arch: str, count: int, seed: int) -> List[str]:
                 op = rng.choice(["lw", "sw"])
                 imm = rng.randrange(-512, 512) * 4
                 out.append(f"{op} {rng.choice(regs)}, {imm}({rng.choice(regs)})")
+    elif arch == "thumb":
+        lo = [f"r{i}" for i in range(8)]
+        for _ in range(count):
+            kind = rng.randrange(4)
+            if kind == 0:
+                op = rng.choice(["add", "sub"])
+                out.append(f"{op} {rng.choice(lo)}, {rng.choice(lo)}, {rng.choice(lo)}")
+            elif kind == 1:
+                op = rng.choice(["and", "eor", "orr", "bic", "mvn", "neg", "sxth", "sxtb", "uxth", "uxtb"])
+                out.append(f"{op} {rng.choice(lo)}, {rng.choice(lo)}")
+            elif kind == 2:
+                op = rng.choice(["lsl", "lsr", "asr"])
+                amt = rng.randrange(1, 32)
+                out.append(f"{op} {rng.choice(lo)}, {rng.choice(lo)}, #{amt}")
+            else:
+                op = rng.choice(["mov", "cmp", "add", "sub"])
+                out.append(f"{op} {rng.choice(lo)}, #{rng.randrange(0, 256)}")
+    elif arch == "mips":
+        regs = [f"r{i}" for i in range(1, 26)]
+        for _ in range(count):
+            kind = rng.randrange(3)
+            if kind == 0:
+                op = rng.choice(["add", "addu", "sub", "subu", "and", "or", "xor", "nor", "slt", "sltu"])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.choice(regs)}")
+            elif kind == 1:
+                op = rng.choice(["addi", "addiu"])
+                out.append(f"{op} {rng.choice(regs)}, {rng.choice(regs)}, {rng.randrange(-32768, 32768)}")
+            else:
+                op = rng.choice(["lw", "sw", "lb", "sb"])
+                off = rng.randrange(-512, 512) * 4
+                out.append(f"{op} {rng.choice(regs)}, {off}({rng.choice(regs)})")
     return out
 
 
@@ -419,13 +480,13 @@ def run_fuzz(arch: str, count: int, seed: int) -> Tuple[int, int]:
     with tempfile.TemporaryDirectory() as tmpdir:
         src = "\n".join(cases) + "\n"
         pbytes, perr = assemble_pasm(binary, src, pasm_flags, "bin", tmpdir)
-        obytes, oerr = assemble_oracle(oracle_cmd, src, oracle_hdr, tmpdir)
+        obytes, oerr = assemble_oracle(oracle_cmd, src, oracle_hdr, tmpdir, arch)
         if perr is None and oerr is None and pbytes == obytes:
             passed = len(cases)
         else:
             for ins in cases:
                 pb, pe = assemble_pasm(binary, ins + "\n", pasm_flags, "bin", tmpdir)
-                ob, oe = assemble_oracle(oracle_cmd, ins + "\n", oracle_hdr, tmpdir)
+                ob, oe = assemble_oracle(oracle_cmd, ins + "\n", oracle_hdr, tmpdir, arch)
                 if pe or oe or pb != ob:
                     print(f"FUZZ FAIL [{arch}]: {ins}\n  pasm:   {pe or pb.hex(' ')}\n  oracle: {oe or ob.hex(' ')}")
                     failed += 1
@@ -512,7 +573,7 @@ def run_target(arch: str, use_oracle: bool, show_coverage: bool) -> Tuple[int, i
             for c in cases:
                 if c.expected is None or not c.oracle or c.oracle_skip:
                     continue
-                obytes, oerr = assemble_oracle(c.oracle, c.asm, c.oracle_header, tmpdir)
+                obytes, oerr = assemble_oracle(c.oracle, c.asm, c.oracle_header, tmpdir, arch)
                 if oerr is not None:
                     print(f"ORACLE FAIL [{arch}] {arch}/isa.test:{c.line}: {c.asm.splitlines()[0]} ({oerr})")
                     ora_fail += 1

@@ -116,7 +116,12 @@ const char* output_format = OUTPUT_FORMAT;
 void
 stop(void)
 {
-	exit(nerrors != 0); 
+	if (nerrors != 0 && out_opened) {
+		outfinish();
+		if (aoutpath != NULL)
+			remove(aoutpath);
+	}
+	exit(nerrors != 0);
 }
 
 static void
@@ -274,7 +279,8 @@ main(int argc, char **argv)
 	pass_23(PASS_2);
 #endif
 	pass_23(PASS_3);
-	outfinish();
+	if (nerrors == 0)
+		outfinish();
 	stop();
 
 	return 0;

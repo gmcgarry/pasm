@@ -7,6 +7,7 @@
 
 extern const char *aoutpath;
 extern const char *output_format;
+int out_opened;
 
 void
 outstart(void)
@@ -19,17 +20,21 @@ outstart(void)
 	if (rc)
 		fatal("cannot open output file");
 #endif
+	out_opened = 1;
 }
 
 void
 outfinish(void)
 {
 	DPRINTF(("--- OUTFINISH ---\n"));
+	if (!out_opened)
+		return;
 #ifdef ELF
 	elffinish();
 #else
 	emitclose();
 #endif
+	out_opened = 0;
 }
 
 /* ------------------------------------------------------------ */
