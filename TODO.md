@@ -4,7 +4,9 @@
 
 ### Minimal ELF Backend
 - Enable `#define ELF`, `COMPAT_GAS` / `COMPAT_ELF`, and `mach_elf_info()` / `mach_elf_reloc()` hooks on remaining ELF-capable targets (`riscv`, `arm`, `thumb`, `68k`, `mips`, `msp430`, `avr`, `xtensa`, `csky`).
-- Add `movabsq $sym, %rax` (`RELO8` / `R_X86_64_64`) and `sym@GOTPCREL(%rip)` (`R_X86_64_GOTPCREL`) support in `i386/mach.c` for full 64-bit / PIE code-model compatibility.
+- Add `movabsq $sym, %rax` (`RELO8` / `R_X86_64_64`), `sym@PLT`, and `sym@GOTPCREL(%rip)` (`R_X86_64_GOTPCREL`) support in `i386/mach.c` so `gcc` PIE/PIC output assembles without `-fno-pie`.
+- Add `gcc -B` drop-in assembler compatibility on ELF targets: tolerate/map GNU `as` driver flags (`--64`, `--32`, `-Qy`, `-mx86-used-note=*`, `--noexecstack`) or provide a wrapper, and test compiling real C programs via `gcc -B`.
+- Evaluate basic DWARF directive support (`.loc`, `.uleb128`, `.sleb128`) if assembling `gcc -g` output is desired.
 - Add PIC/PIE GOT relocation modifiers on `aarch64` (`:got:sym` -> `R_AARCH64_ADR_GOT_PAGE`, `:got_lo12:sym` -> `R_AARCH64_LD64_GOT_LO12_NC`) for linking PIE Linux binaries without `-no-pie`.
 - Review `.word` width (`WORDSIZE = 2` vs. 4) on 32/64-bit RISC GAS targets (`aarch64`, `arm`, `riscv`, `mips`) where GNU `as` treats `.word` as 32-bit and `.hword`/`.short` as 16-bit.
 - Optionally emit an empty `.note.GNU-stack` (`SHT_PROGBITS`, flags `0`) section in `elf.c` (when not explicitly defined) to silence modern GNU `ld` executable-stack warnings.
@@ -24,6 +26,10 @@
 
 ### `avr`
 - Add proper AVR 22-bit relocation type (`R_AVR_CALL`) in `avr/mach.c` once ELF relocation types are supported (currently uses `RELO4` placeholder).
+
+### `i386`
+- Add `endbr64` / `endbr32` (Intel CET, emitted by default by modern Linux `gcc` unless `-fcf-protection=none`).
+- Add scalar SSE/SSE2 registers (`%xmm0`..`%xmm15`) and core instructions (`movss`/`movsd`, `addss`/`addsd`, `subss`/`subsd`, `mulss`/`mulsd`, `divss`/`divsd`, `ucomiss`/`ucomisd`, `cvtsi2s*`/`cvtts*2si`, `xorps`/`xorpd`, `movaps`/`movups`) so `gcc` C code assembles without `-mno-sse`.
 
 ### `xtensa`
 - Prune unused `%token` declarations and `#if 0 imm8_x8` from `xtensa/tokens.inc`.
