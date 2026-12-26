@@ -106,6 +106,8 @@ operation
 		{ emit_shift_reg($1, $2, $4, $6); }
 	| EXTENDOP gpr ',' gpr
 		{ emit_extend($1, $2, $4); }
+	| BFOP gpr ',' gpr ',' imm_expr ',' imm_expr
+		{ emit_bitfield($1, $2, $4, (int)$6.val, (int)$8.val); }
 
 	/* Multiply & Divide */
 	| MULOP gpr ',' gpr ',' gpr
@@ -134,6 +136,14 @@ operation
 		{ emit_fmov_fp_to_gpr($2, $4); }
 	| FCMPOP fpreg ',' fpreg
 		{ emit_fcmp($2, $4); }
+	| FCVTOP fpreg ',' fpreg
+		{ emit_fcvt($2, $4); }
+	| FCVTINT gpr ',' fpreg
+		{ emit_fp_int_cvt($1, $2, $4); }
+	| FCVTINT fpreg ',' gpr
+		{ emit_fp_int_cvt($1, $2, $4); }
+	| FPMADDOP fpreg ',' fpreg ',' fpreg ',' fpreg
+		{ emit_fp_madd($1, $2, $4, $6, $8); }
 
 	/* NEON / Advanced SIMD vector instructions */
 	| ADDSUB VREG ',' VREG ',' VREG
@@ -196,6 +206,12 @@ operation
 		{ emit_ldpstp($1, $2, $4, &cur_mem); }
 	| LDPSTP fpreg_q ',' fpreg_q ',' mem
 		{ emit_ldpstp_fp($1, $2, $4, &cur_mem); }
+	| LDPSWOP XREG ',' XREG ',' mem
+		{ emit_ldpsw($2, $4, &cur_mem); }
+	| LDXROP gpr ',' '[' reg64_sp ']'
+		{ emit_ldxr_ar($1, $2, $5); }
+	| STXROP WREG ',' gpr ',' '[' reg64_sp ']'
+		{ emit_stxr($1, $2, $4, $7); }
 
 	/* System & Hints */
 	| SYSIMM imm_expr
@@ -216,9 +232,21 @@ mem
 	| '[' reg64_sp ']' ',' imm_expr
 		{ cur_mem.mode = AM_POST; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $5; }
 	| '[' reg64_sp ',' XREG ']'
-		{ cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
+		{ cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 3; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
 	| '[' reg64_sp ',' XREG ',' SHIFT imm_expr ']'
-		{ if ($6 != SH_LSL) serror("only lsl allowed in register-offset addressing"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
+		{ if ($6 != SH_LSL) serror("only lsl allowed in register-offset addressing"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 3; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' XREG ',' MEMEXT ']'
+		{ if ($6 != 7) serror("only sxtx allowed with 64-bit X index"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 7; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' XREG ',' MEMEXT imm_expr ']'
+		{ if ($6 != 7) serror("only sxtx allowed with 64-bit X index"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 7; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' WREG ',' MEMEXT ']'
+		{ if ($6 != 2) serror("only uxtw/sxtw allowed with 32-bit W index"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 2; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' WREG ',' MEMEXT imm_expr ']'
+		{ if ($6 != 2) serror("only uxtw/sxtw allowed with 32-bit W index"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 2; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' WREG ',' EXTENDOP ']'
+		{ if ($6 != 2) serror("only sxtw allowed in register-offset addressing"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 6; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' WREG ',' EXTENDOP imm_expr ']'
+		{ if ($6 != 2) serror("only sxtw allowed in register-offset addressing"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.ext_opt = 6; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
 	;
 
 fpreg

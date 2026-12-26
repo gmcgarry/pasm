@@ -17,23 +17,20 @@
 - **cc65 (`COMPAT_CA65`)**: optional `6502` subset (`.segment`, `.proc`/`.endproc`, `.import`/`.export`, `.res`) to assemble cc65 C-compiler output.
 
 ### Core Simplifications & Cleanups
-- Add a core `ignore_ident(item_t *)` helper in `pseudo.c` (currently local to `aarch64/mach.c`) and reuse it for non-symbol identifier arguments like `PSEUDOOP_DEVICE IDENT` in `avr`/`z8`/`pic` (fixes `test/avr1..5.s` failing with `undefined symbol atmega328p`).
-- Deduplicate `\param`/`\@`/`\#`/`\()` substitution in `macro.c:substitute_body()` (currently repeated inside and outside `in_quote`) into a single helper.
-- Share target number-literal parsing (`BINPREFIX`, Intel `h`/`b` suffixes) between `scanner.c` and `macro.c:eval_primary()` so `.if` accepts the same numeric formats as instructions.
+- Move `switch_named_sect()` into `pseudo.c` and reuse it across `aarch64`, `avr`, `msp430`, `stm8`, and `xtensa` (replaces 5 identical `item_search_sym()`/`item_alloc()`/`newsect()` blocks and prepares for GAS `.text`/`.data`/`.bss`).
+- Have `scanner.c:innumber()` delegate integer radix parsing to `parse_num_literal()` to remove ~45 lines of duplicated prefix/suffix logic.
+- Flag `duplicate keyword` stderr warnings as failures in `tests/run_isa.py` so duplicate entries in `<arch>/keywords.inc` are caught automatically across all 21 targets.
+- Update `pasm.1` man page to document `-D<sym>[=<val>]`, `-E`, and conditional/repeat/macro directives.
 
 ---
 
 ## Per-Target Outstanding Work
 
 ### `aarch64`
-- Add NEON element/lane forms (`v0.s[1]`, `ld1`/`st1`, `ins`/`umov`, `movi`, `addv`, `fmla`, widening/narrowing ops) and scalar FP conversions/fused ops (`fcvt*`, `scvtf`, `ucvtf`, `fmadd`).
-- Add register-offset extends (`uxtw`/`sxtw`/`sxtx`), `ldpsw`, exclusive/atomic ops (`ldxr`/`stxr`/`ldar`/`stlr`/`cas`), and bitfield ops (`ubfx`/`sbfx`/`bfi`/`bfxil`).
+- Add NEON element/lane forms (`v0.s[1]`, `ld1`/`st1`, `ins`/`umov`, `movi`, `addv`, `fmla`, widening/narrowing ops) and LSE `cas` if needed.
 
 ### `avr`
 - Add proper AVR 22-bit relocation type (`R_AVR_CALL`) in `avr/mach.c` once ELF relocation types are supported (currently uses `RELO4` placeholder).
 
-### `csky`
-- Remove duplicate `"r8"` keyword entry in `csky/keywords.inc` (triggers `duplicate keyword "r8"` warning at runtime).
-
 ### `xtensa`
-- Optionally enable remaining cache/MMU (`dhi`/`dhwb`/`idtlb`/etc.) and `l32e`/`s32e` instructions under `#if 0` in `xtensa/keywords.inc`, and implement `.literal_position` (`PSEUDOOP_LITPOS`).
+- Optionally enable remaining cache/MMU (`dhi`/`dhwb`/`idtlb`/etc.) and `l32e`/`s32e` instructions under `#if 0` in `xtensa/keywords.inc`.

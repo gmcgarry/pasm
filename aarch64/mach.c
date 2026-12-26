@@ -74,15 +74,6 @@ switch_named_sect(const char *name)
 }
 
 void
-ignore_ident(item_t *ip)
-{
-	if (pass == PASS_1 && (ip->i_type & S_SCTMASK) == S_UND) {
-		ip->i_type = S_ABS;
-		unresolved--;
-	}
-}
-
-void
 emit_p2align(int64_t p2)
 {
 	if (p2 < 0 || p2 > 16) {
@@ -596,7 +587,7 @@ emit_ldst(int flags, int rt, const struct a64_mem *m)
 			sbit = 1;
 		}
 		emit4((size << 30) | (0x38U << 24) | (opc << 22) | (1U << 21) |
-		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
+		      ((uint32_t)REG_NUM(m->index) << 16) | ((uint32_t)m->ext_opt << 13) | (sbit << 12) | (2U << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
 	} else if (m->mode == AM_UOFF) {
 		int64_t scale = (int64_t)1 << size;
@@ -695,7 +686,7 @@ emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
 			sbit = 1;
 		}
 		emit4((size << 30) | (0x3CU << 24) | (opc << 22) | (1U << 21) |
-		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
+		      ((uint32_t)REG_NUM(m->index) << 16) | ((uint32_t)m->ext_opt << 13) | (sbit << 12) | (2U << 10) |
 		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
 	} else if (m->mode == AM_UOFF) {
 		int64_t scale = (int64_t)1 << shift;
@@ -811,6 +802,127 @@ emit_fcmp(int fn, int fm)
 	check_same_width(fn, fm);
 	emit4(0x1E202000U | (is64 << 22) | ((uint32_t)REG_NUM(fm) << 16) |
 	      ((uint32_t)REG_NUM(fn) << 5));
+}
+
+void
+emit_fcvt(int fd, int fn)
+{
+	if (IS_64(fd) && !IS_64(fn))
+		emit4(0x1E22C000U | ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(fd));
+	else if (!IS_64(fd) && IS_64(fn))
+		emit4(0x1E624000U | ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(fd));
+	else
+		serror("fcvt requires differing FP widths (s <-> d)");
+}
+
+void
+emit_fp_int_cvt(int opc, int dst, int src)
+{
+	uint32_t sf, ftype, base;
+	if (opc <= 1) {
+		/* fcvtzs (0) / fcvtzu (1): gpr <- fpreg */
+		sf = IS_64(dst) ? 1U : 0U;
+		ftype = IS_64(src) ? 1U : 0U;
+		base = (opc == 0) ? 0x1E380000U : 0x1E390000U;
+	} else {
+		/* scvtf (2) / ucvtf (3): fpreg <- gpr */
+		sf = IS_64(src) ? 1U : 0U;
+		ftype = IS_64(dst) ? 1U : 0U;
+		base = (opc == 2) ? 0x1E220000U : 0x1E230000U;
+	}
+	emit4((sf << 31) | base | (ftype << 22) |
+	      ((uint32_t)REG_NUM(src) << 5) | (uint32_t)REG_NUM(dst));
+}
+
+void
+emit_fp_madd(int opc, int fd, int fn, int fm, int fa)
+{
+	uint32_t ftype = IS_64(fd) ? 1U : 0U;
+	uint32_t o1 = (uint32_t)((opc >> 1) & 1);
+	uint32_t o0 = (uint32_t)(opc & 1);
+	check_same_width(fd, fn);
+	check_same_width(fd, fm);
+	check_same_width(fd, fa);
+	emit4(0x1F000000U | (ftype << 22) | (o1 << 21) | ((uint32_t)REG_NUM(fm) << 16) |
+	      (o0 << 15) | ((uint32_t)REG_NUM(fa) << 10) | ((uint32_t)REG_NUM(fn) << 5) |
+	      (uint32_t)REG_NUM(fd));
+}
+
+void
+emit_bitfield(int opc, int rd, int rn, int lsb, int width)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	int regbits = sf ? 64 : 32;
+	uint32_t base, immr, imms;
+
+	check_same_width(rd, rn);
+	if (lsb < 0 || width < 1 || lsb + width > regbits) {
+		serror("bitfield lsb/width out of range");
+		return;
+	}
+	if (opc == 0) {		/* ubfx */
+		base = 0x53000000U;
+		immr = (uint32_t)lsb;
+		imms = (uint32_t)(lsb + width - 1);
+	} else if (opc == 1) {	/* sbfx */
+		base = 0x13000000U;
+		immr = (uint32_t)lsb;
+		imms = (uint32_t)(lsb + width - 1);
+	} else if (opc == 2) {	/* bfi */
+		base = 0x33000000U;
+		immr = (uint32_t)((-lsb) & (regbits - 1));
+		imms = (uint32_t)(width - 1);
+	} else {		/* bfxil */
+		base = 0x33000000U;
+		immr = (uint32_t)lsb;
+		imms = (uint32_t)(lsb + width - 1);
+	}
+	emit4((sf << 31) | base | (sf << 22) | (immr << 16) | (imms << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_ldxr_ar(int opc, int rt, int rn)
+{
+	uint32_t size = IS_64(rt) ? 3U : 2U;
+	uint32_t base;
+	switch (opc) {
+	case 0: base = 0x085F7C00U; break;	/* ldxr */
+	case 1: base = 0x085FFC00U; break;	/* ldaxr */
+	case 2: base = 0x08DFFC00U; break;	/* ldar */
+	default: base = 0x089FFC00U; break;	/* stlr */
+	}
+	emit4((size << 30) | base | ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_stxr(int is_rel, int rs, int rt, int rn)
+{
+	uint32_t size = IS_64(rt) ? 3U : 2U;
+	uint32_t base = is_rel ? 0x0800FC00U : 0x08007C00U;
+	emit4((size << 30) | base | ((uint32_t)REG_NUM(rs) << 16) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_ldpsw(int rt1, int rt2, const struct a64_mem *m)
+{
+	int64_t off = m->exp.val;
+	uint32_t mode_bits;
+
+	if ((off & 3) != 0 || (off >> 2) < -64 || (off >> 2) > 63)
+		serror("ldpsw offset out of range or misaligned");
+	if (m->mode == AM_POST)
+		mode_bits = 1U;
+	else if (m->mode == AM_PRE)
+		mode_bits = 3U;
+	else
+		mode_bits = 2U;
+
+	emit4((1U << 30) | (5U << 27) | (mode_bits << 23) | (1U << 22) |
+	      (((uint32_t)(off >> 2) & 0x7FU) << 15) |
+	      ((uint32_t)REG_NUM(rt2) << 10) |
+	      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt1));
 }
 
 static void

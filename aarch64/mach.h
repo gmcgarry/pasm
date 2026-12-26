@@ -73,6 +73,7 @@ struct a64_mem {
 	int	mode;
 	int	base;
 	int	index;
+	int	ext_opt;	/* 2=uxtw, 3=lsl, 6=sxtw, 7=sxtx */
 	int	shift;
 	int	mod;
 	expr_t	exp;
@@ -118,6 +119,13 @@ void emit_fmov_fp(int fd, int fn);
 void emit_fmov_gpr_to_fp(int fd, int rn);
 void emit_fmov_fp_to_gpr(int rd, int fn);
 void emit_fcmp(int fn, int fm);
+void emit_fcvt(int fd, int fn);
+void emit_fp_int_cvt(int opc, int dst, int src);
+void emit_fp_madd(int opc, int fd, int fn, int fm, int fa);
+void emit_bitfield(int opc, int rd, int rn, int lsb, int width);
+void emit_ldxr_ar(int opc, int rt, int rn);
+void emit_stxr(int is_rel, int rs, int rt, int rn);
+void emit_ldpsw(int rt1, int rt2, const struct a64_mem *m);
 void emit_vec_addsub(int opc, int vd, int vn, int vm);
 void emit_vec_mul(int opc, int vd, int vn, int vm);
 void emit_vec_logic(int opc, int vd, int vn, int vm);
@@ -126,5 +134,4 @@ void emit_vec_fp_un(int opc, int vd, int vn);
 void emit_vec_dup(int vd, int rn);
 void emit_sys_imm(int opc, int64_t imm16);
 void emit_p2align(int64_t p2);
-void ignore_ident(item_t *ip);
 void switch_named_sect(const char *name);

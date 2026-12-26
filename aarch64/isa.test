@@ -227,6 +227,33 @@ ldp q0, q1, [sp], #32               => e0 07 c1 ac
 stp d0, d1, [sp, #16]               => e0 07 01 6d
 ldp s0, s1, [sp, #8]                => e0 07 41 2d
 
+# Scalar FP conversions/fused ops, bitfields, atomics, ldpsw, and reg-offset extends
+fcvt d0, s1                         => 20 c0 22 1e
+fcvt s0, d1                         => 20 40 62 1e
+scvtf d0, x1                        => 20 00 62 9e
+scvtf s0, w1                        => 20 00 22 1e
+ucvtf d2, w3                        => 62 00 63 1e
+fcvtzs x0, d1                       => 20 00 78 9e
+fcvtzu w0, s1                       => 20 00 39 1e
+fmadd d0, d1, d2, d3                => 20 0c 42 1f
+fmsub s0, s1, s2, s3                => 20 8c 02 1f
+fnmadd d4, d5, d6, d7               => a4 1c 66 1f
+fnmsub s4, s5, s6, s7               => a4 9c 26 1f
+ubfx x0, x1, #4, #8                 => 20 2c 44 d3
+sbfx w0, w1, #3, #5                 => 20 1c 03 13
+bfi x0, x1, #8, #16                 => 20 3c 78 b3
+bfxil w2, w3, #4, #12               => 62 3c 04 33
+ldxr x0, [x1]                       => 20 7c 5f c8
+ldaxr w0, [sp]                      => e0 ff 5f 88
+stxr w2, x0, [x1]                   => 20 7c 02 c8
+stlxr w2, w0, [sp]                  => e0 ff 02 88
+ldar x0, [x1]                       => 20 fc df c8
+stlr w0, [x1]                       => 20 fc 9f 88
+ldpsw x0, x1, [sp, #8]              => e0 07 41 69
+ldr x0, [x1, w2, uxtw #3]           => 20 58 62 f8
+ldr w0, [x1, w2, sxtw #2]           => 20 d8 62 b8
+str x0, [x1, x2, sxtx #3]           => 20 f8 22 f8
+
 # Negative tests
 @error add v0.4s, v1.2d, v2.4s
 @error mul v0.2d, v1.2d, v2.2d

@@ -17,19 +17,19 @@
  */
 
 %token <y_word> XREG WREG XZR WZR SP WSP SREG DREG QREG VREG SYSREG_TOK
-%token <y_word> COND SHIFT
+%token <y_word> COND SHIFT MEMEXT
 
 %token <y_word> ADDSUB CMPOP NEGOP
 %token <y_word> LOGICOP TSTOP MVNOP
 %token <y_word> MOVOP MOVWIDE
-%token <y_word> SHIFTOP SHIFTVOP EXTENDOP
+%token <y_word> SHIFTOP SHIFTVOP EXTENDOP BFOP
 %token <y_word> MULOP MADDOP MULLOP DIVOP
 %token <y_word> CSELOP CSETOP UNARYOP
 %token <y_word> BRANCH BCOND CBZOP TBZOP BROP RET
 %token <y_word> ADROP
-%token <y_word> LDSTOP LDUROP LDPSTP
+%token <y_word> LDSTOP LDUROP LDPSTP LDPSWOP LDXROP STXROP
 %token <y_word> MRSOP MSROP
-%token <y_word> FPBINOP FPUNOP FMOVOP FCMPOP DUPOP
+%token <y_word> FPBINOP FPUNOP FMOVOP FCMPOP FCVTOP FCVTINT FPMADDOP DUPOP
 %token <y_word> SYSIMM IMPL
 
 /* Apple Mach-O / GAS directives */
