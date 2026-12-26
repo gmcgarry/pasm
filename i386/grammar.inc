@@ -33,8 +33,6 @@
  * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#define REX(W,R,X,B)	emit1(0x40 | (W?8:0) | (R&8?4:0) | (X&8?2:0) | (B&8?1:0))
-
 operation
 	: PSEUDOOP_USE16		{ use32 = 0; address_long = 0; operand_long = 0; }
 	| PSEUDOOP_USE32		{ use32 = 1; address_long = 1; operand_long = 1; }
@@ -47,8 +45,8 @@ operation
 
 prefix	: /* empty */
 	| prefix1
-	| prefix ATOGGLE		{ address_long = !address_long; }
-        | prefix OTOGGLE		{ operand_long = !operand_long; }
+	| prefix ATOGGLE		{ address_long = (use32 == 1) ? 0 : 1; }
+	| prefix OTOGGLE		{ operand_long = (use32 == 0) ? 1 : 0; }
 	;
 
 prefix1	: prefix PREFIX			{ emit1($2); }
@@ -56,101 +54,176 @@ prefix1	: prefix PREFIX			{ emit1($2); }
 
 oper	: NOOP_1			{ emit1($1); }
 	| NOOP_2			{ emit2($1); }
-	| JOP expr			{ branch($1,$2); }
-	| JOP2 expr			{ ebranch($1,$2); }
+	| JOP expr			{ branch($1, $2); }
+	| JOP2 expr			{ ebranch($1, $2); }
 	| PUSHOP ea_1			{ pushop($1); }
-#if 0
-	| IOOP const 			{ emit1($1); fit(ufitb($2)); emit1((int)$2); }
-	| IOOP xreg			{ if ($2 != 2) serror("register error"); emit1($1+010); }
-#else
 	| IOOP ACC ',' '(' R16 ')'	{ if ($5 != 2) serror("register error"); emit1($1+010); }
 	| IOOP '(' R16 ')' ',' ACC	{ if ($3 != 2) serror("register error"); emit1($1+010); }
 	| IOOP const ',' ACC 		{ emit1($1); fit(ufitb($2)); emit1((int)$2); }
 	| IOOP ACC ',' const		{ emit1($1); fit(ufitb($4)); emit1((int)$4); }
-#endif
 
 	| BITTEST ea_ea			{ bittestop($1); }
-	| ADDOP ea_ea			{ opprefix(); addop($1); }
-	| ROLOP ea_ea			{ opprefix(); rolop($1); } 
-	| INCOP ea_1			{ opprefix(); incop($1); }
-	| NOTOP ea_1			{ opprefix(); regsize($1); emit1(0366|($1&1)); ea_1($1&070); }
-	| CALLOP ea_1 			{ callop($1&0xFFFF); }
-	| CALLOP '*' ea_1		{ emit1(0xFF); ea_2($1&0xFF); }
+	| ADDOP ea_ea			{ addop($1); }
+	| ROLOP ea_ea			{ rolop($1); }
+	| INCOP ea_1			{ incop($1); }
+	| NOTOP ea_1			{ notop($1); }
+	| CALLOP ea_1 			{ callop($1 & 0xFFFF); }
+	| CALLOP '*' ea_1		{ call_ind($1); }
 	| CALFOP expr ',' expr		{ emit1($1>>8); adsize_exp($4, 0); newrelo($2.typ, RELO2); emit2((int)($2.val)); }
-	| CALFOP '*' mem		{ emit1(0xFF); ea_2($1&0xFF); }
+	| CALFOP '*' mem		{ emit_prefixes(0, -1, &op_2, 0); emit1(0xFF); ea_2($1 & 0xFF); }
 	| ENTER const ',' const		{ fit(fitw($2)); fit(fitb($4)); emit1($1); emit2((int)$2); emit1((int)$4); }
-	| LEAOP mem ',' xreg		{ opprefix(); emit1($1); ea_2($4<<3); }
-	| LEAOP2 mem ',' xreg		{ opprefix(); emit1(0xF); emit1($1); ea_2($4<<3); }
-	| ARPLOP R32 ',' ea_2 		{ emit1($1); ea_2($2<<3); }
+	| LEAOP mem ',' xreg		{ leaop($1, $4, 0); }
+	| LEAOP2 mem ',' xreg		{ leaop($1, $4, 1); }
+	| ARPLOP R16 ',' ea_2 		{ emit1($1); ea_2(($2 & 7) << 3); }
+	| ARPLOP R32 ',' ea_2 		{ emit1($1); ea_2(($2 & 7) << 3); }
 	| LSHFT	ea_1 ',' xreg ',' ea_2	{ extshft($1, $4); }
-	| LSHFT	ea_1 ',' ea_2		{ extshft($1, 0 /* XXXGJM */); }
-	| EXTEND ea_2 ',' xreg		{ emit1(0xF); emit1($1); ea_2($4<<3); }
-	| EXTOP ea_2 ',' xreg 		{ emit1(0xF); emit1($1); ea_2($4<<3); }
-	| EXTOP1 ea_1			{ emit1(0xF); emit1($1&07); ea_1($1&070); }
-	| IMULB	ea_1			{ regsize(0); emit1(0366); ea_1($1&070); }
-	| IMUL ea_2			{ reg_1 = IS_R32 | (address_long ? 0 : 0310); opprefix(); imul(0); }
-	| IMUL ea_2 ',' xreg		{ reg_1 = $4 | IS_R32 | (address_long ? 0 : 0310); opprefix(); imul($4|0x10); }
-	| IMUL ea_ea ',' xreg		{ opprefix(); imul($4|0x10); }
+	| LSHFT	ea_1 ',' ea_2		{ extshft($1, -1); }
+	| EXTEND ea_2 ',' xreg		{ extendop($1, $4); }
+	| EXTOP ea_2 ',' xreg 		{ extendop($1, $4); }
+	| MOVSXD ea_2 ',' xreg		{ movsxd($4); }
+	| EXTOP1 ea_1			{ emit_prefixes(0, -1, &op_1, 0); emit1(0x0F); emit1($1 & 07); ea_1($1 & 070); }
+	| IMULB	ea_1			{ regsize(0); emit_prefixes(0, -1, &op_1, 0); emit1(0366); ea_1($1 & 070); }
+	| IMUL ea_1			{ op_2 = op_1; RELOMOVE(rel_2, rel_1); imul($1, -1); }
+	| IMUL ea_1 ',' ea_2		{ int dst = reg_2; if (!is_reg(dst) || (dst & IS_R8)) serror("register error"); op_2 = op_1; RELOMOVE(rel_2, rel_1); if (is_expr(reg_2)) { reg_1 = dst; rm_1 = base_hi_1 = index_hi_1 = rip_rel_1 = 0; } else { reg_1 = 0; } imul($1, dst); }
+	| IMUL ea_1 ',' ea_2 ',' xreg	{ reverse(); imul($1, $6); }
 	| INT const  			{ if ($2 == 3) emit1(0314); else { fit(ufitb($2)); emit1(0315); emit1((int)$2); } }
 	| RET				{ emit1($1); }
 	| RET expr			{ emit1($1-1); newrelo($2.typ, RELO2); emit2((int)($2.val)); }
-	| SETCC ea_2			{ if (reg_2 & (IS_R32|IS_RSEG)) { serror("register error"); } emit1(0xF); emit1($1|0x90); ea_2(0); }
-	| XCHG ea_ea			{ opprefix(); xchg($1); }
-	| TEST ea_ea			{ opprefix(); test($1); }
-	| MOV ea_ea			{ opprefix(); mov($1); }
-	| MOV ea_1 ',' RSYSCR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x22); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV ea_1 ',' RSYSDR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x23); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV ea_1 ',' RSYSTR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x26); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV RSYSCR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x20); emit1(0300|($2<<3)|$4); }
-	| MOV RSYSDR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x21); emit1(0300|($2<<3)|$4); }
-	| MOV RSYSTR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x24); emit1(0300|($2<<3)|$4); }
+	| SETCC ea_2			{ if (reg_2 & (IS_R16|IS_R32|IS_R64|IS_RSEG)) { serror("register error"); } emit_prefixes(0, -1, &op_2, 0); emit1(0x0F); emit1($1 | 0x90); ea_2(0); }
+	| XCHG ea_ea			{ xchg($1); }
+	| TEST ea_ea			{ test($1); }
+	| MOV ea_ea			{ mov($1); }
+	| MOV ea_1 ',' RSYSCR		{ if (($1 & OP_MASK) != 1 || !(reg_1 & (IS_R32|IS_R64))) serror("syntax error"); if (use32 == 2 && (reg_1 & 8)) emit1(0x41); emit1(0x0F); emit1(0x22); emit1(0300 | ($4 << 3) | (reg_1 & 07)); }
+	| MOV ea_1 ',' RSYSDR		{ if (($1 & OP_MASK) != 1 || !(reg_1 & (IS_R32|IS_R64))) serror("syntax error"); if (use32 == 2 && (reg_1 & 8)) emit1(0x41); emit1(0x0F); emit1(0x23); emit1(0300 | ($4 << 3) | (reg_1 & 07)); }
+	| MOV ea_1 ',' RSYSTR		{ if (($1 & OP_MASK) != 1 || !(reg_1 & (IS_R32|IS_R64))) serror("syntax error"); emit1(0x0F); emit1(0x26); emit1(0300 | ($4 << 3) | (reg_1 & 07)); }
+	| MOV RSYSCR ',' xreg		{ if (($1 & OP_MASK) != 1) serror("syntax error"); if (use32 == 2 && ($4 & 8)) emit1(0x41); emit1(0x0F); emit1(0x20); emit1(0300 | ($2 << 3) | ($4 & 7)); }
+	| MOV RSYSDR ',' xreg		{ if (($1 & OP_MASK) != 1) serror("syntax error"); if (use32 == 2 && ($4 & 8)) emit1(0x41); emit1(0x0F); emit1(0x21); emit1(0300 | ($2 << 3) | ($4 & 7)); }
+	| MOV RSYSTR ',' xreg		{ if (($1 & OP_MASK) != 1) serror("syntax error"); emit1(0x0F); emit1(0x24); emit1(0300 | ($2 << 3) | ($4 & 7)); }
 /* Intel 80[23]87 coprocessor instructions */
-	| FNOOP				{ emit1($1); emit1($1>>8); }
-	| FMEM mem			{ emit1($1); ea_2(($1>>8)&070); }
-	| FMEM_AX mem			{ emit1($1); ea_2(($1>>8)&070); }
-	| FMEM_AX R32			{ if ($2 != 0) { serror("illegal register"); } emit1(FESC|7); emit1(7<<5); }
-	| FST_I st_i			{ emit1($1); emit1(($1>>8)|$2); }
-	| FST_I ST			{ emit1($1); emit1($1>>8); }
-	| FST_ST ST ',' st_i		{ emit1($1|4); emit1(($1>>8)|$4); }
-	| FST_ST2 ST ',' st_i		{ emit1($1|4); emit1(($1>>8)|$4); }
-	| FST_ST st_i ',' ST		{ emit1($1); emit1((($1>>8)|$2)); }
-	| FST_ST2 st_i ',' ST		{ emit1($1); emit1((($1>>8)|$2)^010); }
-	| FST_I 			{ emit1($1|4); emit1(($1>>8)|1); }
-	| FST_ST 			{ emit1($1|4); emit1(($1>>8)|1); } 
-	| FST_ST2			{ emit1($1|4); emit1(($1>>8)|1); }
+	| FNOOP				{ emit1($1); emit1($1 >> 8); }
+	| FMEM mem			{ emit_prefixes(0, -1, &op_2, 0); emit1($1); ea_2(($1 >> 8) & 070); }
+	| FMEM_AX mem			{ emit_prefixes(0, -1, &op_2, 0); emit1($1); ea_2(($1 >> 8) & 070); }
+	| FMEM_AX R16			{ if ($2 != 0) { serror("illegal register"); } emit1(FESC | 7); emit1(7 << 5); }
+	| FMEM_AX R32			{ if ($2 != 0) { serror("illegal register"); } emit1(FESC | 7); emit1(7 << 5); }
+	| FST_I st_i			{ emit1($1); emit1(($1 >> 8) | $2); }
+	| FST_I ST			{ emit1($1); emit1($1 >> 8); }
+	| FST_ST ST ',' st_i		{ emit1($1 | 4); emit1(($1 >> 8) | $4); }
+	| FST_ST2 ST ',' st_i		{ emit1($1 | 4); emit1(($1 >> 8) | $4); }
+	| FST_ST st_i ',' ST		{ emit1($1); emit1(($1 >> 8) | $2); }
+	| FST_ST2 st_i ',' ST		{ emit1($1); emit1((($1 >> 8) | $2) ^ 010); }
+	| FST_I 			{ emit1($1 | 4); emit1(($1 >> 8) | 1); }
+	| FST_ST 			{ emit1($1 | 4); emit1(($1 >> 8) | 1); } 
+	| FST_ST2			{ emit1($1 | 4); emit1(($1 >> 8) | 1); }
+	| FCOMI st_i ',' ST		{ emit1($1); emit1(($1 >> 8) | $2); }
+	| FCOMI ST ',' st_i		{ emit1($1); emit1(($1 >> 8) | $4); }
+	| FCOMI st_i			{ emit1($1); emit1(($1 >> 8) | $2); }
 /* 486 instructions */
-	| BSWAP R32			{ emit1(0xF); emit1($1|$2); }
-	| BSWAP R64			{ REX(1,0,0,$2); emit1(0xF); emit1($1|$2); }
-	| EXTOPBW ea_2 ',' reg		{ regsize($1); emit1(0xF); emit1($1); ea_2($4<<3); }
+	| BSWAP R32			{ emit1(0x0F); emit1($1 | ($2 & 7)); }
+	| BSWAP R32X			{ if (use32 != 2) serror("bad register"); emit1(0x41); emit1(0x0F); emit1($1 | ($2 & 7)); }
+	| BSWAP R64			{ if (use32 != 2) serror("bad register"); emit1(0x48 | (($2 & 8) ? 1 : 0)); emit1(0x0F); emit1($1 | ($2 & 7)); }
+	| EXTOPBW ea_ea			{ regsize($1); if (!is_reg(reg_2)) serror("register error"); emit_prefixes($1, reg_2, &op_1, 0); emit1(0x0F); emit1($1 & OP_MASK); ea_1((reg_2 & 7) << 3); }
 	;
 
 st_i	: ST '(' absexp ')'		{ if (!fit3($3)) { serror("illegal index in FP stack"); } $$ = $3; }
 	;
 
-mem	: expr optPLT			{ reg_2 = (address_long ? 05 : 06); mod_2 = 0; rm_2 = 05; exp_2 = $1; RELOMOVE(rel_2, relonami); }
+mem	: expr optPLT
+	  {
+		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 0;
+		exp_2 = $1;
+		RELOMOVE(rel_2, relonami);
+		if (use32 == 2) {
+			/* 64-bit mode: bare disp32 must use SIB 0x25 (otherwise mod=0,rm=5 is RIP-relative) */
+			reg_2 = 05; mod_2 = 0; rm_2 = 04; sib_2 = 040;
+		} else {
+			reg_2 = (address_long ? 05 : 06); mod_2 = 0; rm_2 = 05; sib_2 = 0;
+		}
+	  }
 	| bases				{ exp_2.val = 0; exp_2.typ = S_ABS; indexed(); }
 	| expr bases			{ exp_2 = $1; indexed(); RELOMOVE(rel_2, relonami); }
-	| expr '(' RIP ')'		{ if (use32 != 2) serror("bad register"); reg_2 = 5; mod_2 = 0; rm_2 = 05; exp_2.typ = $1.typ; exp_2.val = $1.val - DOTVAL; RELOMOVE(rel_2, relonami); }
+	| expr '(' RIP ')'
+	  {
+		if (use32 != 2) serror("bad register");
+		reg_2 = 5; mod_2 = 0; rm_2 = 05; sib_2 = 0;
+		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 1;
+		exp_2 = $1;
+		RELOMOVE(rel_2, relonami);
+	  }
 	;
 
 optPLT	: /* empty */
 	| PLT
 	;
 
-bases	: '(' ireg ')'			{ reg_2 = (address_long ? $2 : sr_m[$2]); sib_2 = 0; rm_2 = 0; }
-	| '(' ireg ',' ireg ',' scale ')' { reg_2 = (address_long ? $2 : dr_m[$2][$4]); rm_2 = 04; sib_2 |= regindex_ind[$2][$4]; }
-	| '(' ireg ',' ireg ')'		{ reg_2 = (address_long ? $2 : dr_m[$2][$4]); rm_2 = 04; sib_2 = regindex_ind[$2][$4]; }
-	| '(' ',' ireg ',' absexp ')'	{ if ($5 == 1) { reg_2 = $3; sib_2 = 0; rm_2 = 0; } else { rm_2 = 04; sib_2 = checkscale($5) | regindex_ind[05][$3]; reg_2 = 015; } }
+bases	: '(' ireg ')'
+	  {
+		base_hi_2 = ($2 & 8) ? 1 : 0;
+		index_hi_2 = 0;
+		rip_rel_2 = 0;
+		reg_2 = (address_long ? ($2 & 7) : sr_m[$2 & 7]);
+		sib_2 = 0;
+		rm_2 = 0;
+	  }
+	| '(' ireg ',' ireg ',' scale ')'
+	  {
+		base_hi_2 = ($2 & 8) ? 1 : 0;
+		index_hi_2 = ($4 & 8) ? 1 : 0;
+		rip_rel_2 = 0;
+		if (address_long) {
+			if ($4 == 4) serror("register error");
+			reg_2 = $2 & 7;
+			rm_2 = 04;
+			sib_2 |= (($4 & 7) << 3) | ($2 & 7);
+		} else {
+			reg_2 = dr_m[$2 & 7][$4 & 7];
+			rm_2 = 0;
+		}
+	  }
+	| '(' ireg ',' ireg ')'
+	  {
+		base_hi_2 = ($2 & 8) ? 1 : 0;
+		index_hi_2 = ($4 & 8) ? 1 : 0;
+		rip_rel_2 = 0;
+		if (address_long) {
+			if ($4 == 4) serror("register error");
+			reg_2 = $2 & 7;
+			rm_2 = 04;
+			sib_2 = (($4 & 7) << 3) | ($2 & 7);
+		} else {
+			reg_2 = dr_m[$2 & 7][$4 & 7];
+			rm_2 = 0;
+		}
+	  }
+	| '(' ',' ireg ',' absexp ')'
+	  {
+		rip_rel_2 = 0;
+		if ($5 == 1) {
+			base_hi_2 = ($3 & 8) ? 1 : 0;
+			index_hi_2 = 0;
+			reg_2 = $3 & 7;
+			sib_2 = 0;
+			rm_2 = 0;
+		} else {
+			if ($3 == 4) serror("register error");
+			base_hi_2 = 0;
+			index_hi_2 = ($3 & 8) ? 1 : 0;
+			rm_2 = 04;
+			sib_2 = checkscale($5) | (($3 & 7) << 3) | 5;
+			reg_2 = 015;
+		}
+	  }
 	;
 
-ireg	: R16				{ $$ = $1; }
-	| R32				{ $$ = $1; }
-	| R64				{ $$ = $1; }
+ireg	: R16				{ if ($1 >= 8) serror("bad register"); $$ = $1; }
+	| R32				{ if (use32 == 2) address_long = 1; $$ = $1; }
+	| R32X				{ if (use32 != 2) serror("bad register"); address_long = 1; $$ = $1; }
+	| R64				{ if (use32 != 2) serror("bad register"); $$ = $1; }
 	;
 
-xreg	: R16				{ $$ = $1; }
-	| R32				{ $$ = $1; }
-	| R64				{ $$ = $1; }
+xreg	: R16				{ if ($1 >= 8 && use32 != 2) serror("bad register"); $$ = $1 | IS_R16 | IS_R32; }
+	| R32				{ $$ = $1 | IS_R32; }
+	| R32X				{ if (use32 != 2) serror("bad register"); $$ = $1 | IS_R32; }
+	| R64				{ if (use32 != 2) serror("bad register"); $$ = $1 | IS_R32 | IS_R64; }
 	;
 
 scale	: /* empty */			{ sib_2 = 0; }
@@ -161,21 +234,15 @@ const	: '$' absexp			{ $$ = $2; }
 	;
 
 ea_2	: mem				{ }
-	| R8				{ reg_2 = ($1 | IS_R8) | (address_long ? 0 : 0300); rm_2 = 0; }
-	| R16 				{ reg_2 = ($1 | IS_R16 | IS_R32) | (address_long ? 0 : 0310); rm_2 = 0; }
-	| R32 				{ reg_2 = ($1 | IS_R32) | (address_long ? 0 : 0310); rm_2 = 0; }
-	| R32X				{ if (use32 != 2) serror("bad register"); reg_2 = ($1 | IS_R32) | (address_long ? 0 : 0310); rm_2 = 0; }
-	| R64 				{ if (use32 != 2) serror("bad register"); reg_2 = ($1 | IS_R32 | IS_R64); rm_2 = 0; }
-	| RSEG				{ reg_2 = ($1 | IS_RSEG) | (address_long ? 0 : 020); rm_2 = 0; }
-	| '$' expr 			{ reg_2 = IS_EXPR | (address_long ? 0 : 040); exp_2 = $2; rm_2 = 0; RELOMOVE(rel_2, relonami); }
+	| R8				{ reg_2 = ($1 | IS_R8) | (address_long ? 0 : 0300); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| R8X				{ if (use32 != 2) serror("bad register"); reg_2 = $1 | IS_R8 | ($1 < 8 ? IS_REX8 : 0); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| R16 				{ if ($1 >= 8 && use32 != 2) serror("bad register"); reg_2 = ($1 | IS_R16 | IS_R32) | (address_long ? 0 : 0310); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| R32 				{ reg_2 = ($1 | IS_R32) | (address_long ? 0 : 0310); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| R32X				{ if (use32 != 2) serror("bad register"); reg_2 = ($1 | IS_R32); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| R64 				{ if (use32 != 2) serror("bad register"); reg_2 = ($1 | IS_R32 | IS_R64); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| RSEG				{ reg_2 = ($1 | IS_RSEG) | (address_long ? 0 : 020); rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; }
+	| '$' expr 			{ reg_2 = IS_EXPR | (address_long ? 0 : 040); exp_2 = $2; rm_2 = 0; base_hi_2 = index_hi_2 = rip_rel_2 = 0; RELOMOVE(rel_2, relonami); }
 	| RSEG ':' mem			{ static const int prefix[] = { 0x26, 0x2e, 0x36, 0x3e, 0x64, 0x65 }; emit1(prefix[$1]); }
-	;
-
-reg	: R8				{ reg_1 = ($1 | IS_R8) | (address_long ? 0 : 0300); rm_1 = 0; $$ = $1; }
-	| R16				{ reg_1 = ($1 | IS_R16 | IS_R32) | (address_long ? 0 : 0xc8); rm_1 = 0; $$ = $1; }
-	| R32				{ reg_1 = ($1 | IS_R32) | (address_long ? 0 : 0310); rm_1 = 0; $$ = $1; }
-	| R32X				{ if (use32 != 2) serror("bad register"); reg_1 = ($1 | IS_R32) | (address_long ? 0 : 0310); rm_1 = 0; $$ = $1; }
-	| R64				{ if (use32 != 2) serror("bad register"); reg_1 = ($1 | IS_R32 | IS_R64) | (address_long ? 0 : 0310); rm_1 = 0; $$ = $1; }
 	;
 
 ACC	: R8				{ if ($1 != 0) serror("bad register"); $$ = $1; }

@@ -49,6 +49,7 @@
 %token <y_word> R32
 %token <y_word> R16
 %token <y_word> R8
+%token <y_word> R8X
 %token RIP
 %token <y_word> RSEG
 %token <y_word> RSYSCR
@@ -75,6 +76,7 @@
 %token <y_word> LEAOP2
 %token <y_word> LSHFT
 %token <y_word> MOV
+%token <y_word> MOVSXD
 %token <y_word> NOOP_1
 %token <y_word> NOOP_2
 %token <y_word> NOTOP
@@ -92,6 +94,7 @@
 %token <y_word> FST_I
 %token <y_word> FST_ST
 %token <y_word> FST_ST2
+%token <y_word> FCOMI
 %token <y_word> ST
 
 /* Intel 80486 tokens */
@@ -99,7 +102,6 @@
 %token <y_word> BSWAP
 %type <y_valu> st_i
 
-%type <y_valu> reg
 %type <y_valu> const
 %type <y_word> xreg
 %type <y_word> ireg
