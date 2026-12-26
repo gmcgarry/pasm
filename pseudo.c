@@ -102,7 +102,7 @@ newident(item_t *ip, int typ)
 		flag = SYM_LAB;
 #endif /* GENLAB */
 	if (sflag & flag)
-		newsymb(ip->i_name, ip->i_type & (S_EXTERN|S_TYPEMASK|S_SCTMASK), load(ip));
+		newsymb(ip->i_name, ip->i_type & (S_EXTERN|S_WEAK|S_TYPEMASK|S_SCTMASK), load(ip));
 
 	DPRINTF(("done with newident()\n"));
 }
@@ -120,26 +120,69 @@ newlabel(item_t *ip)
 		return;
 }
 
+static long
+parse_sect_flags(const char *flags)
+{
+	long ef = 0;
+
+	while (*flags) {
+		switch (*flags++) {
+		case 'a': ef |= SHF_ALLOC; break;
+		case 'w': ef |= SHF_WRITE; break;
+		case 'x': ef |= SHF_EXECINSTR; break;
+		case 'M': ef |= SHF_MERGE; break;
+		case 'S': ef |= SHF_STRINGS; break;
+		default: break;
+		}
+	}
+	return ef;
+}
+
+static void
+default_sect_attrs(const char *name, int *typep, long *flagsp)
+{
+	if (*typep == 0) {
+		if (strcmp(name, ".bss") == 0 || strncmp(name, ".bss.", 5) == 0)
+			*typep = SHT_NOBITS;
+		else
+			*typep = SHT_PROGBITS;
+	}
+	if (*flagsp == 0) {
+		if (strcmp(name, ".text") == 0 || strncmp(name, ".text.", 6) == 0)
+			*flagsp = SHF_ALLOC | SHF_EXECINSTR;
+		else if (strcmp(name, ".data") == 0 || strncmp(name, ".data.", 6) == 0 ||
+			 strcmp(name, ".bss") == 0 || strncmp(name, ".bss.", 5) == 0)
+			*flagsp = SHF_ALLOC | SHF_WRITE;
+		else if (strcmp(name, ".rodata") == 0 || strncmp(name, ".rodata.", 8) == 0 ||
+			 strncmp(name, ".comment", 8) == 0)
+			*flagsp = (strncmp(name, ".comment", 8) == 0) ? 0 : SHF_ALLOC;
+		else
+			*flagsp = SHF_ALLOC;
+	}
+}
+
 void
 newsect(item_t *ip, int type, const char* flags)
 {
 	int sectno;
 	sect_t *sp = NULL;
 
-	(void)flags;
-
 	DPRINTF(("newsect(%s,)\n", ip->i_name));
 
 	sectno = ip->i_type & S_SCTMASK;
 	if (sectno == S_UND) {
 		/* new section */
+		long eflags = flags ? parse_sect_flags(flags) : 0;
+
 		assert(pass == PASS_1);
 		--unresolved;
 		sectno = nsect++;
 		if (nsect > SECTMAX)
 			fatal("too many sections");
+		default_sect_attrs(ip->i_name, &type, &eflags);
 		sp = &sect[sectno];
 		sp->s_type = type;
+		sp->s_eflags = eflags;
 		sp->s_flag = 0;
 		sp->s_item = ip;
 		sp->s_align = ALIGNSECT;

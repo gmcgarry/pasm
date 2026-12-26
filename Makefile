@@ -35,17 +35,18 @@ HDRS      := \
 	elf.h \
 	emitter.h \
 	error.h \
-	file.h \
+	obj.h \
 	version.h
 
 CORE_SRC  := \
+	elf.c \
 	emitter.c \
 	error.c \
-	file.c \
 	keywords.c \
 	macro.c \
 	main.c \
 	misc.c \
+	obj.c \
 	out.c \
 	pseudo.c \
 	reloc.c \

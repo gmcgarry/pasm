@@ -61,6 +61,10 @@
 
 #include	"machdef.h"
 
+#if defined(ELF) || defined(MACHO)
+#define OBJECT_FORMAT
+#endif
+
 /* ====================== default constants ======================= */
 
 #ifndef PASS_1
@@ -248,6 +252,7 @@ typedef	struct sect sect_t;
 #define S_DOT		0x2000
 #define S_VAR		0x3000
 #define S_USED		0x4000
+#define S_WEAK		0x8000
 
 #ifdef BYTES_REVERSED
 #ifdef WORDS_REVERSED
@@ -364,8 +369,11 @@ void	 newcomm(item_t *, ADDR_T);
 void	 switchsect(int);
 void	 align(int, int, int);
 void	 newrelo(int, int);
+void	 newrelo_addend(int, int, int64_t);
+int	 relo_needed(int, int);
 long	 new_string(const char *);
 void	 newsymb(const char *, int, VALUE_T);
+void	 newsymb_sized(const char *, int, VALUE_T, VALUE_T);
 void	 ignore_ident(item_t *);
 
 void	add_include_path(const char* dir);
@@ -431,12 +439,15 @@ void outfinish(void);
 
 /* =============== Output C declarations ================ */
 
-#define RELO1        1		/* 1 byte */
-#define RELO2        2		/* 2 bytes */
-#define RELO4        4		/* 4 bytes */
-#define RELPC   0x2000 		/* pc relative */
-#define RELBR   0x4000		/* High order byte lowest address. */
-#define RELWR   0x8000		/* High order word lowest address. */
+#define RELO1		1		/* 1 byte */
+#define RELO2		2		/* 2 bytes */
+#define RELO4		4		/* 4 bytes */
+#define RELO8		8		/* 8 bytes */
+#define RELSIZE_MASK	0x0F
+#define RELPLT		0x1000		/* PLT-eligible branch/call */
+#define RELPC		0x2000		/* pc relative */
+#define RELBR		0x4000		/* High order byte lowest address. */
+#define RELWR		0x8000		/* High order word lowest address. */
 
 #include "elf.h"
 
@@ -444,28 +455,17 @@ void outfinish(void);
 #define ELFM	"@"
 #endif
 
-#ifdef ELF64
-typedef Elf64_Ehdr Elf_Ehdr;
-typedef Elf64_Shdr Elf_Shdr;
-typedef Elf64_Rela Elf_Rel;
-typedef Elf64_Sym Elf_Sym;
-#define ELFCLASS ELFCLASS64
-#define ELF_R_INFO(S,T) ELF64_R_INFO(S,T)
-#define ELF_ST_INFO(B,T)        ELF64_ST_INFO(B,T)
-#else
-typedef Elf32_Ehdr Elf_Ehdr;
-typedef Elf32_Shdr Elf_Shdr;
-typedef Elf32_Rel Elf_Rel;
-typedef Elf32_Sym Elf_Sym;
-#define ELFCLASS ELFCLASS32
-#define ELF_R_INFO(S,T) ELF32_R_INFO(S,T)
-#define ELF_ST_INFO(B,T)        ELF32_ST_INFO(B,T)
-#endif
+#ifdef ELF
+struct elf_target_info {
+	int	elf_class;	/* ELFCLASS32 or ELFCLASS64 */
+	int	elf_data;	/* ELFDATA2LSB or ELFDATA2MSB */
+	int	e_machine;	/* EM_386, EM_X86_64, ... */
+	int	e_flags;	/* target ELF header flags */
+	int	use_rela;	/* 1 = SHT_RELA, 0 = SHT_REL */
+};
 
-#ifdef ELF64
-#define ELFMACHINE EM_AMD64
-#else
-#define ELFMACHINE EM_386
+int	 mach_elf_info(struct elf_target_info *);
+int	 mach_elf_reloc(int, int, int, int64_t *);
 #endif
 
 /* ========== Machine dependent C declarations ========== */
@@ -473,7 +473,7 @@ typedef Elf32_Sym Elf_Sym;
 #include "mach.h"
 
 #ifndef RELOMOVE
-#ifdef RELOCATION
+#if defined(RELOCATION) || defined(OBJECT_FORMAT)
 #define RELOMOVE(a,b)	{ a = b; b = 0; }
 #else
 #define RELOMOVE(a,b)	/* empty */

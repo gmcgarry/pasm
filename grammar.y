@@ -43,14 +43,43 @@
 
 #include "machdef.h"
 
+#if defined(ELF) || defined(MACHO)
+#define OBJECT_FORMAT
+#endif
+
 _include <assert.h>
 _include <stdio.h>
 _include <string.h>
 
 _include "as.h"
 _include "error.h"
+_include "obj.h"
 
 static item_t	*last_it;
+
+static void
+emit_data_expr(expr_t e, int sz)
+{
+	int rflags = sz | MACHREL_BWR;
+
+	if (PASS_RELO) {
+#ifdef OBJECT_FORMAT
+		if (obj_is_active() && obj_uses_rela() && relo_needed(e.typ, rflags)) {
+			newrelo_addend(e.typ, rflags, (int64_t)e.val);
+			if (sz == QUADSIZE)
+				emit8(0);
+			else
+				emitx(0, sz);
+			return;
+		}
+#endif
+		newrelo(e.typ, rflags);
+	}
+	if (sz == QUADSIZE)
+		emit8(e.val);
+	else
+		emitx(e.val, sz);
+}
 
 %}
 
@@ -221,8 +250,13 @@ operation: /* empty */
 	| PSEUDOOP_END				{ }
 	| PSEUDOOP_RADIX NUMBER8		{ extern int default_radix; default_radix = $2; }
 	| PSEUDOOP_GLOBAL IDENT			{ if ($1) $2->i_type |= S_EXTERN; else $2->i_type &= ~S_EXTERN; }
-	| PSEUDOOP_WEAK IDENT			{ }
-	| PSEUDOOP_SIZE IDENT ',' expr		{ /* if (PASS_SYMB) $2->i_size = $4.valu; */ }
+	| PSEUDOOP_WEAK IDENT			{ $2->i_type |= S_WEAK | S_EXTERN; }
+	| PSEUDOOP_SIZE IDENT ',' expr		{
+#ifdef OBJECT_FORMAT
+							if (pass == PASS_3 && obj_is_active())
+								obj_set_sym_size($2->i_name, $4.val);
+#endif
+						}
 #ifdef COMPAT_ELF
 	| PSEUDOOP_TYPE IDENT ',' ELF_SYMTYPE	{ if (PASS_SYMB) $2->i_type |= $4; }
 #endif
@@ -245,6 +279,10 @@ operation: /* empty */
 							{
 								if (pass == PASS_1)
 									sect[DOTSCT].s_flag |= SOUGHT;
+#ifdef OBJECT_FORMAT
+								if (obj_is_active() && $2 > DOTVAL)
+									sect[DOTSCT].s_zero += $2 - DOTVAL;
+#endif
 								DOTVAL = $2;
 							}
 #ifdef THREE_PASS
@@ -364,15 +402,15 @@ sdcc_flags
 	;
 #endif
 
-datalist: expr					{ if (PASS_RELO) newrelo($1.typ, (int)$<y_word>0|MACHREL_BWR); emitx($1.val, (int)$<y_word>0); }
-	| datalist ',' expr			{ if (PASS_RELO) newrelo($3.typ, (int)$<y_word>0|MACHREL_BWR); emitx($3.val, (int)$<y_word>0); }
+datalist: expr					{ emit_data_expr($1, (int)$<y_word>0); }
+	| datalist ',' expr			{ emit_data_expr($3, (int)$<y_word>0); }
 	| STRING				{ int i; for (i = 0; i < stringlen; i++) emit1(stringbuf[i]); }
 	| datalist ',' STRING			{ int i; for (i = 0; i < stringlen; i++) emit1(stringbuf[i]); }
 	;
 
 data8list
-	: absexp				{ emit8($1); }
-	| data8list ',' absexp			{ emit8($3); }
+	: expr					{ emit_data_expr($1, QUADSIZE); }
+	| data8list ',' expr			{ emit_data_expr($3, QUADSIZE); }
 	;
 
 #ifdef USE_FLOAT

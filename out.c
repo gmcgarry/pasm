@@ -1,7 +1,9 @@
 #include <assert.h>
+#include <string.h>
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 
 #include "emitter.h"
 
@@ -13,13 +15,18 @@ void
 outstart(void)
 {
 	DPRINTF(("--- OUTSTART ---\n"));
-#ifdef ELF
-	elfstart();
-#else
-	int rc = emitopen(aoutpath, output_format, NULL);
-	if (rc)
-		fatal("cannot open output file");
+#ifdef OBJECT_FORMAT
+	if (obj_format_exists(output_format)) {
+		obj_start(output_format);
+		out_opened = 1;
+		return;
+	}
 #endif
+	{
+		int rc = emitopen(aoutpath, output_format, NULL);
+		if (rc)
+			fatal("cannot open output file");
+	}
 	out_opened = 1;
 }
 
@@ -29,11 +36,14 @@ outfinish(void)
 	DPRINTF(("--- OUTFINISH ---\n"));
 	if (!out_opened)
 		return;
-#ifdef ELF
-	elffinish();
-#else
-	emitclose();
+#ifdef OBJECT_FORMAT
+	if (obj_is_active()) {
+		obj_finish(aoutpath);
+		out_opened = 0;
+		return;
+	}
 #endif
+	emitclose();
 	out_opened = 0;
 }
 
@@ -50,6 +60,20 @@ write1(int arg)
 			sect[DOTSCT].s_zero = 0;
 			break;
 		case PASS_3:
+#ifdef OBJECT_FORMAT
+			if (obj_is_active()) {
+				if (sect[DOTSCT].s_type == SHT_NOBITS) {
+					sect[DOTSCT].s_zero = 0;
+					break;
+				}
+				while (sect[DOTSCT].s_zero) {
+					obj_emit1(DOTSCT, 0);
+					sect[DOTSCT].s_zero--;
+				}
+				obj_emit1(DOTSCT, arg);
+				break;
+			}
+#endif
 			while (sect[DOTSCT].s_zero) {
 				emitbyte(0);
 				sect[DOTSCT].s_zero--;

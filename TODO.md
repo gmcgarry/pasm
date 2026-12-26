@@ -3,9 +3,8 @@
 ## Core / Cross-Target
 
 ### Minimal ELF Backend
-- Implement a minimal relocatable ELF32/ELF64 (`ET_REL`) backend (building on or replacing `elf.c`) supporting `.text`, `.data`, `.rodata`, `.bss`, `.symtab`, `.strtab`, `.shstrtab`, and `.rela.*`/`.rel.*`, verified end-to-end with `pasm-i386 -F elf` + `readelf`/`objdump`/host `ld`.
-- Add 64-bit relocation support (`RELO8` in `as.h` / `reloc.c`) for 64-bit targets (e.g., x86-64 `.quad sym` and `movabsq $sym, %rax`).
-- Enable `COMPAT_GAS` / `COMPAT_ELF` across remaining ELF targets (`riscv`, `mips`, `msp430`, `avr`, `xtensa`, `csky`, `aarch64` ELF mode) once the ELF backend is in place.
+- Enable `#define ELF`, `COMPAT_GAS` / `COMPAT_ELF`, and `mach_elf_info()` / `mach_elf_reloc()` hooks on remaining ELF-capable targets (`riscv`, `arm`, `thumb`, `68k`, `mips`, `aarch64`, `msp430`, `avr`, `xtensa`, `csky`).
+- Add `movabsq $sym, %rax` (`RELO8` / `R_X86_64_64`) support in `i386/mach.c` if full 64-bit absolute code-model immediates are needed.
 
 ### Mach-O Output Format
 - Evaluate whether to add a minimal relocatable Mach-O (`MH_OBJECT`) output backend for Apple Silicon (`aarch64` / `x86_64`) alongside ELF, or rely on ELF + converter/linker workflows; define required load commands (`LC_SEGMENT_64`, `LC_SYMTAB`, `LC_BUILD_VERSION`) and Apple relocation types (`ARM64_RELOC_PAGE21`, `ARM64_RELOC_PAGEOFF12`, `ARM64_RELOC_BRANCH26`, etc.).

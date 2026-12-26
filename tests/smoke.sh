@@ -549,5 +549,96 @@ rts
 .res 2
 .res 2, 0xaa" "ea600000aaaa"
 
+# ELF64 (AMD64) and ELF32 (i386) object output + host link/run
+cat << 'EOF' > "$TMPDIR/elf64.s"
+.file "elf64.s"
+.rodata
+ro_val:
+	.long 10
+.data
+data_val:
+	.long 20
+ptr_to_ro:
+	.quad ro_val
+.bss
+bss_acc:
+	.space 4
+.text
+.globl compute
+.type compute, @function
+compute:
+	pushq %rbp
+	movq %rsp, %rbp
+	movl ro_val(%rip), %eax
+	addl data_val(%rip), %eax
+	movl %eax, bss_acc(%rip)
+	movl bss_acc(%rip), %edi
+	call add_twelve
+	popq %rbp
+	ret
+.size compute, . - compute
+EOF
+if ./pasm-i386 -m64 -u -F elf -o "$TMPDIR/elf64.o" "$TMPDIR/elf64.s" 2>"$TMPDIR/err"; then
+	if command -v readelf >/dev/null 2>&1 && \
+	   readelf -h "$TMPDIR/elf64.o" | grep -q "ELF64" && \
+	   readelf -r "$TMPDIR/elf64.o" | grep -q "R_X86_64_64" && \
+	   readelf -r "$TMPDIR/elf64.o" | grep -q "R_X86_64_PLT32" && \
+	   readelf -s "$TMPDIR/elf64.o" | grep -q "35 FUNC.*GLOBAL.*compute"; then
+		echo "PASS [i386/elf64-readelf]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/elf64-readelf]: unexpected readelf output"
+		FAIL=$((FAIL + 1))
+	fi
+	if [ "$(uname -m)" = "x86_64" ] && command -v cc >/dev/null 2>&1; then
+		cat << 'EOF' > "$TMPDIR/elf64_main.c"
+extern int compute(void);
+int add_twelve(int x) { return x + 12; }
+int main(void) { return compute() == 42 ? 0 : 1; }
+EOF
+		if cc -no-pie "$TMPDIR/elf64_main.c" "$TMPDIR/elf64.o" -o "$TMPDIR/elf64_prog" 2>/dev/null && \
+		   "$TMPDIR/elf64_prog"; then
+			echo "PASS [i386/elf64-link-run]"
+			PASS=$((PASS + 1))
+		else
+			echo "FAIL [i386/elf64-link-run]: host link or execution failed"
+			FAIL=$((FAIL + 1))
+		fi
+	fi
+else
+	echo "FAIL [i386/elf64-readelf]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+cat << 'EOF' > "$TMPDIR/elf32.s"
+.text
+.globl f32
+.type f32, @function
+f32:
+	movl val32, %eax
+	call ext32
+	ret
+.size f32, . - f32
+.data
+val32:
+	.long 99
+EOF
+if ./pasm-i386 -m32 -u -F elf -o "$TMPDIR/elf32.o" "$TMPDIR/elf32.s" 2>"$TMPDIR/err"; then
+	if command -v readelf >/dev/null 2>&1 && \
+	   readelf -h "$TMPDIR/elf32.o" | grep -q "ELF32" && \
+	   readelf -r "$TMPDIR/elf32.o" | grep -q "R_386_32" && \
+	   readelf -r "$TMPDIR/elf32.o" | grep -q "R_386_PC32" && \
+	   readelf -s "$TMPDIR/elf32.o" | grep -q "11 FUNC.*GLOBAL.*f32"; then
+		echo "PASS [i386/elf32-readelf]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/elf32-readelf]: unexpected readelf output"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [i386/elf32-readelf]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

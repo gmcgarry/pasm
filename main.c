@@ -147,7 +147,11 @@ usage(void)
 	printf("Usage: %s [options] file ...\n", progname ? progname : "pasm");
 	printf("Options:\n");
 	printf("  -o <file>   Output file (default: a.out)\n");
+#ifdef ELF
+	printf("  -F <fmt>    Output format (bin, elf, hex, hex32, srec2, srec3, srec4, ti, tdr, byte, od, oct)\n");
+#else
 	printf("  -F <fmt>    Output format (bin, hex, hex32, srec2, srec3, srec4, ti, tdr, byte, od, oct)\n");
+#endif
 	printf("  -I <dir>    Add directory to .include search path\n");
 	printf("  -m <arg>    Target-specific option\n");
 	printf("  -d[octal]   Enable listing (default 0700)\n");
@@ -429,6 +433,7 @@ pass_23(int n)
 	if (nerrors)
 		stop();
 	pass = n;
+	nsymb = 1;
 #ifdef LISTING
 	listmode >>= 3;
 	if (listmode & 4)
