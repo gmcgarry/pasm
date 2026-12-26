@@ -81,7 +81,7 @@ emit2(int arg)
 {
 	DPRINTF(("emit2(0x%04x)\n", arg & 0xffff));
 
-#if defined(LISTING) && defined(mach_pdp11)
+#if defined(LISTING) && defined(LISTING_OCTAL)
 	if (listeoln) {
 		if (listflag & 1) {
 			listcolm += printf("%08o ", (ADDR_T)DOTVAL);

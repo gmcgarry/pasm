@@ -64,3 +64,5 @@
 #define ISALNUM(c)	(isalnum(c) || (c) == '_' || (c) == '.')
 
 #define DEFAULT_SECTION	(1)
+
+#define OUTPUT_FORMAT	"hex"

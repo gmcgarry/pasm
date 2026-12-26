@@ -113,18 +113,6 @@ extern sect_t sect[SECTMAX];
 extern int nsect;
 extern int nsymb;
 
-#if defined(mach_pic) || defined(mach_8051) || defined(mach_avr) || defined(mach_riscv) || defined(mach_stm8)
-#define OUTPUT_FORMAT "hex"
-#endif
-
-#if defined(mach_msp430)
-#define OUTPUT_FORMAT "hex"
-#endif
-
-#if defined(mach_6800) || defined(mach_6809) || defined(mach_68k)
-#define OUTPUT_FORMAT "srec2"
-#endif
-
 #ifndef OUTPUT_FORMAT
 #define OUTPUT_FORMAT "bin"
 #endif

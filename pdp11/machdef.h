@@ -42,6 +42,7 @@
 #define	THREE_PASS		/* branch and offset optimization */
 #define	WORDS_REVERSED		/* high order word has lowest address */
 #define	LISTING			/* enable listing facilities */
+#define	LISTING_OCTAL		/* print listing addresses/words in octal */
 #if 0
 #define RELOCATION		/* generate relocatable code */
 #endif
