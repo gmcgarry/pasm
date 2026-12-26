@@ -6,7 +6,8 @@
 %token <y_word> BREG
 %token <y_word> FREG
 
-%type <y_word> rel8		/* -127 .. 128 */
+%type <y_word> rel6		/* 0 .. 63 */
+%type <y_word> rel8		/* -128 .. 127 */
 
 %type <y_word> imm4		/* 0..15 */
 %type <y_word> imm_4n1		/* 0=-1, 1..15 */
@@ -16,15 +17,16 @@
 %type <y_word> imm5
 %type <y_word> imm5_p		/* 1..31 */
 %type <y_word> imm7_m32		/* (0..127) - 32 */
-%type <y_word> imm8
+%type <y_word> imm8		/* -128..127 */
+%type <y_word> uimm8		/* 0..255 */
+%type <y_word> imm8_x2		/* 2*(0..255) */
 %type <y_word> imm8_x4		/* 4*(0..255) */
 #if 0
 %type <y_word> imm8_x8		/* 8*(-127..128) */
 #endif
 %type <y_word> imm8_x256	/* 256*(-127..128) */
 %type <y_word> imm12
-%type <y_word> imm12_x8		/* 8*(0..4096) */
-%type <y_word> imm16
+%type <y_word> imm12_x8		/* 8*(0..4095) */
 
 %type <y_word> insn24
 %type <y_word> insn16
@@ -54,6 +56,7 @@
 %token <y_word> FORMAT_RRI8_ST5I
 %token <y_word> FORMAT_RRI8_STI
 %token <y_word> FORMAT_RRI8_TSI
+%token <y_word> FORMAT_RRI8_TSIU
 %token <y_word> FORMAT_RRI8_TSIx2
 %token <y_word> FORMAT_RRI8_TSIx4
 %token <y_word> FORMAT_RRI8_TSIx256
@@ -68,6 +71,7 @@
 %token <y_word> FORMAT_RRRN_RSI
 %token <y_word> FORMAT_RRRN_RST
 %token <y_word> FORMAT_RRRN_S
+%token <y_word> FORMAT_RRRN_I4
 %token <y_word> FORMAT_RRRN_TS
 %token <y_word> FORMAT_RRRN_TSIx4
 

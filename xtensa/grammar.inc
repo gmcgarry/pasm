@@ -33,11 +33,16 @@ operation
 insn16	: FORMAT_RRRN					{ $$ = $1; }
 	| FORMAT_RRRN_RST	REG ',' REG ',' REG	{ $$ = encodeRRRN($1, $2, $4, $6); }
 	| FORMAT_RRRN_S		REG			{ $$ = encodeRRRN($1, 0, $2, 0); }
+	| FORMAT_RRRN_I4	imm4			{ $$ = encodeRRRN($1, 0, $2, 0); }
 	| FORMAT_RRRN_TS	REG ',' REG		{ $$ = encodeRRRN($1, 0, $4, $2); }			/* _st_ */
-	| FORMAT_RRRN_TSIx4	REG ',' REG ',' absexp	{ $$ = encodeRRRN($1, $6/4, $4, $2); }			/* rst_	*/
+	| FORMAT_RRRN_TSIx4	REG ',' REG ',' absexp	{
+			if (($6 & 3) != 0 || $6 < 0 || $6 > 60)
+				serror("narrow offset must be 4-byte aligned and 0..60");
+			$$ = encodeRRRN($1, $6 / 4, $4, $2);
+		}
 	| FORMAT_RRRN_RSI	REG ',' REG ',' imm_4n1		{ $$ = encodeRRRN($1, $2, $4, $6); }			/* rst_ */
 	| FORMAT_RI7		REG ',' imm7_m32	{ $$ = encodeRRRN($1, $4&0xf, $2, ($4>>4)&0x7); }	/* xsx_ */
-	| FORMAT_RI6		REG ',' imm16		{ $$ = encodeRRRN($1, $4&0xf, $2, ($4>>4)&0x3); }	/* xsx_ */
+	| FORMAT_RI6		REG ',' rel6		{ $$ = encodeRRRN($1, $4&0xf, $2, ($4>>4)&0x3); }	/* xsx_ */
 	;
 
 insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
@@ -49,6 +54,12 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RSR		REG ',' SREG 		{ $$ = encodeRRR($1, ($4>>4)&0xf, $4&0xf, $2); }	/* sr in 15:8, t in 7:4 */
 	| FORMAT_RRR_A		imm5			{ $$ = encodeRRR($1, ($2>>4)&1, $2&0xf, 0); }		/* ssai */
 	| FORMAT_RRR_TS		BREG ',' BREG		{ $$ = encodeRRR($1, 0, $4, $2); }			/* all4/all8/any4/any8 */
+	| FORMAT_RRR_TS		REG ',' REG		{ $$ = encodeRRR($1, 0, $4, $2); }			/* movsp */
+	| FORMAT_RRR_Tm4	absexp			{
+			if ($2 < -8 || $2 > 7)
+				serror("rotw immediate out of range (-8..7)");
+			$$ = encodeRRR($1, 0, 0, $2 & 0xf);
+		}
 	| FORMAT_RRI8_SI	BREG ',' rel8		{ $$ = encodeRRR($1, 0, $2, 0) | ($4 << 16); }		/* bf/bt */
 	| FORMAT_RRI8_SI	REG ',' rel8		{ $$ = encodeRRR($1, 0, $2, 0) | ($4 << 16); }		/* loopgtz/loopnez */
 	| FORMAT_RRR_MS		REG ',' REG		{ $$ = encodeRRR($1, 0, $4, $2); }			/* lddec/ldinc */
@@ -56,8 +67,10 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RRI8_TI	REG ',' imm12		{ $$ = encodeRRR($1, 0, ($4>>8)&0xf, $2) | (($4&0xff)<< 16); }		/* ii_xt_ */
 	/* this rule is only used for branches */
 	| FORMAT_BRI12_SI	REG ',' expr		{
-				int rel  = $4.val - (DOTVAL + 4);
-			 	$$ = encodeRRR($1, rel&0xf, $2, 0) | ((rel >> 4) << 16);
+				int rel = $4.val - (DOTVAL + 4);
+				if (pass == PASS_3 && (rel < -2048 || rel > 2047))
+					serror("12-bit branch target out of range");
+				$$ = encodeRRR($1, rel & 0xf, $2, 0) | (((rel >> 4) & 0xff) << 16);
 			 }	/* iixs__ */
 
 	/* this rule is only used by slli */
@@ -81,11 +94,12 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 			$$ = encodeRRR($1, 0, 0, $2) | ((rel&0x00ff) << 8) | ((rel&0xff00) << 8);
 		 }	/* iiiit_ */
 		
-	| FORMAT_RRR_SI		REG ',' rel8		{ $$ = encodeRRR($1, 0, $2, 0) | ($4 << 16); }		/* ii_s__ */
-	| FORMAT_RRI8_TSIx2	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 / 2) << 16); }	/* ii_st_ */
+	| FORMAT_RRR_SI		REG ',' rel8		{ $$ = encodeRRR($1, 0, $2, 0) | (($4 & 0xff) << 16); }	/* ii_s__ */
+	| FORMAT_RRI8_TSIx2	REG ',' REG ',' imm8_x2	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 & 0xff) << 16); }	/* ii_st_ */
 
-	| FORMAT_RRI8_TSIx4	REG ',' REG ',' imm8_x4	{ $$ = encodeRRR($1, 0, $4, $2) | ($6 << 16); }		/* ii2xt2 */
-	| FORMAT_RRI8_TSI	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $4, $2) | ($6 << 16); }		/* ii_st_ */
+	| FORMAT_RRI8_TSIx4	REG ',' REG ',' imm8_x4	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 & 0xff) << 16); }	/* ii2xt2 */
+	| FORMAT_RRI8_TSI	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 & 0xff) << 16); }	/* ii_st_ */
+	| FORMAT_RRI8_TSIU	REG ',' REG ',' uimm8	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 & 0xff) << 16); }	/* ii_st_ */
 	| FORMAT_BRI8_RSI	REG ',' b4const ',' rel8	{ $$ = encodeRRR($1, $4, $2, 0) | ($6 << 16); }	/* iirs__ */
 	| FORMAT_BRI8_RSIU	REG ',' b4constu ',' rel8	{ $$ = encodeRRR($1, $4, $2, 0) | ($6 << 16); }	/* iirs__ */
 
@@ -100,18 +114,21 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| RET						{ $$ = $1; }
 
 	| CALLOP		expr			{
-		int rel = $2.val - (DOTVAL + 4);
-		rel = (rel+3)&~3;
-		$$ = encodeRRR($1, (rel>>8)&0xf, (rel>>4)&0xf, (rel>>0)&0xc) | ((rel >> 12) << 16);
+		long rel = $2.val - ((DOTVAL & ~3L) + 4);
+		if (pass == PASS_3 && (($2.val & 3) != 0 || rel < -(1L << 19) || rel >= (1L << 19)))
+			serror("call target out of range or misaligned");
+		$$ = $1 | (int)(((rel >> 2) & 0x3ffff) << 6);
 							}
 
 	| JUMPOP		expr			{
-		int rel = $2.val - (DOTVAL + 4);
-		$$ = encodeRRR($1, (rel>>6)&0xf, (rel>>2)&0xf, (rel<<2)&0xc) | ((rel >> 10) << 16);
+		long rel = $2.val - (DOTVAL + 4);
+		if (pass == PASS_3 && (rel < -(1L << 17) || rel >= (1L << 17)))
+			serror("jump target out of range");
+		$$ = $1 | (int)((rel & 0x3ffff) << 6);
 		newrelo($2.typ, RELO4 | RELPC); }	/* iiii__ */
 	;
 
-imm4	: expr				{ $$ = $1.val; if (!FIT($$,4)) serror("invalid 4-bit alue"); }
+imm4	: expr				{ $$ = $1.val; if (!FIT($$,4)) serror("invalid 4-bit value"); }
 	;
 
 imm_4n1 : expr				{ int imm = $1.val;  if (imm < -1 || imm > 15 || imm == 0) serror("bad immediate value"); $$ = (imm > 0 ? imm : 0); }
@@ -136,22 +153,32 @@ imm5_p	: absexp			{ $$ = 32 - $1; if (!FIT($$,5) || $$ == 0) serror("too large f
 imm7_m32: expr				{ $$ = $1.val; if ($$ > 95 || $$ < -32) serror("out of range for constant"); }
 	;
 
-imm8	: expr				{ $$ = $1.val; if (pass == PASS_3 && ($$ < -128 || $$ > 255)) serror("8-bit immediate out of range"); }
+imm8	: expr				{ $$ = $1.val; if (pass == PASS_3 && ($$ < -128 || $$ > 127)) serror("8-bit signed immediate out of range"); }
+	;
+
+uimm8	: expr				{ $$ = $1.val; if (pass == PASS_3 && ($$ < 0 || $$ > 255)) serror("8-bit unsigned immediate out of range"); }
+	;
+
+imm8_x2	: absexp			{ if ($1 & 1) serror("offset must be 2-byte aligned"); $$ = $1 / 2; if ($$ < 0 || $$ > 255) serror("offset out of range (0..510)"); }
 	;
 
 imm8_x4	: absexp			{ if ($1 & 3) serror("offset must be 4-byte aligned"); $$ = $1 / 4; if (!FIT($$,8)) serror("too large for 8-bit immediate"); }
 	;
 
-imm8_x256 : absexp			{ $$ = ($1 >> 8) & 0xff; }
+imm8_x256 : absexp			{ if (($1 & 0xff) != 0 || $1 < -32768 || $1 > 32512) serror("addmi immediate out of range"); $$ = ($1 >> 8) & 0xff; }
 	;
 
-imm12	: expr				{ $$ = $1.val & 0xfff; }
+imm12	: expr				{ if (pass == PASS_3 && ($1.val < -2048 || $1.val > 2047)) serror("12-bit immediate out of range"); $$ = $1.val & 0xfff; }
 	;
 
-imm12_x8: absexp			{ $$ = $1 / 8; }
+imm12_x8: absexp			{ if (($1 & 7) != 0 || $1 < 0 || $1 > 32760) serror("entry frame size out of range"); $$ = $1 / 8; }
 	;
 
-imm16	: expr				{ $$ = $1.val; /* if (!FIT($$,16)) serror("value too large"); */ }
+rel6	: expr				{
+						$$ = $1.val - (DOTVAL + 4);
+						if (pass == PASS_3 && ($$ < 0 || $$ > 63))
+							serror("narrow branch target out of range (0..63)");
+					}
 	;
 
 rel8	: expr				{
@@ -173,7 +200,6 @@ sectname: STRING			{
 						if (!ip) {
 							ip = item_alloc(S_UND);
 							ip->i_name = remember(name);
-							printf("creating section ident %s %p\n", ip->i_name, ip);
 							unresolved++;
 							item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
 						}

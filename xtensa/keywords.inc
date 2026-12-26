@@ -176,8 +176,8 @@
  */
 { 0,	FORMAT_RRR_ST,		0x004000,	"break" },	/* 004st0	0..15, 0..15 - XXX S=immediate, T=immediate */
 
-{ 0,	FORMAT_RRI8_TSI,	0x000002,	"l8ui" }, 	/* ii0st2	at,as,(0..255)	*/
-{ 0,	FORMAT_RRI8_TSI,	0x004002,	"s8i" },	/* ii4st2	at,as,(0..255)	*/
+{ 0,	FORMAT_RRI8_TSIU,	0x000002,	"l8ui" }, 	/* ii0st2	at,as,(0..255)	*/
+{ 0,	FORMAT_RRI8_TSIU,	0x004002,	"s8i" },	/* ii4st2	at,as,(0..255)	*/
 
 { 0,	FORMAT_RRI8_TSIx2,	0x001002,	"l16ui" }, 	/* ii1st2	at,as,2*(0..255)*/
 { 0,	FORMAT_RRI8_TSIx2,	0x009002,	"l16si" }, 	/* ii9st2	at,as,2*(0..255)*/
@@ -242,9 +242,8 @@
 
 
 /*
- * windowed option (available of 
+ * windowed option
  */
-#if 0
 { 0,	FORMAT_RRR_TS,		0x001000,	"movsp" },	/* 001st0	at,as		*/
 { 0,	FORMAT_RRR_Tm4,		0x408000,	"rotw" },	/* 4080x0	(-8..7)		*/
 { 0,	FORMAT_RRR,		0x003400,	"rfwo" },	/* 003400	-		*/
@@ -257,6 +256,7 @@
 { 0,	CALLXOP,		0x0000F0,	"callx12" },	/* 000sF0	as		*/
 { 0,	RET,			0x000090,	"retw" },	/* 000090	-		*/
 { 0,	FORMAT_BRI12,		0x000036,	"entry" },	/* iixs36	as,8*(0..4095)	*/
+#if 0
 { 0,	FORMAT_RRI4_TSRx4,	0x09B000,	"l32e" }, 	/* 09rst0	at,as,4*(-16..-1,1) */
 { 0,	FORMAT_RRI4_TSRx4,	0x490000,	"s32e" },	/* 49rst0	at,as,4*(-16..-1,1) */
 #endif
@@ -273,15 +273,12 @@
 { 0,	FORMAT_RRRN,		0xF03D,		"nop.n" },	/* F03D		-				*/
 { 0,	FORMAT_RRRN,		0xF06D,		"ill.n" },	/* F06D		-				*/
 { 0,	FORMAT_RI7,		0x000C,		"movi.n" },	/* xsxC		as,imm7 (0..127)-32		*/
-#if 0
-/* these don't seem to work on L106 */
-{ 0,	FORMAT_RI6,		0x008C,		"beqz.n" },	/* xsxC		as,label	*/
-{ 0,	FORMAT_RI6,		0x00CC,		"bnez.n" },	/* xs(C+x)C	as,label	*/
-#endif
+{ 0,	FORMAT_RI6,		0x008C,		"beqz.n" },	/* xsxC		as,label (0..63)	*/
+{ 0,	FORMAT_RI6,		0x00CC,		"bnez.n" },	/* xs(C+x)C	as,label (0..63)	*/
 /* and windowed */
 { 0,	FORMAT_RRRN,		0xF01D,		"retw.n" },	/* F01D		-		*/
 
-{ 0,	FORMAT_RRRN_S,		0xF02D,		"break.n" },	/* Fs2D		0..15 - XXX S=immediate */
+{ 0,	FORMAT_RRRN_I4,		0xF02D,		"break.n" },	/* Fs2D		0..15		*/
 
 { 0,	FORMAT_RRR,		0x002080,	"excw" },	/* 002080	-		*/
 { 0,	FORMAT_RRR,		0x0020c0,	"memw" },	/* 0020C0	-		*/

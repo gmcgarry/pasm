@@ -34,8 +34,31 @@ beq a2, a3, target\nnop.n\ntarget:      => 37 12 01 3d f0
 bne a2, a3, target\nnop.n\ntarget:      => 37 92 01 3d f0
 bgeui a2, 16, target\nnop.n\ntarget:    => f6 b2 01 3d f0
 bltui a2, 32, target\nnop.n\ntarget:    => b6 c2 01 3d f0
+beqz.n a2, target\nnop.n\nnop.n\ntarget: => 8c 22 3d f0 3d f0
+bnez.n a3, target\nnop.n\nnop.n\ntarget: => cc 23 3d f0 3d f0
+
+# Loads/stores, addmi, debug, and windowed ABI
+l8ui a2, a3, 200        => 22 03 c8
+l16ui a2, a3, 10        => 22 13 05
+addmi a2, a3, 512       => 22 d3 02
+break.n 5               => 2d f5
+entry a1, 32            => 36 41 00
+retw                    => 90 00 00
+movsp a2, a3            => 20 13 00
+rotw -1                 => f0 80 40
+call8 target\nnop\n.align 2\ntarget:\nnop => 65 00 00 f0 20 00 00 00 f0 20 00
 
 # Negative tests (range & operand errors)
 @error slli a2, a3, 32
-@error addi a2, a3, 300
+@error addi a2, a3, 128
+@error addi a2, a3, -129
+@error l8ui a2, a3, -1
+@error l8ui a2, a3, 256
+@error l16ui a2, a3, 3
 @error l32i a2, a3, 3
+@error l32i.n a2, a3, 64
+@error addmi a2, a3, 100
+@error movi a2, 2048
+@error entry a1, 12
+@error rotw 8
+@error break.n 16
