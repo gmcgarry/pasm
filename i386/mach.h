@@ -71,6 +71,13 @@
 #define REXX		0x2
 #define REXB		0x1
 
+/* SSE/SSE2 prefix & REX.W flags packed into keyword i_valu */
+#define SSE_NP		0x0000		/* no mandatory prefix */
+#define SSE_66		0x0100		/* 0x66 prefix */
+#define SSE_F3		0x0200		/* 0xF3 prefix */
+#define SSE_F2		0x0300		/* 0xF2 prefix */
+#define SSE_W		0x0400		/* REX.W (64-bit integer operand) */
+
 #define is_expr(reg)	(((reg)&IS_EXPR) != 0)
 #define is_segreg(reg)	(((reg)&IS_RSEG) != 0)
 #define is_reg(reg)	(((reg)&(IS_R8|IS_R16|IS_R32|IS_R64)) != 0)
@@ -149,4 +156,10 @@ void extendop(int opc, int reg);
 void extshft(int opc, int reg);
 void bittestop(int opc);
 void imul(int opc, int reg);
+void sse_rm_xmm(int flags, int dst_xmm, int src_is_xmm, int src_xmm);
+void sse_xmm_rm(int flags, int src_xmm);
+void sse_cvt_i2f(int flags, int dst_xmm);
+void sse_cvt_f2i(int flags, int dst_reg, int src_is_xmm, int src_xmm);
+void sse_movq_to_xmm(int opc, int dst_xmm);
+void sse_movq_from_xmm(int opc, int src_xmm);
 void emit_prefixes(int op_flags, int reg_field, const struct operand *rm_op, int default_64);

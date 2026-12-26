@@ -748,6 +748,27 @@ EOF
 		echo "FAIL [i386/gcc-dropin-as]: $(cat "$TMPDIR/err")"
 		FAIL=$((FAIL + 1))
 	fi
+	cat << 'EOF' > "$TMPDIR/gcc_fp.c"
+#include <stdio.h>
+double compute_fp(int a, float b, double c) {
+	double x = (double)a + (double)b * c;
+	if (x > 10.0)
+		x = (x - 2.0) / 2.0;
+	return x;
+}
+int main(void) {
+	double r = compute_fp(4, 3.0f, 4.0);
+	return ((int)r == 7) ? 0 : 1;
+}
+EOF
+	if gcc -B "$TMPDIR/pasm-bin" "$TMPDIR/gcc_fp.c" -o "$TMPDIR/gcc_fp" 2>"$TMPDIR/err" && \
+	   "$TMPDIR/gcc_fp"; then
+		echo "PASS [i386/gcc-dropin-fp]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/gcc-dropin-fp]: $(cat "$TMPDIR/err")"
+		FAIL=$((FAIL + 1))
+	fi
 fi
 
 # aarch64 PIE/GOT relocations (:got: and :got_lo12:)

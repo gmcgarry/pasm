@@ -16,6 +16,3 @@
 
 ### `aarch64`
 - Add NEON element/lane forms (`v0.s[1]`, `ld1`/`st1`, `ins`/`umov`, `movi`, `addv`, `fmla`, widening/narrowing ops) and LSE `cas` if needed.
-
-### `i386`
-- Add scalar SSE/SSE2 registers (`%xmm0`..`%xmm15`) and core instructions (`movss`/`movsd`, `addss`/`addsd`, `subss`/`subsd`, `mulss`/`mulsd`, `divss`/`divsd`, `ucomiss`/`ucomisd`, `cvtsi2s*`/`cvtts*2si`, `xorps`/`xorpd`, `movaps`/`movups`) so `gcc` C code assembles without `-mno-sse`.

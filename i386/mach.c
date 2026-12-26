@@ -944,3 +944,108 @@ imul(int opc, int reg)
 		ea_2((reg & 7) << 3);
 	}
 }
+
+/* ---------- SSE / SSE2 scalar & packed floating-point ---------- */
+
+static void
+emit_sse_prefix_rex(int flags, int reg_num, int rm_is_xmm, int rm_xmm, const struct operand *rm_op)
+{
+	int pfx = (flags >> 8) & 3;
+	int rex = 0;
+
+	if (pfx == 1)
+		emit1(0x66);
+	else if (pfx == 2)
+		emit1(0xF3);
+	else if (pfx == 3)
+		emit1(0xF2);
+
+	if (use32 == 2) {
+		if (flags & SSE_W)
+			rex |= REXW;
+		if (reg_num >= 8)
+			rex |= REXR;
+		if (rm_is_xmm) {
+			if (rm_xmm >= 8)
+				rex |= REXB;
+		} else if (rm_op) {
+			if (is_reg(rm_op->reg)) {
+				if (rm_op->reg & 8)
+					rex |= REXB;
+			} else {
+				if (rm_op->base_hi)
+					rex |= REXB;
+				if (rm_op->index_hi)
+					rex |= REXX;
+			}
+		}
+		if (rex)
+			emit1(0x40 | rex);
+	} else if ((flags & SSE_W) || reg_num >= 8 || (rm_is_xmm && rm_xmm >= 8)) {
+		serror("SSE register/operand requires 64-bit mode");
+	}
+	emit1(0x0F);
+}
+
+void
+sse_rm_xmm(int flags, int dst_xmm, int src_is_xmm, int src_xmm)
+{
+	emit_sse_prefix_rex(flags, dst_xmm, src_is_xmm, src_xmm, src_is_xmm ? NULL : &op_2);
+	emit1(flags & 0xFF);
+	if (src_is_xmm)
+		emit1(0xC0 | ((dst_xmm & 7) << 3) | (src_xmm & 7));
+	else
+		ea_2((dst_xmm & 7) << 3);
+}
+
+void
+sse_xmm_rm(int flags, int src_xmm)
+{
+	emit_sse_prefix_rex(flags, src_xmm, 0, 0, &op_1);
+	emit1(flags & 0xFF);
+	ea_1((src_xmm & 7) << 3);
+}
+
+void
+sse_cvt_i2f(int flags, int dst_xmm)
+{
+	if (is_reg64(reg_2))
+		flags |= SSE_W;
+	sse_rm_xmm(flags, dst_xmm, 0, 0);
+}
+
+void
+sse_cvt_f2i(int flags, int dst_reg, int src_is_xmm, int src_xmm)
+{
+	if (is_reg64(dst_reg))
+		flags |= SSE_W;
+	sse_rm_xmm(flags, dst_reg & 0xF, src_is_xmm, src_xmm);
+}
+
+void
+sse_movq_to_xmm(int opc, int dst_xmm)
+{
+	if ((opc & OP_Q) == 0)
+		serror("XMM operand requires movq");
+	op_2 = op_1;
+	RELOMOVE(rel_2, rel_1);
+	if (is_reg64(reg_2))
+		sse_rm_xmm(SSE_66 | SSE_W | 0x6E, dst_xmm, 0, 0);
+	else if (!is_reg(reg_2))
+		sse_rm_xmm(SSE_F3 | 0x7E, dst_xmm, 0, 0);
+	else
+		badsyntax();
+}
+
+void
+sse_movq_from_xmm(int opc, int src_xmm)
+{
+	if ((opc & OP_Q) == 0)
+		serror("XMM operand requires movq");
+	if (is_reg64(reg_1))
+		sse_xmm_rm(SSE_66 | SSE_W | 0x7E, src_xmm);
+	else if (!is_reg(reg_1))
+		sse_xmm_rm(SSE_66 | 0xD6, src_xmm);
+	else
+		badsyntax();
+}

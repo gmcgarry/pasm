@@ -130,6 +130,24 @@ oper	: NOOP_1			{ emit1($1); }
 		emit_reloc_val($3, RELO8, 8, 0);
 	  }
 	| ENDBR				{ emit1(0xF3); emit1(0x0F); emit1(0x1E); emit1($1); }
+
+/* SSE / SSE2 scalar & packed floating-point */
+	| SSE_RM XMM ',' XMM		{ sse_rm_xmm($1, $4, 1, $2); }
+	| SSE_RM mem ',' XMM		{ sse_rm_xmm($1, $4, 0, 0); }
+	| SSE_MOV XMM ',' XMM		{ sse_rm_xmm($1, $4, 1, $2); }
+	| SSE_MOV mem ',' XMM		{ sse_rm_xmm($1, $4, 0, 0); }
+	| SSE_MOV XMM ',' mem		{ op_1 = op_2; RELOMOVE(rel_1, rel_2); sse_xmm_rm($1 + 1, $2); }
+	| SSE_MOVDQ XMM ',' XMM		{ sse_rm_xmm($1, $4, 1, $2); }
+	| SSE_MOVDQ mem ',' XMM		{ sse_rm_xmm($1, $4, 0, 0); }
+	| SSE_MOVDQ XMM ',' mem		{ op_1 = op_2; RELOMOVE(rel_1, rel_2); sse_xmm_rm(($1 & ~0xFF) | 0x7F, $2); }
+	| SSE_MOVD ea_2 ',' XMM		{ sse_rm_xmm($1, $4, 0, 0); }
+	| SSE_MOVD XMM ',' ea_1		{ sse_xmm_rm(($1 & ~0xFF) | 0x7E, $2); }
+	| SSE_CVT_I2F ea_2 ',' XMM	{ sse_cvt_i2f($1, $4); }
+	| SSE_CVT_F2I XMM ',' xreg	{ sse_cvt_f2i($1, $4, 1, $2); }
+	| SSE_CVT_F2I mem ',' xreg	{ sse_cvt_f2i($1, $4, 0, 0); }
+	| MOV XMM ',' XMM		{ sse_rm_xmm(SSE_F3 | 0x7E, $4, 1, $2); }
+	| MOV ea_1 ',' XMM		{ sse_movq_to_xmm($1, $4); }
+	| MOV XMM ',' ea_1		{ sse_movq_from_xmm($1, $2); }
 	;
 
 st_i	: ST '(' absexp ')'		{ if (!fit3($3)) { serror("illegal index in FP stack"); } $$ = $3; }

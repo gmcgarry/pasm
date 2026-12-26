@@ -234,6 +234,39 @@ fcomip %st(2), %st                      => df f2
 fucomi %st(3), %st                      => db eb
 fucomip %st(4), %st                     => df ec
 
+# SSE / SSE2 scalar & packed floating-point
+movss %xmm1, %xmm0                      => f3 0f 10 c1
+movsd %xmm2, %xmm8                      => f2 44 0f 10 c2
+movss %xmm0, -4(%rbp)                   => f3 0f 11 45 fc
+movsd -8(%rbp), %xmm1                   => f2 0f 10 4d f8
+movaps %xmm1, %xmm0                     => 0f 28 c1
+movups %xmm0, (%rdi)                    => 0f 11 07
+movdqa %xmm1, %xmm2                     => 66 0f 6f d1
+movdqu %xmm0, (%rsi)                    => f3 0f 7f 06
+addss %xmm1, %xmm0                      => f3 0f 58 c1
+addsd %xmm9, %xmm0                      => f2 41 0f 58 c1
+subsd %xmm1, %xmm0                      => f2 0f 5c c1
+mulsd -8(%rbp), %xmm0                   => f2 0f 59 45 f8
+divsd %xmm1, %xmm0                      => f2 0f 5e c1
+sqrtsd %xmm1, %xmm0                     => f2 0f 51 c1
+ucomisd %xmm1, %xmm0                    => 66 0f 2e c1
+comisd %xmm1, %xmm0                     => 66 0f 2f c1
+xorps %xmm0, %xmm0                      => 0f 57 c0
+xorpd %xmm1, %xmm2                      => 66 0f 57 d1
+pxor %xmm0, %xmm0                       => 66 0f ef c0
+cvtss2sd %xmm1, %xmm0                   => f3 0f 5a c1
+cvtsd2ss %xmm1, %xmm0                   => f2 0f 5a c1
+cvtsi2sdl %eax, %xmm0                   => f2 0f 2a c0
+cvtsi2sdq %rax, %xmm0                   => f2 48 0f 2a c0
+cvttsd2si %xmm0, %eax                   => f2 0f 2c c0
+cvttsd2siq %xmm0, %rax                  => f2 48 0f 2c c0
+movd %eax, %xmm0                        => 66 0f 6e c0
+movd %xmm0, %eax                        => 66 0f 7e c0
+movq %rax, %xmm0                        => 66 48 0f 6e c0
+movq %xmm0, %rax                        => 66 48 0f 7e c0
+movq %xmm1, %xmm0                       => f3 0f 7e c1
+endbr64                                 => f3 0f 1e fa
+
 # 64-bit negative tests
 @error movb %edx, (%rbx)
 @error jmp %rax
