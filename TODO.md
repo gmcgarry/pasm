@@ -5,6 +5,10 @@
 ### Minimal ELF Backend
 - Enable `#define ELF`, `COMPAT_GAS` / `COMPAT_ELF`, and `mach_elf_info()` / `mach_elf_reloc()` hooks on remaining ELF-capable targets (`riscv`, `arm`, `thumb`, `68k`, `mips`, `msp430`, `avr`, `xtensa`, `csky`).
 - Add `movabsq $sym, %rax` (`RELO8` / `R_X86_64_64`), `sym@PLT`, and `sym@GOTPCREL(%rip)` (`R_X86_64_GOTPCREL`) support in `i386/mach.c` so `gcc` PIE/PIC output assembles without `-fno-pie`.
+- Fix `PSEUDOOP_SECTION` in `grammar.y` to accept hyphenated section names (e.g., `.section .note.GNU-stack,"",@progbits`) without allowing `'-'` in general expressions.
+- Fix `PSEUDOOP_FILE STRING` in `grammar.y` to pass `remember(stringbuf)` to `newsymb()` so later `STRING` tokens (like `.ident`) don't overwrite the `STT_FILE` symbol name.
+- Change `PSEUDOOP_IDENT datalist` in `grammar.y` to `PSEUDOOP_IDENT STRING { }` so `.ident` does not emit string bytes into the current section (`.text`).
+- Switch `i386/machdef.h` from `IGNORECASE` to `IGNORECASE_KEYWORDS` so ELF C symbols (`myFunc`, `.LC0`) and section names (`.note.GNU-stack`) preserve case while keeping mnemonics/registers case-insensitive.
 - Add `gcc -B` drop-in assembler compatibility on ELF targets: tolerate/map GNU `as` driver flags (`--64`, `--32`, `-Qy`, `-mx86-used-note=*`, `--noexecstack`) or provide a wrapper, and test compiling real C programs via `gcc -B`.
 - Evaluate basic DWARF directive support (`.loc`, `.uleb128`, `.sleb128`) if assembling `gcc -g` output is desired.
 - Add PIC/PIE GOT relocation modifiers on `aarch64` (`:got:sym` -> `R_AARCH64_ADR_GOT_PAGE`, `:got_lo12:sym` -> `R_AARCH64_LD64_GOT_LO12_NC`) for linking PIE Linux binaries without `-no-pie`.
