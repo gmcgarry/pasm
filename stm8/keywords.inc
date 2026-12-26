@@ -102,10 +102,10 @@
 { 0,	BRANCH,		0x29,		"jrv"	}, /* overflow */
 { 0,	BRANCH,		0x2a,		"jrpl"	}, /* positive/plus */
 { 0,	BRANCH,		0x2b,		"jrmi"	}, /* negative/minus */
-{ 0,	BRANCH,		0x2c,		"jrsgt"	}, /* signed greater-than */ /* XXX swapped with 0x2e? */
-{ 0,	BRANCH,		0x2d,		"jrsle"	}, /* signed less-than-equal */
-{ 0,	BRANCH,		0x2e,		"jrsge"	}, /* signed greater-than-equal */ /* XXX swapped with 0x2c? */
-{ 0,	BRANCH,		0x2f,		"jrslt"	}, /* signed less-than */
+{ 0,	BRANCH,		0x2c,		"jrsge"	}, /* signed greater-than-equal */
+{ 0,	BRANCH,		0x2d,		"jrslt"	}, /* signed less-than */
+{ 0,	BRANCH,		0x2e,		"jrsgt"	}, /* signed greater-than */
+{ 0,	BRANCH,		0x2f,		"jrsle"	}, /* signed less-than-equal */
 { 0,	BRANCH,		0x8D,		"callf"	}, /* call far */
 
 { 0,	BRANCH,		0x9028,		"bhcc"	}, /* not half-carry */ /* PREFIX */ /* 6805 opcode */
@@ -128,23 +128,22 @@
 { 0,	RMW,		0x33,		"cpl"	}, /* DONE */
 { 0,	RMW,		0x34,		"srl"	}, /* DONE */
 { 0,	RMW,		0x36,		"rrc"	}, /* DONE */
-{ 0,	RMW,		0x36,		"sra"	}, /* DONE */ /* alias */
+{ 0,	RMW,		0x37,		"sra"	}, /* DONE */
 { 0,	RMW,		0x38,		"sll"	}, /* DONE */
 { 0,	RMW,		0x38,		"sla"	}, /* DONE */ /* alias */
 { 0,	RMW,		0x39,		"rlc"	}, /* DONE */
 { 0,	RMW,		0x3a,		"dec"	}, /* DONE */
 { 0,	RMW,		0x3c,		"inc"	}, /* DONE */
-{ 0,	RMW,		0x3d,		"cp"	}, /* DONE */
+{ 0,	RMW,		0x3d,		"tnz"	}, /* DONE */ /* test not zero */
+{ 0,	RMW,		0x3e,		"swap"	}, /* DONE */ /* swap low and high nibbles */
 { 0,	RMW,		0x3f,		"clr"	}, /* DONE */
-{ 0,	RMW,		0x01,		"swap"	}, /* DONE */ /* swap low and high nibbles */
-{ 0,	RMW,		0x4d,		"tnz"	}, /* DONE */ /* test not zero */
 { 0,	RMW,		0xad,		"call"	}, /* DONE */ 
 
 { 0,	OPW,		0x50,		"negw"	}, /* DONE */
 { 0,	OPW,		0x53,		"cplw"	}, /* DONE */
 { 0,	OPW,		0x54,		"srlw"	}, /* DONE */
 { 0,	OPW,		0x56,		"rrcw"	}, /* DONE */
-{ 0,	OPW,		0x56,		"sraw"	}, /* DONE */
+{ 0,	OPW,		0x57,		"sraw"	}, /* DONE */
 { 0,	OPW,		0x58,		"sllw"	}, /* DONE */
 { 0,	OPW,		0x58,		"slaw"	}, /* DONE */ /* alias */
 { 0,	OPW,		0x5a,		"decw"	}, /* DONE */

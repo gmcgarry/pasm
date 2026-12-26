@@ -55,24 +55,28 @@ void
 branch(int opc, expr_t exp)
 {
 	int distw = (exp.val - (DOTVAL + 2)) / 2;
-	int sm1, sm2;
+	int same_sect = ((exp.typ & S_SCTMASK) == DOTSCT);
+	int sm1, sm2, s1, s2;
 
 	/* k	1111 00kk kkkk k001 */
 
 	if (pass == PASS_2 && distw > 0 && !(exp.typ & S_DOT))
-		distw -= sect[DOTSCT].s_gain;
-	sm1 = distw > 0 ? fit7(distw) : fit7(-distw);
-	sm2 = distw > 0 ? fit12(distw - 1) : fit12(-(distw - 1));
-	if (sm1 && small(sm1, 4)) {
+		distw -= sect[DOTSCT].s_gain / 2;
+	sm1 = same_sect && fit7(distw);
+	sm2 = same_sect && fit12(distw - 1);
+	s1 = small(sm1, 4);
+	s2 = small(sm2, 2);
+	if (s1) {
 		emit2(opc | ((distw & 0x7f) << 3));
-	} else if (sm2 && small(sm2, 2)) {
+	} else if (s2) {
 		emit2((opc ^ 0x400) | (0x1 << 3));
 		emit2(0xc000 | ((distw - 1) & 0x0fff)); /* RJMP */
 	} else {
+		int waddr = exp.val >> 1;
 		emit2((opc ^ 0x400) | (0x02 << 3));
-		newrelo(exp.typ, RELO4); /* XXXGJM: fixme, a different reloc type */
-		emit2(0x940c | ((exp.val >> 13) & 0x1f0) | ((exp.val >> 16) & 0x01));
-		emit2(exp.val & 0xffff);
+		newrelo(exp.typ, RELO4);
+		emit2(0x940c | ((waddr >> 13) & 0x1f0) | ((waddr >> 16) & 0x01));
+		emit2(waddr & 0xffff);
 	}
 }
 
@@ -80,27 +84,29 @@ void
 jump(int opc, expr_t exp)
 {
 	int distw = (exp.val - (DOTVAL + 2)) / 2;
+	int same_sect = ((exp.typ & S_SCTMASK) == DOTSCT);
 	int sm;
 
 	/* k	1100 kkkk kkkk kkkk */
 	/* k	1101 kkkk kkkk kkkk */
 
 	if (pass == PASS_2 && distw > 0 && !(exp.typ & S_DOT))
-		distw -= sect[DOTSCT].s_gain;
-	sm = distw > 0 ? fit12(distw) : fit12(-distw);
-	if (small(sm, 2)) { /* XXXGJM: don't convert to rjmp if target is external */
+		distw -= sect[DOTSCT].s_gain / 2;
+	sm = same_sect && fit12(distw);
+	if (small(sm, 2)) {
 		if (opc == 0xc000 || opc == 0x940c) /* RJMP/JMP */
 			opc = 0xc000;
 		else if (opc == 0xd000 || opc == 0x940e) /* RCALL/CALL */
 			opc = 0xd000;
 		emit2(opc | (distw & 0x0fff));
 	} else {
+		int waddr = exp.val >> 1;
 		if (opc == 0xc000 || opc == 0x940c) /* RJMP/JMP */
 			opc = 0x940c;
 		else if (opc == 0xd000 || opc == 0x940e) /* RCALL/CALL */
 			opc = 0x940e;
-		newrelo(exp.typ, RELO4); /* XXXGJM: fixme, a different reloc type */
-		emit2(opc | ((exp.val >> 13) & 0x1f0) | ((exp.val >> 16) & 0x01));
-		emit2(exp.val & 0xffff);
+		newrelo(exp.typ, RELO4);
+		emit2(opc | ((waddr >> 13) & 0x1f0) | ((waddr >> 16) & 0x01));
+		emit2(waddr & 0xffff);
 	}
 }

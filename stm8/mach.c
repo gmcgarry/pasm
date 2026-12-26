@@ -131,8 +131,8 @@ branch(int opc, expr_t exp, expr_t cell)
 #endif
 		emit1(dist);
 	} else {
-		if (opc == 0xAD) {		/* bsr */
-			emit1(0xBD);		/* jsr */
+		if (opc == 0xAD) {		/* callr */
+			emit1(0xCD);		/* call */
 		} else {
 			if (opc != 0x20) {	/* bra */
 				/* reverse condition : */
@@ -468,7 +468,7 @@ emit_rmw(int opc, const struct operand *op)
 		if (op->reg == Y) emit1(0x90);
 		if (!op->has_offset) {
 			emit1(opc + 0x40);
-		} else if (is_short_expr(&op->exp, 0, 1)) {
+		} else if (is_short_expr(&op->exp, 0, (op->reg == Y) ? 1 : 2)) {
 			emit1(opc + 0x30);
 			emit_addr8(&op->exp);
 		} else {

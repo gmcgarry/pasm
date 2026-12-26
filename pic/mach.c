@@ -240,7 +240,7 @@ void
 emit_jmpop(int op, expr_t exp)
 {
 	int offbits;
-	int off = (exp.typ & S_ABS) ? exp.val : (exp.val >> 1);
+	int off = ((exp.typ & S_SCTMASK) == S_ABS) ? exp.val : (exp.val >> 1);
 
 	if (pic_isa == PIC12)
 		offbits = (op == OP_CALL) ? 8 : 9;

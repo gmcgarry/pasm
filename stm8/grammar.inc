@@ -74,7 +74,7 @@ optlabel
 
 instr
 	: /* empty */
-	| IMPL					{ emit1($1); }
+	| IMPL					{ if ($1 & 0xff00) emit2($1); else emit1($1); }
 	| BRANCH expr				{ expr_t expr = {0,0}; branch($1,$2,expr); }
 	| BBRANCH expr ',' bitexp ',' expr	{ branch($1+($4 << 1), $6, $2); }
 	| BIT expr ',' bitexp			{

@@ -63,7 +63,7 @@ operation	: NOP			{ emit1($1); }
 		| RR A			{ emit1($1); }
 		| RRC A			{ emit1($1); }
 		| SWAP A		{ emit1($1); }
-		| XCHD two_op1		{ if (get_md(mode) != 2) fatal("Invalid addressing mode"); xchop(-2); }
+		| XCHD two_op1		{ if (get_md(mode) != 2) fatal("Invalid addressing mode"); emitop($1); }
 		| CLR single_op2	{ clrop(0); }
 		| CPL single_op2	{ cplop(0); }
 		| SETB single_op2	{ if (get_md(mode) == 0) fatal("Invalid addressing mode"); setbop(-1); }
@@ -95,7 +95,7 @@ operation	: NOP			{ emit1($1); }
 		| MOVX '@' regi ',' A		{ movxop($3+3); }
 		| MOVX '@' DPTR ',' A		{ movxop(2+3); }
 		| IDENT '=' bit			{ newequate($1, S_ABS); store($1, $3); }
-		| IDENT '=' AREG		{ item_remove($1); $1->i_type = AREG; item_insert($1, H_KEY+hash($1->i_name)); }
+		| IDENT '=' AREG		{ item_remove($1); $1->i_type = AREG; $1->i_valu = $3; item_insert($1, H_KEY+hash($1->i_name)); }
 		| PSEUDOOP_BIT IDENT ',' bit	{ newequate($2, S_ABS); store($2, $4); }
 #ifdef COMPAT_SDCC
 		| PSEUDOOP_MODULE IDENT 	{ if ((sflag & SYM_LIN) && PASS_SYMB) newsymb($2->i_name, (S_ABS | S_FILE), DOTVAL); }

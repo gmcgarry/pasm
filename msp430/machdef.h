@@ -35,7 +35,7 @@
 #define BYTES_REVERSED
 */
 
-#define ADDR_T		short
+#define ADDR_T		unsigned short
 #define word_t		unsigned int
 
 #define WORDSIZE	2

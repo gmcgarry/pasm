@@ -20,7 +20,7 @@
 #define OPR_INDIRECT	0x20
 #define OPR_INDIRECTINC	0x30
 
-#define SRCOP(x)	((((x) & 0x30) == OPR_INDEXED || ((x) & 0x0f30) == OPR_INDIRECTINC) && (((x)>>8) != 2 && (((x)>>8) != 3)))
+#define SRCOP(x)	((((x) & 0x30) == OPR_INDEXED && (((x) & 0x0f00) != 0x0300)) || (((x) & 0x0f30) == 0x0030))
 #define DSTOP(x)	(((x) & 0x80) != 0)
 
 #define NOTCGR(x)	do { if ((x) == 2 || (x) == 3) serror("bad use of CG register"); } while(0)
@@ -56,8 +56,28 @@ optlabel
 
 instr
 	: IMPL				{ emit2($1); }
-	| RM optsiz src			{ emit2($1|$2|($3&0x0030)|(($3>>8)&0x000F)); if (SRCOP($3)) emit2($3>>16); }
-	| RMW optsiz src ',' dst	{ emit2($1|$2|($3&0xFFFF)|($5&0xFFFF)); if (SRCOP($3)) emit2($3>>16); if (DSTOP($5)) emit2($5>>16); }
+	| RM optsiz src			{
+						if (($1 & 0xF000) >= 0x4000) {
+							/* Emulated Format-I dst-only instruction (CLR/INC/DEC/TST/POP/...) */
+							int ad = (($3 & 0x30) == OPR_INDEXED) ? 0x80 : 0;
+							emit2($1 | $2 | ad | (($3 >> 8) & 0x000F));
+							if (ad) emit2($3 >> 16);
+						} else {
+							emit2($1 | $2 | ($3 & 0x0030) | (($3 >> 8) & 0x000F));
+							if (SRCOP($3)) emit2($3 >> 16);
+						}
+					}
+	| RMW optsiz src ',' dst	{
+						int has_src = SRCOP($3);
+						emit2($1|$2|($3&0xFFFF)|($5&0xFFFF));
+						if (has_src) emit2($3>>16);
+						if (DSTOP($5)) {
+							int d = ($5 >> 16);
+							if (has_src && (($5 & 0x8F) == 0x80))
+								d -= 2;
+							emit2(d);
+						}
+					}
 	| RBRANCH offset10		{ emit2($1|$2); }
 	| BRANCH src			{ emit2($1|($2&0xFFFF)); if (SRCOP($2)) emit2($2>>16); }
 	;
@@ -70,7 +90,7 @@ src
 	| '@' REG '+'			{ $$ = ($2<<8)|OPR_INDIRECTINC; NOTCGR($2); }
 	| expr '(' REG ')'		{
 						NOTCGR($3);
-						if (small($1.val == 0, 2)) 
+						if (small((($1.typ & S_SCTMASK) == S_ABS) && $1.val == 0, 2)) 
 							$$ = ($3<<8)|OPR_INDIRECT;
 						else 
 							$$ = ($1.val<<16)|($3<<8)|OPR_INDEXED;

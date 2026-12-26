@@ -31,7 +31,7 @@ operation
 
 	| MNEMONIC_IN reg8 ',' port		{ emit2($1 | ($2 << 4) | ($4 & 0x0f) | (($4 & 0x30) << 5)); }
         | MNEMONIC_OUT port ',' reg8		{ emit2($1 | ($4 << 4) | ($2 & 0x0f) | (($2 & 0x30) << 5)); }
-	| IOBITSET port ',' imm3		{ emit2($1 | ($2 << 3) | $4); }
+	| IOBITSET port ',' imm3		{ fit(fitx($2, 5)); emit2($1 | ($2 << 3) | $4); }
 
 	| MNEMONIC_LPM 				{ emit2(0x95c8 | ($1 ? 0x10 : 0x00)); }
 	| MNEMONIC_LPM reg8 ',' REG16		{ if ($4 != ZREG) serror("bad 16-bit register"); emit2(0x9004 | ($2 << 4) | ($1 ? 0x02 : 0x00)); }
@@ -55,18 +55,18 @@ operation
 	| MNEMONIC_LDS reg8 ',' imm16		{ emit2($1 | ($2 << 4)); emit2($4); }
 	| MNEMONIC_LDD reg8 ',' REG16 '+' imm6	{ emit2($1 | ($2 << 4) | (($6 & 0x20) << 8) | (($6 & 0x18) << 7) | ($6 & 0x07) | ($4 << 2)); }
 
-        | MNEMONIC_MULS regU ',' regU		{ emit2($1 | ($2 << 4) | ($4 << 0)); }
+        | MNEMONIC_MULS regU ',' regU		{ emit2($1 | (($2 & 0x0f) << 4) | ($4 & 0x0f)); }
 	| MNEMONIC_FMUL regV ',' regV		{ emit2($1 | (($2&0x7) << 4) | ($4&0x7)); }
 
-	| BITSET imm3				{ emit2($1 | ($1 << 4)); }
-	| BITLOAD reg8 ',' imm3			{ emit2($1 | ($1 << 4) | $4); }
+	| BITSET imm3				{ emit2($1 | ($2 << 4)); }
+	| BITLOAD reg8 ',' imm3			{ emit2($1 | ($2 << 4) | $4); }
 
-	| MNEMONIC_CBR regU ',' imm8		{ emit2($1 | ($2 << 4) | ($4 & 0x0f) | (($4 & 0xf0) << 4)); }
+	| MNEMONIC_CBR regU ',' imm8		{ int k = (~$4) & 0xff; emit2($1 | (($2 & 0x0f) << 4) | (k & 0x0f) | ((k & 0xf0) << 4)); }
 
 	/* aliases */
         | MNEMONIC_CLR reg8			{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
         | MNEMONIC_TST reg8			{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
-        | MNEMONIC_SER reg8			{ emit2($1 | ($2 << 4)); }
+        | MNEMONIC_SER regU			{ emit2($1 | (($2 & 0x0f) << 4)); }
         | MNEMONIC_LSL reg8 			{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
         | MNEMONIC_ROL reg8           		{ emit2($1 | ($2 << 4) | (($2 & 0x0f) << 0) | (($2 & 0x10) << 5)); }
 

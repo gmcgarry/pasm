@@ -20,6 +20,7 @@
 %token <y_word> PSEUDOOP_PAGESEL
 %token <y_word> PSEUDOOP_DEVICE
 %token <y_word> PSEUDOOP_DT
+%token <y_word> PSEUDOOP_PIC_ORG
 
 %token <y_word> SHIFTFUNC
 

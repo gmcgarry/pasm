@@ -30,7 +30,7 @@
 /* mpasm compatibility */
 #ifdef COMPAT_MPASM
 { 0,	PSEUDOOP_CONFIG,	0,	"CONFIG" },
-{ 0,	PSEUDOOP_ORG,		0,	"ORG" },
+{ 0,	PSEUDOOP_PIC_ORG,	0,	"ORG" },
 { 0,	PSEUDOOP_END,		0,	"END" },
 { 0,	PSEUDOOP_DATA,		1,	"DS" },
 { 0,	PSEUDOOP_DT,		0,	"DT" },

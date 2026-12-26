@@ -19,6 +19,7 @@ operation
 	| label instr
 	| instr
 	| PSEUDOOP_DEVICE IDENT			{ setdevice($2->i_name); newident($2, S_ABS); }
+	| PSEUDOOP_PIC_ORG absexp		{ DOTVAL = 2 * $2; }
 	| PSEUDOOP_CONFIG absexp		{ setconfig($2); }
 #ifdef COMPAT_MPASM
 	| PSEUDOOP_MAXRAM NUMBER8
