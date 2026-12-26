@@ -248,6 +248,17 @@ movlw O'17'"
 check_bin arm   "dotted" ".sect .text
 add.eq r0, r1, r2" "02008100"
 
+# AArch64 (including Apple Silicon syntax)
+check_bin aarch64 "apple-arm64" ".section __TEXT,__text,regular,pure_instructions
+.globl _start
+.p2align 2
+_start:
+stp fp, lr, [sp, #-16]!
+mov fp, sp
+mov x0, 42
+ldp fp, lr, [sp], #16
+ret" "fd7bbfa9fd030091400580d2fd7bc1a8c0035fd6"
+
 # MIPS integer ADD and FP ADD.S (no keyword shadowing)
 check_bin mips  "int-fp" ".sect .text
 add r1, r2, r3

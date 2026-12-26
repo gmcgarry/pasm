@@ -1,0 +1,671 @@
+/*-
+ * Copyright (c) 2026 Gregory McGarry <g.mcgarry@ieee.org>
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OF THIS SOFTWARE.
+ */
+
+#include <stdint.h>
+#include <string.h>
+
+#include "as.h"
+#include "error.h"
+#include "y.tab.h"
+
+struct a64_mem cur_mem;
+
+void
+mflag(const char *flag)
+{
+}
+
+void
+machstart(int pass)
+{
+}
+
+void
+machfinish(int pass)
+{
+}
+
+/* Support Apple/LLVM '//' line comments via MACH_LEX */
+int
+mach_lex(int c)
+{
+	if (c == '/') {
+		int nc = nextchar();
+		if (nc == '/') {
+			do {
+				c = nextchar();
+			} while (c != '\n' && c != '\0');
+			return c;
+		}
+		peekc = nc;
+	}
+	return 0;
+}
+
+void
+switch_named_sect(const char *name)
+{
+	item_t *ip = item_search((char *)name);
+	if (!ip) {
+		ip = item_alloc(S_UND);
+		ip->i_name = remember((char *)name);
+		unresolved++;
+		item_insert(ip, H_LOCAL + (hashindex % H_SIZE));
+	}
+	newsect(ip, 0, NULL);
+}
+
+void
+ignore_ident(item_t *ip)
+{
+	if (pass == PASS_1 && (ip->i_type & S_SCTMASK) == S_UND) {
+		ip->i_type = S_ABS;
+		unresolved--;
+	}
+}
+
+void
+emit_p2align(int64_t p2)
+{
+	if (p2 < 0 || p2 > 16) {
+		serror("invalid .p2align value");
+		return;
+	}
+	align(1 << (int)p2, 0, 0);
+}
+
+static void
+check_same_width(int r1, int r2)
+{
+	if (IS_64(r1) != IS_64(r2))
+		serror("register width mismatch");
+}
+
+static int
+encode_bitmask(int is64, uint64_t imm, uint32_t *out_n, uint32_t *out_immr, uint32_t *out_imms)
+{
+	unsigned size = is64 ? 64 : 32;
+	uint64_t mask = is64 ? ~0ULL : 0xFFFFFFFFULL;
+	unsigned esize;
+
+	imm &= mask;
+	if (imm == 0 || imm == mask)
+		return 0;
+
+	/* Find smallest repeating element size (2, 4, 8, 16, 32, 64) */
+	for (esize = 2; esize <= size; esize <<= 1) {
+		uint64_t emask = (esize == 64) ? ~0ULL : ((1ULL << esize) - 1ULL);
+		uint64_t elem = imm & emask;
+		uint64_t rep = elem;
+		unsigned s;
+
+		for (s = esize; s < size; s <<= 1)
+			rep |= (rep << s);
+		if ((rep & mask) == imm) {
+			/* Check that elem is a single contiguous run of ones (possibly wrapped) */
+			unsigned r, ones;
+			uint64_t rot = elem;
+
+			for (r = 0; r < esize; r++) {
+				/* Rotate right by 1 within esize bits */
+				uint64_t t = rot;
+				if ((t & 1ULL) && !((t >> (esize - 1)) & 1ULL)) {
+					/* Starts at bit 0, ends before esize-1 */
+					break;
+				}
+				rot = (rot >> 1) | ((rot & 1ULL) << (esize - 1));
+			}
+			if (r == esize)
+				return 0;
+			/* Verify rot is (1 << ones) - 1 */
+			if ((rot & (rot + 1ULL)) != 0)
+				return 0;
+			ones = 0;
+			while ((rot >> ones) & 1ULL)
+				ones++;
+			*out_n = (esize == 64) ? 1U : 0U;
+			*out_immr = (esize - r) % esize;
+			*out_imms = ((~(esize * 2U - 1U)) & 0x3FU) | (ones - 1U);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+void
+emit_addsub_imm(int opc, int rd, int rn, expr_t imm, int shift, int mod)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	int64_t v = imm.val;
+
+	check_same_width(rd, rn);
+	if (IS_ZR(rd) && !(opc & 1))
+		serror("xzr/wzr not valid as destination for add/sub immediate");
+	if (IS_ZR(rn))
+		serror("xzr/wzr not valid as source for add/sub immediate");
+	if (IS_SP(rd) && (opc & 1))
+		serror("sp/wsp not valid as destination for adds/subs immediate");
+
+	if (mod == MOD_PAGEOFF || mod == MOD_GOTPAGEOFF) {
+		v = imm.val & 0xFFF;
+		shift = 0;
+	} else if (v < 0 && v >= -4095 && shift == 0) {
+		/* Convert add #-k -> sub #k and vice versa */
+		opc ^= 2;
+		v = -v;
+	}
+	if (v < 0 || v > 4095)
+		serror("immediate out of range (0..4095)");
+
+	emit4((sf << 31) | ((uint32_t)opc << 29) | (0x22U << 23) |
+	      ((shift == 12 ? 1U : 0U) << 22) | (((uint32_t)v & 0xFFFU) << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_addsub_reg(int opc, int rd, int rn, int rm, int sh_type, int sh_amt)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd) || IS_SP(rn) || IS_SP(rm)) {
+		/* Extended register form when SP is involved: UXTX (3) for 64-bit, UXTW (2) for 32-bit */
+		uint32_t opt = sf ? 3U : 2U;
+		if (sh_type != SH_LSL || sh_amt < 0 || sh_amt > 4)
+			serror("invalid shift for sp add/sub");
+		emit4((sf << 31) | ((uint32_t)opc << 29) | (0x0BU << 24) | (1U << 21) |
+		      ((uint32_t)REG_NUM(rm) << 16) | (opt << 13) | ((uint32_t)sh_amt << 10) |
+		      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+		return;
+	}
+	if (sh_type == SH_ROR)
+		serror("ror not valid for add/sub");
+	if (sh_amt < 0 || sh_amt >= (sf ? 64 : 32))
+		serror("shift amount out of range");
+
+	emit4((sf << 31) | ((uint32_t)opc << 29) | (0x0BU << 24) |
+	      ((uint32_t)sh_type << 22) | ((uint32_t)REG_NUM(rm) << 16) |
+	      ((uint32_t)sh_amt << 10) | ((uint32_t)REG_NUM(rn) << 5) |
+	      (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_cmp_imm(int is_cmn, int rn, expr_t imm, int shift)
+{
+	int zr = IS_64(rn) ? (31 | REG_64 | REG_ZR) : (31 | REG_ZR);
+	emit_addsub_imm(is_cmn ? 1 : 3, zr, rn, imm, shift, MOD_NONE);
+}
+
+void
+emit_cmp_reg(int is_cmn, int rn, int rm, int sh_type, int sh_amt)
+{
+	int zr = IS_64(rn) ? (31 | REG_64 | REG_ZR) : (31 | REG_ZR);
+	emit_addsub_reg(is_cmn ? 1 : 3, zr, rn, rm, sh_type, sh_amt);
+}
+
+void
+emit_logic_imm(int opc, int rd, int rn, uint64_t imm)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	uint32_t n, immr, imms;
+
+	check_same_width(rd, rn);
+	if ((opc & 1) != 0)
+		serror("bic/orn/eon/bics do not support immediate operand");
+	if (IS_SP(rd) && opc == 6)
+		serror("sp not valid as destination for ands immediate");
+	if (!encode_bitmask(sf, imm, &n, &immr, &imms)) {
+		serror("invalid logical bitmask immediate");
+		return;
+	}
+	emit4((sf << 31) | ((uint32_t)(opc >> 1) << 29) | (0x24U << 23) |
+	      (n << 22) | (immr << 16) | (imms << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_logic_reg(int opc, int rd, int rn, int rm, int sh_type, int sh_amt)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for logical register instruction");
+	if (sh_amt < 0 || sh_amt >= (sf ? 64 : 32))
+		serror("shift amount out of range");
+
+	emit4((sf << 31) | ((uint32_t)(opc >> 1) << 29) | (0x0AU << 24) |
+	      ((uint32_t)sh_type << 22) | ((uint32_t)(opc & 1) << 21) |
+	      ((uint32_t)REG_NUM(rm) << 16) | ((uint32_t)sh_amt << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_mov_reg(int rd, int rm)
+{
+	check_same_width(rd, rm);
+	if (IS_SP(rd) || IS_SP(rm)) {
+		/* MOV involving SP is encoded as ADD rd, rm, #0 */
+		expr_t zero = { S_ABS, 0 };
+		emit_addsub_imm(0, rd, rm, zero, 0, MOD_NONE);
+		return;
+	}
+	/* MOV Xd, Xm is ORR Xd, XZR, Xm */
+	emit_logic_reg(2, rd, IS_64(rd) ? (31 | REG_64 | REG_ZR) : (31 | REG_ZR), rm, SH_LSL, 0);
+}
+
+void
+emit_movwide(int opc, int rd, int64_t imm16, int shift)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	if (imm16 < 0 || imm16 > 0xFFFF)
+		serror("movz/movn/movk immediate out of range (0..65535)");
+	if ((shift & 15) != 0 || shift < 0 || shift >= (sf ? 64 : 32))
+		serror("invalid shift for movz/movn/movk");
+
+	emit4((sf << 31) | ((uint32_t)opc << 29) | (0x25U << 23) |
+	      ((uint32_t)(shift >> 4) << 21) | (((uint32_t)imm16 & 0xFFFFU) << 5) |
+	      (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_mov_imm(int rd, int64_t val)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	uint64_t uval = sf ? (uint64_t)val : ((uint64_t)val & 0xFFFFFFFFULL);
+	uint64_t inv = sf ? ~uval : ((~uval) & 0xFFFFFFFFULL);
+	int hw;
+
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for mov immediate");
+
+	/* Try MOVZ with any 16-bit lane */
+	for (hw = 0; hw < (sf ? 4 : 2); hw++) {
+		if ((uval & ~(0xFFFFULL << (hw * 16))) == 0) {
+			emit_movwide(2, rd, (int64_t)((uval >> (hw * 16)) & 0xFFFFULL), hw * 16);
+			return;
+		}
+	}
+	/* Try MOVN with any 16-bit lane */
+	for (hw = 0; hw < (sf ? 4 : 2); hw++) {
+		if ((inv & ~(0xFFFFULL << (hw * 16))) == 0) {
+			emit_movwide(0, rd, (int64_t)((inv >> (hw * 16)) & 0xFFFFULL), hw * 16);
+			return;
+		}
+	}
+	/* Try ORR rd, zr, #bitmask */
+	{
+		uint32_t n, immr, imms;
+		if (encode_bitmask(sf, uval, &n, &immr, &imms)) {
+			emit4((sf << 31) | (1U << 29) | (0x24U << 23) |
+			      (n << 22) | (immr << 16) | (imms << 10) |
+			      (31U << 5) | (uint32_t)REG_NUM(rd));
+			return;
+		}
+	}
+	serror("immediate cannot be encoded in single mov instruction (use movz/movk)");
+}
+
+void
+emit_shift_imm(int kind, int rd, int rn, int64_t amt)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	unsigned width = sf ? 64U : 32U;
+
+	check_same_width(rd, rn);
+	if (amt < 0 || (unsigned)amt >= width) {
+		serror("shift amount out of range");
+		return;
+	}
+	if (kind == SH_ROR) {
+		/* ROR rd, rn, #amt -> EXTR rd, rn, rn, #amt */
+		emit4((sf << 31) | (0x27U << 23) | (sf << 22) |
+		      ((uint32_t)REG_NUM(rn) << 16) | ((uint32_t)amt << 10) |
+		      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+		return;
+	}
+	if (kind == SH_LSL) {
+		uint32_t immr = (width - (unsigned)amt) % width;
+		uint32_t imms = width - 1U - (unsigned)amt;
+		emit4((sf << 31) | (0x2U << 29) | (0x26U << 23) | (sf << 22) |
+		      (immr << 16) | (imms << 10) |
+		      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+	} else {
+		/* LSR -> UBFM (opc=2), ASR -> SBFM (opc=0) */
+		uint32_t opc = (kind == SH_ASR) ? 0U : 2U;
+		uint32_t imms = width - 1U;
+		emit4((sf << 31) | (opc << 29) | (0x26U << 23) | (sf << 22) |
+		      ((uint32_t)amt << 16) | (imms << 10) |
+		      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+	}
+}
+
+void
+emit_shift_reg(int kind, int rd, int rn, int rm)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for logical register instruction");
+	emit4((sf << 31) | (0x0D6U << 21) | ((uint32_t)REG_NUM(rm) << 16) |
+	      ((8U + (uint32_t)kind) << 10) | ((uint32_t)REG_NUM(rn) << 5) |
+	      (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_extend(int kind, int rd, int rn)
+{
+	/* kind: 0=sxtb, 1=sxth, 2=sxtw, 3=uxtb, 4=uxth */
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	uint32_t opc = (kind < 3) ? 0U : 2U;	/* SBFM vs UBFM */
+	uint32_t imms = (kind == 0 || kind == 3) ? 7U : ((kind == 1 || kind == 4) ? 15U : 31U);
+
+	if (IS_64(rn))
+		serror("source register for sxt*/uxt* must be 32-bit W register");
+	if (kind == 2 && !sf)
+		serror("sxtw requires 64-bit X destination register");
+	if (kind >= 3 && sf) {
+		/* uxtb/uxth always use 32-bit UBFM (zero-extends upper 32 bits automatically) */
+		sf = 0;
+	}
+	emit4((sf << 31) | (opc << 29) | (0x26U << 23) | (sf << 22) |
+	      (0U << 16) | (imms << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_madd(int opc, int rd, int rn, int rm, int ra)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for logical register instruction");
+	check_same_width(rd, ra);
+	emit4((sf << 31) | (0x1BU << 24) | ((uint32_t)REG_NUM(rm) << 16) |
+	      ((uint32_t)(opc & 1) << 15) | ((uint32_t)REG_NUM(ra) << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_div(int is_signed, int rd, int rn, int rm)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for logical register instruction");
+	emit4((sf << 31) | (0x0D6U << 21) | ((uint32_t)REG_NUM(rm) << 16) |
+	      ((2U + (uint32_t)(is_signed ? 1 : 0)) << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_csel(int opc, int rd, int rn, int rm, int cond)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+
+	check_same_width(rd, rn);
+	check_same_width(rd, rm);
+	if (IS_SP(rd))
+		serror("sp/wsp not valid for logical register instruction");
+	emit4((sf << 31) | ((uint32_t)((opc >> 1) & 1) << 30) | (0x0D4U << 21) |
+	      ((uint32_t)REG_NUM(rm) << 16) | ((uint32_t)(cond & 0xF) << 12) |
+	      ((uint32_t)(opc & 1) << 10) | ((uint32_t)REG_NUM(rn) << 5) |
+	      (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_cset(int is_mask, int rd, int cond)
+{
+	int zr = IS_64(rd) ? (31 | REG_64 | REG_ZR) : (31 | REG_ZR);
+	/* cset -> csinc rd, zr, zr, invert(cond); csetm -> csinv rd, zr, zr, invert(cond) */
+	emit_csel(is_mask ? 2 : 1, rd, zr, zr, cond ^ 1);
+}
+
+void
+emit_unary(int opc, int rd, int rn)
+{
+	uint32_t sf = IS_64(rd) ? 1U : 0U;
+	uint32_t op = (uint32_t)opc;
+
+	check_same_width(rd, rn);
+	if (opc == 3 && !sf)
+		op = 2;		/* 32-bit rev uses opc=2 */
+	if (opc == 2 && !sf)
+		serror("rev32 requires 64-bit X registers");
+	emit4((sf << 31) | 0x5AC00000U | (op << 10) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_branch26(int is_link, expr_t target)
+{
+	int64_t off = target.val - DOTVAL;
+
+	if (pass != PASS_1) {
+		if (off & 3)
+			serror("misaligned branch target");
+		if (off < -(1LL << 27) || off >= (1LL << 27))
+			serror("branch target out of range");
+	}
+	emit4(((uint32_t)(is_link ? 1 : 0) << 31) | (0x05U << 26) |
+	      ((uint32_t)(off >> 2) & 0x03FFFFFFU));
+}
+
+void
+emit_bcond(int cond, expr_t target)
+{
+	int64_t off = target.val - DOTVAL;
+
+	if (pass != PASS_1) {
+		if (off & 3)
+			serror("misaligned branch target");
+		if (off < -(1LL << 20) || off >= (1LL << 20))
+			serror("conditional branch target out of range");
+	}
+	emit4(0x54000000U | (((uint32_t)(off >> 2) & 0x7FFFFU) << 5) | ((uint32_t)cond & 0xFU));
+}
+
+void
+emit_cbz(int is_nz, int rt, expr_t target)
+{
+	uint32_t sf = IS_64(rt) ? 1U : 0U;
+	int64_t off = target.val - DOTVAL;
+
+	if (pass != PASS_1) {
+		if (off & 3)
+			serror("misaligned branch target");
+		if (off < -(1LL << 20) || off >= (1LL << 20))
+			serror("cbz/cbnz target out of range");
+	}
+	emit4((sf << 31) | (0x34U << 24) | ((uint32_t)(is_nz ? 1 : 0) << 24) |
+	      (((uint32_t)(off >> 2) & 0x7FFFFU) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_tbz(int is_nz, int rt, int bit, expr_t target)
+{
+	int64_t off = target.val - DOTVAL;
+
+	if (bit < 0 || bit >= (IS_64(rt) ? 64 : 32))
+		serror("tbz/tbnz bit number out of range");
+	if (pass != PASS_1) {
+		if (off & 3)
+			serror("misaligned branch target");
+		if (off < -(1LL << 15) || off >= (1LL << 15))
+			serror("tbz/tbnz target out of range");
+	}
+	emit4(((uint32_t)((bit >> 5) & 1) << 31) | (0x36U << 24) |
+	      ((uint32_t)(is_nz ? 1 : 0) << 24) | ((uint32_t)(bit & 0x1F) << 19) |
+	      (((uint32_t)(off >> 2) & 0x3FFFU) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_br(int opc, int rn)
+{
+	emit4(0xD61F0000U | ((uint32_t)opc << 21) | ((uint32_t)REG_NUM(rn) << 5));
+}
+
+void
+emit_adr(int is_page, int rd, expr_t target, int mod)
+{
+	int64_t imm;
+
+	if (is_page) {
+		int64_t tpage = target.val & ~0xFFFLL;
+		int64_t ppage = DOTVAL & ~0xFFFLL;
+		imm = (tpage - ppage) >> 12;
+	} else {
+		imm = target.val - DOTVAL;
+	}
+	if (pass != PASS_1 && (imm < -(1LL << 20) || imm >= (1LL << 20)))
+		serror("adr/adrp target out of range");
+
+	emit4(((uint32_t)(is_page ? 1 : 0) << 31) |
+	      (((uint32_t)imm & 3U) << 29) | (0x10U << 24) |
+	      ((((uint32_t)(imm >> 2)) & 0x7FFFFU) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+static void
+decode_ldst_size_opc(int flags, int rt, uint32_t *size_out, uint32_t *opc_out)
+{
+	int is_load = (flags & LDST_LOAD) != 0;
+	int is_signed = (flags & LDST_SIGNED) != 0;
+	int is_sw = (flags & LDST_SW) != 0;
+	int bytes = flags & 0xF;
+	int is64 = IS_64(rt);
+
+	if (is_sw) {
+		if (!is64) serror("ldrsw requires 64-bit X destination register");
+		*size_out = 2;
+		*opc_out = 2;
+		return;
+	}
+	if (bytes == 1) {
+		*size_out = 0;
+		*opc_out = is_signed ? (is64 ? 2U : 3U) : (is_load ? 1U : 0U);
+	} else if (bytes == 2) {
+		*size_out = 1;
+		*opc_out = is_signed ? (is64 ? 2U : 3U) : (is_load ? 1U : 0U);
+	} else {
+		*size_out = is64 ? 3U : 2U;
+		*opc_out = is_load ? 1U : 0U;
+	}
+}
+
+void
+emit_ldst(int flags, int rt, const struct a64_mem *m)
+{
+	uint32_t size, opc;
+	int64_t off = m->exp.val;
+
+	decode_ldst_size_opc(flags, rt, &size, &opc);
+	if (m->mode == AM_UOFF) {
+		int64_t scale = 1LL << size;
+		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
+			off &= 0xFFF;
+		if (off < 0 || (off & (scale - 1)) != 0 || (off >> size) > 4095)
+			serror("unsigned load/store offset out of range or misaligned");
+		emit4((size << 30) | (0x39U << 24) | (opc << 22) |
+		      (((uint32_t)(off >> size) & 0xFFFU) << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
+	} else {
+		/* Pre-indexed (AM_PRE -> bits[11:10] = 3) or Post-indexed (AM_POST -> bits[11:10] = 1) */
+		uint32_t idx = (m->mode == AM_PRE) ? 3U : 1U;
+		if (off < -256 || off > 255)
+			serror("pre/post-indexed offset out of range (-256..255)");
+		emit4((size << 30) | (0x38U << 24) | (opc << 22) |
+		      (((uint32_t)off & 0x1FFU) << 12) | (idx << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
+	}
+}
+
+void
+emit_ldur(int flags, int rt, const struct a64_mem *m)
+{
+	uint32_t size, opc;
+	int64_t off = m->exp.val;
+
+	if (m->mode != AM_UOFF)
+		serror("ldur/stur does not support pre/post-indexed addressing");
+	decode_ldst_size_opc(flags, rt, &size, &opc);
+	if (off < -256 || off > 255)
+		serror("ldur/stur offset out of range (-256..255)");
+	emit4((size << 30) | (0x38U << 24) | (opc << 22) |
+	      (((uint32_t)off & 0x1FFU) << 12) |
+	      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_ldr_lit(int rt, expr_t target)
+{
+	uint32_t opc = IS_64(rt) ? 1U : 0U;
+	int64_t off = target.val - DOTVAL;
+
+	if (pass != PASS_1) {
+		if (off & 3)
+			serror("misaligned literal offset");
+		if (off < -(1LL << 20) || off >= (1LL << 20))
+			serror("ldr literal target out of range");
+	}
+	emit4((opc << 30) | (0x18U << 24) |
+	      (((uint32_t)(off >> 2) & 0x7FFFFU) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m)
+{
+	uint32_t opc = IS_64(rt1) ? 2U : 0U;
+	int shift = IS_64(rt1) ? 3 : 2;
+	int64_t scale = 1LL << shift;
+	int64_t off = m->exp.val;
+	uint32_t mode_bits;
+
+	check_same_width(rt1, rt2);
+	if ((off & (scale - 1)) != 0 || (off >> shift) < -64 || (off >> shift) > 63)
+		serror("ldp/stp offset out of range or misaligned");
+
+	if (m->mode == AM_POST)
+		mode_bits = 1U;		/* post-index: 0x288 / 0x28C */
+	else if (m->mode == AM_PRE)
+		mode_bits = 3U;		/* pre-index:  0x298 / 0x29C */
+	else
+		mode_bits = 2U;		/* signed off: 0x290 / 0x294 */
+
+	emit4((opc << 30) | (5U << 27) | (mode_bits << 23) |
+	      ((uint32_t)(is_load ? 1 : 0) << 22) |
+	      (((uint32_t)(off >> shift) & 0x7FU) << 15) |
+	      ((uint32_t)REG_NUM(rt2) << 10) |
+	      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt1));
+}
+
+void
+emit_sys_imm(int opc, int64_t imm16)
+{
+	if (imm16 < 0 || imm16 > 0xFFFF)
+		serror("system immediate out of range (0..65535)");
+	emit4((uint32_t)opc | (((uint32_t)imm16 & 0xFFFFU) << 5));
+}

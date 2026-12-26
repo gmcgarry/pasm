@@ -1,0 +1,92 @@
+/*-
+ * Copyright (c) 2026 Gregory McGarry <g.mcgarry@ieee.org>
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OF THIS SOFTWARE.
+ */
+
+/* Register encoding flags packed into y_word register values */
+#define REG_NUM(r)	((r) & 0x1F)
+#define REG_64		0x100		/* X0..X30, XZR, SP */
+#define REG_SP		0x200		/* SP / WSP (distinct from XZR / WZR) */
+#define REG_ZR		0x400		/* XZR / WZR */
+
+#define IS_64(r)	(((r) & REG_64) != 0)
+#define IS_SP(r)	(((r) & REG_SP) != 0)
+#define IS_ZR(r)	(((r) & REG_ZR) != 0)
+
+/* Shift types (bits 23:22 in shifted register instructions) */
+#define SH_LSL		0
+#define SH_LSR		1
+#define SH_ASR		2
+#define SH_ROR		3
+
+/* Apple Mach-O / ELF relocation modifier tags */
+#define MOD_NONE	0
+#define MOD_PAGE	1
+#define MOD_PAGEOFF	2
+#define MOD_GOTPAGE	3
+#define MOD_GOTPAGEOFF	4
+
+/* Load/store size & sign flags */
+#define LDST_STORE	0x000
+#define LDST_LOAD	0x100
+#define LDST_SIGNED	0x200
+#define LDST_SW		0x400		/* ldrsw */
+
+/* Addressing modes for load/store */
+#define AM_UOFF		0		/* [base] or [base, #uimm] */
+#define AM_PRE		1		/* [base, #simm9]! */
+#define AM_POST		2		/* [base], #simm9 */
+
+struct a64_mem {
+	int	mode;
+	int	base;
+	int	mod;
+	expr_t	exp;
+};
+
+extern struct a64_mem cur_mem;
+
+/* Instruction emitters */
+void emit_addsub_imm(int opc, int rd, int rn, expr_t imm, int shift, int mod);
+void emit_addsub_reg(int opc, int rd, int rn, int rm, int sh_type, int sh_amt);
+void emit_cmp_imm(int is_cmn, int rn, expr_t imm, int shift);
+void emit_cmp_reg(int is_cmn, int rn, int rm, int sh_type, int sh_amt);
+void emit_logic_imm(int opc, int rd, int rn, uint64_t imm);
+void emit_logic_reg(int opc, int rd, int rn, int rm, int sh_type, int sh_amt);
+void emit_mov_reg(int rd, int rm);
+void emit_mov_imm(int rd, int64_t val);
+void emit_movwide(int opc, int rd, int64_t imm16, int shift);
+void emit_shift_imm(int kind, int rd, int rn, int64_t amt);
+void emit_shift_reg(int kind, int rd, int rn, int rm);
+void emit_extend(int kind, int rd, int rn);
+void emit_madd(int opc, int rd, int rn, int rm, int ra);
+void emit_div(int is_signed, int rd, int rn, int rm);
+void emit_csel(int opc, int rd, int rn, int rm, int cond);
+void emit_cset(int is_mask, int rd, int cond);
+void emit_unary(int opc, int rd, int rn);
+void emit_branch26(int is_link, expr_t target);
+void emit_bcond(int cond, expr_t target);
+void emit_cbz(int is_nz, int rt, expr_t target);
+void emit_tbz(int is_nz, int rt, int bit, expr_t target);
+void emit_br(int opc, int rn);
+void emit_adr(int is_page, int rd, expr_t target, int mod);
+void emit_ldst(int flags, int rt, const struct a64_mem *m);
+void emit_ldur(int flags, int rt, const struct a64_mem *m);
+void emit_ldr_lit(int rt, expr_t target);
+void emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m);
+void emit_sys_imm(int opc, int64_t imm16);
+void emit_p2align(int64_t p2);
+void ignore_ident(item_t *ip);

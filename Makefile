@@ -6,7 +6,7 @@ COPTIONS  += -DYYDEBUG=1
 LDOPTIONS ?=
 
 MACH      ?= i386
-TARGETS   := 1802 6502 6800 6809 68k 8051 8080 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
+TARGETS   := 1802 6502 6800 6809 68k 8051 8080 aarch64 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
 
 ifeq ($(filter all-targets list-targets test test-isa test-coverage distclean,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(MACH)/machdef.h),)

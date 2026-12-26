@@ -1,0 +1,218 @@
+/*-
+ * Copyright (c) 2026 Gregory McGarry <g.mcgarry@ieee.org>
+ *
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA OR PROFITS; OR
+ * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OF THIS SOFTWARE.
+ */
+
+operation
+	/* Apple Mach-O / GAS directives */
+	: PSEUDOOP_P2ALIGN absexp
+		{ emit_p2align($2); }
+	| PSEUDOOP_P2ALIGN absexp ',' absexp
+		{ emit_p2align($2); }
+	| PSEUDOOP_TEXT
+		{
+			extern void switch_named_sect(const char *);
+			switch_named_sect(".text");
+		}
+	| PSEUDOOP_DATASECT
+		{
+			extern void switch_named_sect(const char *);
+			switch_named_sect(".data");
+		}
+	| PSEUDOOP_CONST
+		{
+			extern void switch_named_sect(const char *);
+			switch_named_sect(".const");
+		}
+	| PSEUDOOP_SECTION IDENT ',' IDENT
+		{ ignore_ident($2); newsect($4, 0, NULL); }
+	| PSEUDOOP_SECTION IDENT ',' IDENT ',' IDENT
+		{ ignore_ident($2); ignore_ident($6); newsect($4, 0, NULL); }
+	| PSEUDOOP_SECTION IDENT ',' IDENT ',' IDENT ',' IDENT
+		{ ignore_ident($2); ignore_ident($6); ignore_ident($8); newsect($4, 0, NULL); }
+	| PSEUDOOP_SUBSECTIONS
+		{ }
+	| PSEUDOOP_BUILDVER IDENT ',' absexp ',' absexp
+		{ ignore_ident($2); }
+	| PSEUDOOP_PRIVATE_EXTERN IDENT
+		{ $2->i_type |= S_EXTERN; }
+
+	/* Add / Subtract */
+	| ADDSUB gpr_sp ',' gpr_sp ',' imm_expr opt_lsl12
+		{ emit_addsub_imm($1, $2, $4, $6, $7, MOD_NONE); }
+	| ADDSUB gpr_sp ',' gpr_sp ',' expr '@' RELOC_MOD
+		{ emit_addsub_imm($1, $2, $4, $6, 0, $8); }
+	| ADDSUB gpr_sp ',' gpr_sp ',' gpr
+		{ emit_addsub_reg($1, $2, $4, $6, SH_LSL, 0); }
+	| ADDSUB gpr_sp ',' gpr_sp ',' gpr ',' SHIFT imm_expr
+		{ emit_addsub_reg($1, $2, $4, $6, $8, (int)$9.val); }
+
+	| CMPOP gpr_sp ',' imm_expr opt_lsl12
+		{ emit_cmp_imm($1, $2, $4, $5); }
+	| CMPOP gpr_sp ',' gpr
+		{ emit_cmp_reg($1, $2, $4, SH_LSL, 0); }
+	| CMPOP gpr_sp ',' gpr ',' SHIFT imm_expr
+		{ emit_cmp_reg($1, $2, $4, $6, (int)$7.val); }
+
+	| NEGOP gpr ',' gpr
+		{ emit_addsub_reg($1, $2, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $4, SH_LSL, 0); }
+	| NEGOP gpr ',' gpr ',' SHIFT imm_expr
+		{ emit_addsub_reg($1, $2, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $4, $6, (int)$7.val); }
+
+	/* Logical */
+	| LOGICOP gpr_sp ',' gpr ',' imm_expr
+		{ emit_logic_imm($1, $2, $4, (uint64_t)$6.val); }
+	| LOGICOP gpr_sp ',' gpr ',' gpr
+		{ emit_logic_reg($1, $2, $4, $6, SH_LSL, 0); }
+	| LOGICOP gpr_sp ',' gpr ',' gpr ',' SHIFT imm_expr
+		{ emit_logic_reg($1, $2, $4, $6, $8, (int)$9.val); }
+
+	| TSTOP gpr ',' imm_expr
+		{ emit_logic_imm(6, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $2, (uint64_t)$4.val); }
+	| TSTOP gpr ',' gpr
+		{ emit_logic_reg(6, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $2, $4, SH_LSL, 0); }
+	| TSTOP gpr ',' gpr ',' SHIFT imm_expr
+		{ emit_logic_reg(6, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $2, $4, $6, (int)$7.val); }
+
+	| MVNOP gpr ',' gpr
+		{ emit_logic_reg(3, $2, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $4, SH_LSL, 0); }
+	| MVNOP gpr ',' gpr ',' SHIFT imm_expr
+		{ emit_logic_reg(3, $2, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR), $4, $6, (int)$7.val); }
+
+	/* Moves */
+	| MOVOP gpr_sp ',' gpr_sp
+		{ emit_mov_reg($2, $4); }
+	| MOVOP gpr_sp ',' imm_expr
+		{ emit_mov_imm($2, $4.val); }
+	| MOVWIDE gpr ',' imm_expr opt_lsl_wide
+		{ emit_movwide($1, $2, $4.val, $5); }
+
+	/* Shifts & Sign/Zero Extend */
+	| SHIFT gpr ',' gpr ',' imm_expr
+		{ emit_shift_imm($1, $2, $4, $6.val); }
+	| SHIFT gpr ',' gpr ',' gpr
+		{ emit_shift_reg($1, $2, $4, $6); }
+	| SHIFTVOP gpr ',' gpr ',' gpr
+		{ emit_shift_reg($1, $2, $4, $6); }
+	| EXTENDOP gpr ',' gpr
+		{ emit_extend($1, $2, $4); }
+
+	/* Multiply & Divide */
+	| MULOP gpr ',' gpr ',' gpr
+		{ emit_madd($1, $2, $4, $6, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR)); }
+	| MADDOP gpr ',' gpr ',' gpr ',' gpr
+		{ emit_madd($1, $2, $4, $6, $8); }
+	| DIVOP gpr ',' gpr ',' gpr
+		{ emit_div($1, $2, $4, $6); }
+
+	/* Conditional Select & Set */
+	| CSELOP gpr ',' gpr ',' gpr ',' cond
+		{ emit_csel($1, $2, $4, $6, $8); }
+	| CSETOP gpr ',' cond
+		{ emit_cset($1, $2, $4); }
+
+	/* Unary bit manipulation */
+	| UNARYOP gpr ',' gpr
+		{ emit_unary($1, $2, $4); }
+
+	/* Branches & Calls */
+	| BRANCH expr
+		{ emit_branch26($1, $2); }
+	| BCOND expr
+		{ emit_bcond($1, $2); }
+	| CBZOP gpr ',' expr
+		{ emit_cbz($1, $2, $4); }
+	| TBZOP gpr ',' imm_expr ',' expr
+		{ emit_tbz($1, $2, (int)$4.val, $6); }
+	| BROP XREG
+		{ emit_br($1, $2); }
+	| RET
+		{ emit_br(2, 30 | REG_64); }
+	| RET XREG
+		{ emit_br(2, $2); }
+
+	/* PC-relative address */
+	| ADROP XREG ',' expr
+		{ emit_adr($1, $2, $4, MOD_NONE); }
+	| ADROP XREG ',' expr '@' RELOC_MOD
+		{ emit_adr($1, $2, $4, $6); }
+
+	/* Loads & Stores */
+	| LDSTOP gpr ',' mem
+		{ emit_ldst($1, $2, &cur_mem); }
+	| LDSTOP gpr ',' expr
+		{ if ($1 != LDST_LOAD) serror("PC-relative literal only valid for ldr"); emit_ldr_lit($2, $4); }
+	| LDUROP gpr ',' mem
+		{ emit_ldur($1, $2, &cur_mem); }
+	| LDPSTP gpr ',' gpr ',' mem
+		{ emit_ldpstp($1, $2, $4, &cur_mem); }
+
+	/* System & Hints */
+	| SYSIMM imm_expr
+		{ emit_sys_imm($1, $2.val); }
+	| IMPL
+		{ emit4($1); }
+	;
+
+mem
+	: '[' reg64_sp ']'
+		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp.typ = S_ABS; cur_mem.exp.val = 0; }
+	| '[' reg64_sp ',' imm_expr ']'
+		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $4; }
+	| '[' reg64_sp ',' expr '@' RELOC_MOD ']'
+		{ cur_mem.mode = AM_UOFF; cur_mem.base = $2; cur_mem.mod = $6; cur_mem.exp = $4; }
+	| '[' reg64_sp ',' imm_expr ']' '!'
+		{ cur_mem.mode = AM_PRE; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $4; }
+	| '[' reg64_sp ']' ',' imm_expr
+		{ cur_mem.mode = AM_POST; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $5; }
+	;
+
+gpr
+	: XREG		{ $$ = $1; }
+	| WREG		{ $$ = $1; }
+	| XZR		{ $$ = $1; }
+	| WZR		{ $$ = $1; }
+	;
+
+gpr_sp
+	: gpr		{ $$ = $1; }
+	| SP		{ $$ = $1; }
+	| WSP		{ $$ = $1; }
+	;
+
+reg64_sp
+	: XREG		{ $$ = $1; }
+	| SP		{ $$ = $1; }
+	;
+
+cond
+	: COND		{ $$ = $1; }
+	;
+
+imm_expr
+	: '#' expr	{ $$ = $2; }
+	| expr		{ $$ = $1; }
+	;
+
+opt_lsl12
+	: /* empty */		{ $$ = 0; }
+	| ',' SHIFT imm_expr	{ if ($2 != SH_LSL || ($3.val != 0 && $3.val != 12)) serror("only lsl #0 or lsl #12 allowed"); $$ = (int)$3.val; }
+	;
+
+opt_lsl_wide
+	: /* empty */		{ $$ = 0; }
+	| ',' SHIFT imm_expr	{ if ($2 != SH_LSL) serror("only lsl allowed"); $$ = (int)$3.val; }
+	;

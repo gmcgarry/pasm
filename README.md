@@ -13,6 +13,7 @@
 | `68k` | Motorola 68000 | `srec2` |
 | `8051` | Intel 8051 / MCS-51 | `hex` |
 | `8080` | Intel 8080 | `bin` |
+| `aarch64` | ARM64 / AArch64 (including Apple Silicon assembler syntax) | `bin` |
 | `arm` | ARM | `bin` |
 | `avr` | Atmel / Microchip AVR | `hex` |
 | `csky` | C-SKY | `bin` |
@@ -21,7 +22,7 @@
 | `msp430` | TI MSP430 | `hex` |
 | `pdp11` | DEC PDP-11 | `bin` |
 | `pic` | Microchip PIC (PIC12 baseline & PIC14 midrange) | `hex` |
-| `riscv` | RISC-V | `hex` |
+| `riscv` | RISC-V (RV32 & RV64) | `hex` |
 | `stm8` | STMicroelectronics STM8 / ST7 / MC6805 | `hex` |
 | `thumb` | ARM Thumb | `bin` |
 | `xtensa` | Tensilica Xtensa | `bin` |
@@ -46,7 +47,7 @@ make MACH=6502
 This builds per-target intermediates under `build/6502/` and produces `pasm-6502`. Because objects and generated parser files are isolated per target, you can build multiple targets side-by-side without running `make clean` between them.
 
 Useful targets:
-- `make all-targets` — build all 20 target assemblers
+- `make all-targets` — build all 21 target assemblers
 - `make list-targets` — print all valid `MACH` values
 - `make test` — run the smoke test suite across representative targets and output formats
 - `make MACH=6502 clean` — remove `build/6502/` and `pasm-6502`
