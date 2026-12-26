@@ -50,3 +50,10 @@ Design notes: macro expansion must be character/line level in pass 1 (pass 1 wri
 
 ### `avr`
 - Add proper AVR 22-bit relocation type (`R_AVR_CALL`) in `avr/mach.c` once ELF relocation types are supported (currently uses `RELO4` placeholder).
+
+### `xtensa`
+- Tighten immediate/offset range and alignment checks in `xtensa/grammar.inc`: split signed `imm8` (`addi`: `-128..127`) from unsigned `uimm8` (`l8ui`/`s8i`: `0..255`), check 2-byte alignment and `0..510` range for `FORMAT_RRI8_TSIx2` (`l16ui`/`l16si`/`s16i`), check `0..60` 4-byte alignment for `FORMAT_RRRN_TSIx4` (`l32i.n`/`s32i.n`), and add range checks for `imm8_x256` (`addmi`), `imm12` (`movi`), `imm12_x8` (`entry`), `FORMAT_BRI12_SI` (12-bit signed branch), `CALLOP`, and `JUMPOP` (18-bit).
+- Fix `CALLOP` (`call0`/`call4`/`call8`/`call12`) PC-relative base calculation (`target - ((DOTVAL & ~3) + 4)` instead of `target - (DOTVAL + 4)`).
+- Fix `FORMAT_RI6` (`beqz.n`/`bnez.n`) to encode a 6-bit PC-relative offset (`target - (DOTVAL + 4)`, `0..63`) rather than `imm16`, and fix `break.n` to take a 4-bit immediate (`0..15`) instead of a register (`FORMAT_RRRN_S`).
+- Clean up `xtensa/grammar.inc` and `xtensa/mach.c`: remove debug `printf` in `sectname`, skip `H_KEY` in `sectname` lookup (same keyword-vs-symbol issue as `aarch64`), fix `"invalid 4-bit alue"` typo, and fix `literal()`/`literal2()` calling both `newident()` and `newlabel()` (plus `.literal_position` support).
+- Enable windowed ABI (`entry`, `call4`/`call8`/`call12`, `callx4`/`callx8`/`callx12`, `retw`, `movsp`, `rotw`) and cache/MMU instructions currently under `#if 0` in `xtensa/keywords.inc` if needed.
