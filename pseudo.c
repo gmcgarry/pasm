@@ -130,7 +130,7 @@ parse_sect_flags(const char *flags)
 		case 'a': ef |= SHF_ALLOC; break;
 		case 'w': ef |= SHF_WRITE; break;
 		case 'x': ef |= SHF_EXECINSTR; break;
-		case 'M': ef |= SHF_MERGE; break;
+		case 'M': break; /* omit SHF_MERGE since local relocs target STT_SECTION */
 		case 'S': ef |= SHF_STRINGS; break;
 		default: break;
 		}

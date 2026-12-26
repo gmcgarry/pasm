@@ -54,6 +54,30 @@
 	{ 0,	ENDBR,		0xFA,		"endbr64" },
 	{ 0,	ENDBR,		0xFB,		"endbr32" },
 
+	/* Conditional moves (0x0F 0x40..0x4F) */
+#define CMOV_ENTRY(cc, op) \
+	{ 0, CMOVOP, (op), "cmov" cc }, \
+	{ 0, CMOVOP, (op) | OP_W, "cmov" cc "w" }, \
+	{ 0, CMOVOP, (op), "cmov" cc "l" }, \
+	{ 0, CMOVOP, (op) | OP_Q, "cmov" cc "q" }
+	CMOV_ENTRY("o",   0x40),
+	CMOV_ENTRY("no",  0x41),
+	CMOV_ENTRY("b",   0x42), CMOV_ENTRY("c",   0x42), CMOV_ENTRY("nae", 0x42),
+	CMOV_ENTRY("ae",  0x43), CMOV_ENTRY("nb",  0x43), CMOV_ENTRY("nc",  0x43),
+	CMOV_ENTRY("e",   0x44), CMOV_ENTRY("z",   0x44),
+	CMOV_ENTRY("ne",  0x45), CMOV_ENTRY("nz",  0x45),
+	CMOV_ENTRY("be",  0x46), CMOV_ENTRY("na",  0x46),
+	CMOV_ENTRY("a",   0x47), CMOV_ENTRY("nbe", 0x47),
+	CMOV_ENTRY("s",   0x48),
+	CMOV_ENTRY("ns",  0x49),
+	CMOV_ENTRY("p",   0x4A), CMOV_ENTRY("pe",  0x4A),
+	CMOV_ENTRY("np",  0x4B), CMOV_ENTRY("po",  0x4B),
+	CMOV_ENTRY("l",   0x4C), CMOV_ENTRY("nge", 0x4C),
+	CMOV_ENTRY("ge",  0x4D), CMOV_ENTRY("nl",  0x4D),
+	CMOV_ENTRY("le",  0x4E), CMOV_ENTRY("ng",  0x4E),
+	CMOV_ENTRY("g",   0x4F), CMOV_ENTRY("nle", 0x4F),
+#undef CMOV_ENTRY
+
 	/* SSE / SSE2 registers (%xmm0..%xmm15) */
 	{ 0,	XMM,		0,		"%xmm0" },
 	{ 0,	XMM,		1,		"%xmm1" },

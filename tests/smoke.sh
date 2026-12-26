@@ -769,6 +769,35 @@ EOF
 		echo "FAIL [i386/gcc-dropin-fp]: $(cat "$TMPDIR/err")"
 		FAIL=$((FAIL + 1))
 	fi
+	cat << 'EOF' > "$TMPDIR/gcc_o2.c"
+#include <stdio.h>
+__attribute__((noinline))
+long max_or_add(long a, long b, int flag) {
+	long m = (a > b) ? a : b;
+	return flag ? m + 1 : m - 1;
+}
+__attribute__((noinline))
+double sum_fp(const double *arr, int n) {
+	double s = 0.0;
+	for (int i = 0; i < n; i++)
+		s += arr[i] * 2.0;
+	return s;
+}
+int main(void) {
+	double vals[4] = { 1.5, 2.5, 3.0, 4.0 };
+	long m = max_or_add(10, 25, 1);
+	double s = sum_fp(vals, 4);
+	return (m == 26 && (int)s == 22) ? 0 : 1;
+}
+EOF
+	if gcc -O2 -B "$TMPDIR/pasm-bin" "$TMPDIR/gcc_o2.c" -o "$TMPDIR/gcc_o2" 2>"$TMPDIR/err" && \
+	   "$TMPDIR/gcc_o2"; then
+		echo "PASS [i386/gcc-dropin-o2]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/gcc-dropin-o2]: $(cat "$TMPDIR/err")"
+		FAIL=$((FAIL + 1))
+	fi
 fi
 
 # aarch64 PIE/GOT relocations (:got: and :got_lo12:)

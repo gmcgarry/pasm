@@ -222,6 +222,11 @@ operation: /* empty */
 #endif
 #ifdef COMPAT_ELF
 	| PSEUDOOP_SECTION sectident ',' STRING optelfshtype	{ newsect($2, $<y_word>5, stringbuf); }
+	| PSEUDOOP_SECTION sectident ',' STRING ',' ELF_SHTYPE ',' absexp
+		{
+			newsect($2, $<y_word>6, stringbuf);
+			sect[DOTSCT].s_entsize = (long)$8;
+		}
 #endif
 	| PSEUDOOP_END				{ }
 	| PSEUDOOP_RADIX NUMBER8		{ extern int default_radix; default_radix = $2; }

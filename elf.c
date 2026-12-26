@@ -240,6 +240,7 @@ elf_write(const char *path, const struct obj *obj)
 			shdrs[nsh].sh_flags = sflags;
 			shdrs[nsh].sh_size = ssize;
 			shdrs[nsh].sh_addralign = salign;
+			shdrs[nsh].sh_entsize = (uint64_t)sp->s_entsize;
 			nsh++;
 		}
 		if (!has_gnu_stack) {

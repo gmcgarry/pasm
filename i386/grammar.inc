@@ -130,6 +130,15 @@ oper	: NOOP_1			{ emit1($1); }
 		emit_reloc_val($3, RELO8, 8, 0);
 	  }
 	| ENDBR				{ emit1(0xF3); emit1(0x0F); emit1(0x1E); emit1($1); }
+	| CMOVOP ea_ea
+	  {
+		if (!is_reg(reg_1) || (reg_1 & IS_R8))
+			serror("cmov requires 16/32/64-bit destination register");
+		emit_prefixes($1, reg_1, &op_2, 0);
+		emit1(0x0F);
+		emit1($1 & OP_MASK);
+		ea_2((reg_1 & 7) << 3);
+	  }
 
 /* SSE / SSE2 scalar & packed floating-point */
 	| SSE_RM XMM ',' XMM		{ sse_rm_xmm($1, $4, 1, $2); }

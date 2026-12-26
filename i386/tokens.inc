@@ -44,6 +44,7 @@
 %token GOTPCREL
 %token MOVABS
 %token <y_word> ENDBR
+%token <y_word> CMOVOP
 %token <y_word> XMM
 %token <y_word> SSE_RM
 %token <y_word> SSE_MOV
