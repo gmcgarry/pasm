@@ -154,6 +154,38 @@ L_dat:
   => fd 7b bf a9 fd 03 00 91 00 00 00 90 00 60 00 91 fd 7b c1 a8 c0 03 5f d6
 @end
 
+# Register-offset loads/stores, smull/umull, mrs/msr, scalar FP
+ldr x0, [x1, x2]                    => 20 68 62 f8
+ldr x0, [x1, x2, lsl #3]            => 20 78 62 f8
+str w0, [x1, x2, lsl #2]            => 20 78 22 b8
+ldrh w0, [x1, x2, lsl #1]           => 20 78 62 78
+ldrb w0, [x1, x2]                   => 20 68 62 38
+smull x0, w1, w2                    => 20 7c 22 9b
+umull x3, w4, w5                    => 83 7c a5 9b
+mrs x0, nzcv                        => 00 42 3b d5
+msr nzcv, x1                        => 01 42 1b d5
+mrs x2, tpidr_el0                   => 42 d0 3b d5
+mrs x3, cntvct_el0                  => 43 e0 3b d5
+fadd d0, d1, d2                     => 20 28 62 1e
+fsub s0, s1, s2                     => 20 38 22 1e
+fmul d3, d4, d5                     => 83 08 65 1e
+fdiv s3, s4, s5                     => 83 18 25 1e
+fabs d0, d1                         => 20 c0 60 1e
+fneg s0, s1                         => 20 40 21 1e
+fsqrt d2, d3                        => 62 c0 61 1e
+fmov d0, d1                         => 20 40 60 1e
+fmov s0, s1                         => 20 40 20 1e
+fmov d0, x1                         => 20 00 67 9e
+fmov x0, d1                         => 20 00 66 9e
+fmov s0, w1                         => 20 00 27 1e
+fmov w0, s1                         => 20 00 26 1e
+fcmp d0, d1                         => 00 20 61 1e
+fcmp s2, s3                         => 40 20 23 1e
+ldr d0, [x1, #16]                   => 20 08 40 fd
+str s0, [sp, #8]                    => e0 0b 00 bd
+ldr d0, [x1, x2, lsl #3]            => 20 78 62 fc
+str s0, [x1, #4]!                   => 20 4c 00 bc
+
 # Negative tests
 @error add x0, w1, #1
 @error mov sp, #42

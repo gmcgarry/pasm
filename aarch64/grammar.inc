@@ -115,8 +115,28 @@ operation
 		{ emit_madd($1, $2, $4, $6, IS_64($2) ? (31|REG_64|REG_ZR) : (31|REG_ZR)); }
 	| MADDOP gpr ',' gpr ',' gpr ',' gpr
 		{ emit_madd($1, $2, $4, $6, $8); }
+	| MULLOP XREG ',' WREG ',' WREG
+		{ emit_mull($1, $2, $4, $6); }
 	| DIVOP gpr ',' gpr ',' gpr
 		{ emit_div($1, $2, $4, $6); }
+
+	/* System register access & Scalar FP */
+	| MRSOP XREG ',' SYSREG_TOK
+		{ emit_mrs_msr(1, $2, $4); }
+	| MSROP SYSREG_TOK ',' XREG
+		{ emit_mrs_msr(0, $4, $2); }
+	| FPBINOP fpreg ',' fpreg ',' fpreg
+		{ emit_fp_bin($1, $2, $4, $6); }
+	| FPUNOP fpreg ',' fpreg
+		{ emit_fp_un($1, $2, $4); }
+	| FMOVOP fpreg ',' fpreg
+		{ emit_fmov_fp($2, $4); }
+	| FMOVOP fpreg ',' gpr
+		{ emit_fmov_gpr_to_fp($2, $4); }
+	| FMOVOP gpr ',' fpreg
+		{ emit_fmov_fp_to_gpr($2, $4); }
+	| FCMPOP fpreg ',' fpreg
+		{ emit_fcmp($2, $4); }
 
 	/* Conditional Select & Set */
 	| CSELOP gpr ',' gpr ',' gpr ',' cond
@@ -153,6 +173,8 @@ operation
 	/* Loads & Stores */
 	| LDSTOP gpr ',' mem
 		{ emit_ldst($1, $2, &cur_mem); }
+	| LDSTOP fpreg ',' mem
+		{ emit_ldst_fp($1, $2, &cur_mem); }
 	| LDSTOP gpr ',' expr
 		{ if ($1 != LDST_LOAD) serror("PC-relative literal only valid for ldr"); emit_ldr_lit($2, $4); }
 	| LDUROP gpr ',' mem
@@ -178,6 +200,15 @@ mem
 		{ cur_mem.mode = AM_PRE; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $4; }
 	| '[' reg64_sp ']' ',' imm_expr
 		{ cur_mem.mode = AM_POST; cur_mem.base = $2; cur_mem.mod = MOD_NONE; cur_mem.exp = $5; }
+	| '[' reg64_sp ',' XREG ']'
+		{ cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.shift = 0; cur_mem.mod = MOD_NONE; }
+	| '[' reg64_sp ',' XREG ',' SHIFT imm_expr ']'
+		{ if ($6 != SH_LSL) serror("only lsl allowed in register-offset addressing"); cur_mem.mode = AM_REG; cur_mem.base = $2; cur_mem.index = $4; cur_mem.shift = (int)$7.val; cur_mem.mod = MOD_NONE; }
+	;
+
+fpreg
+	: SREG		{ $$ = $1; }
+	| DREG		{ $$ = $1; }
 	;
 
 gpr

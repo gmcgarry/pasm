@@ -106,6 +106,37 @@
 { 0,	WZR,	31 | REG_ZR,	"wzr"	},
 { 0,	WSP,	31 | REG_SP,	"wsp"	},
 
+/* Scalar floating-point registers (S0..S31, D0..D31) */
+{ 0,	SREG,	0,		"s0"	}, { 0, SREG, 1,  "s1"  }, { 0, SREG, 2,  "s2"  }, { 0, SREG, 3,  "s3"  },
+{ 0,	SREG,	4,		"s4"	}, { 0, SREG, 5,  "s5"  }, { 0, SREG, 6,  "s6"  }, { 0, SREG, 7,  "s7"  },
+{ 0,	SREG,	8,		"s8"	}, { 0, SREG, 9,  "s9"  }, { 0, SREG, 10, "s10" }, { 0, SREG, 11, "s11" },
+{ 0,	SREG,	12,		"s12"	}, { 0, SREG, 13, "s13" }, { 0, SREG, 14, "s14" }, { 0, SREG, 15, "s15" },
+{ 0,	SREG,	16,		"s16"	}, { 0, SREG, 17, "s17" }, { 0, SREG, 18, "s18" }, { 0, SREG, 19, "s19" },
+{ 0,	SREG,	20,		"s20"	}, { 0, SREG, 21, "s21" }, { 0, SREG, 22, "s22" }, { 0, SREG, 23, "s23" },
+{ 0,	SREG,	24,		"s24"	}, { 0, SREG, 25, "s25" }, { 0, SREG, 26, "s26" }, { 0, SREG, 27, "s27" },
+{ 0,	SREG,	28,		"s28"	}, { 0, SREG, 29, "s29" }, { 0, SREG, 30, "s30" }, { 0, SREG, 31, "s31" },
+
+{ 0,	DREG,	0  | REG_64,	"d0"	}, { 0, DREG, 1  | REG_64, "d1"  }, { 0, DREG, 2  | REG_64, "d2"  }, { 0, DREG, 3  | REG_64, "d3"  },
+{ 0,	DREG,	4  | REG_64,	"d4"	}, { 0, DREG, 5  | REG_64, "d5"  }, { 0, DREG, 6  | REG_64, "d6"  }, { 0, DREG, 7  | REG_64, "d7"  },
+{ 0,	DREG,	8  | REG_64,	"d8"	}, { 0, DREG, 9  | REG_64, "d9"  }, { 0, DREG, 10 | REG_64, "d10" }, { 0, DREG, 11 | REG_64, "d11" },
+{ 0,	DREG,	12 | REG_64,	"d12"	}, { 0, DREG, 13 | REG_64, "d13" }, { 0, DREG, 14 | REG_64, "d14" }, { 0, DREG, 15 | REG_64, "d15" },
+{ 0,	DREG,	16 | REG_64,	"d16"	}, { 0, DREG, 17 | REG_64, "d17" }, { 0, DREG, 18 | REG_64, "d18" }, { 0, DREG, 19 | REG_64, "d19" },
+{ 0,	DREG,	20 | REG_64,	"d20"	}, { 0, DREG, 21 | REG_64, "d21" }, { 0, DREG, 22 | REG_64, "d22" }, { 0, DREG, 23 | REG_64, "d23" },
+{ 0,	DREG,	24 | REG_64,	"d24"	}, { 0, DREG, 25 | REG_64, "d25" }, { 0, DREG, 26 | REG_64, "d26" }, { 0, DREG, 27 | REG_64, "d27" },
+{ 0,	DREG,	28 | REG_64,	"d28"	}, { 0, DREG, 29 | REG_64, "d29" }, { 0, DREG, 30 | REG_64, "d30" }, { 0, DREG, 31 | REG_64, "d31" },
+
+/* System registers */
+{ 0,	SYSREG_TOK, SYSREG(3,3,4,2,0),	"nzcv"		},
+{ 0,	SYSREG_TOK, SYSREG(3,3,4,2,1),	"daif"		},
+{ 0,	SYSREG_TOK, SYSREG(3,3,4,4,0),	"fpcr"		},
+{ 0,	SYSREG_TOK, SYSREG(3,3,4,4,1),	"fpsr"		},
+{ 0,	SYSREG_TOK, SYSREG(3,3,13,0,2),	"tpidr_el0"	},
+{ 0,	SYSREG_TOK, SYSREG(3,3,13,0,3),	"tpidrro_el0"	},
+{ 0,	SYSREG_TOK, SYSREG(3,3,14,0,0),	"cntfrq_el0"	},
+{ 0,	SYSREG_TOK, SYSREG(3,3,14,0,1),	"cntpct_el0"	},
+{ 0,	SYSREG_TOK, SYSREG(3,3,14,0,2),	"cntvct_el0"	},
+{ 0,	SYSREG_TOK, SYSREG(3,0,4,2,2),	"currentel"	},
+
 /* Condition codes */
 { 0,	COND,	0x0,	"eq"	},
 { 0,	COND,	0x1,	"ne"	},
@@ -177,8 +208,23 @@
 { 0,	MULOP,	1,	"mneg"	},
 { 0,	MADDOP,	0,	"madd"	},
 { 0,	MADDOP,	1,	"msub"	},
+{ 0,	MULLOP,	0,	"smull"	},
+{ 0,	MULLOP,	1,	"umull"	},
 { 0,	DIVOP,	0,	"udiv"	},
 { 0,	DIVOP,	1,	"sdiv"	},
+
+/* System register access & Scalar FP */
+{ 0,	MRSOP,	0,	"mrs"	},
+{ 0,	MSROP,	0,	"msr"	},
+{ 0,	FPBINOP, 0,	"fmul"	},
+{ 0,	FPBINOP, 1,	"fdiv"	},
+{ 0,	FPBINOP, 2,	"fadd"	},
+{ 0,	FPBINOP, 3,	"fsub"	},
+{ 0,	FPUNOP,  1,	"fabs"	},
+{ 0,	FPUNOP,  2,	"fneg"	},
+{ 0,	FPUNOP,  3,	"fsqrt"	},
+{ 0,	FMOVOP,  0,	"fmov"	},
+{ 0,	FCMPOP,  0,	"fcmp"	},
 
 /* Conditional select & set */
 { 0,	CSELOP,	0,	"csel"	},

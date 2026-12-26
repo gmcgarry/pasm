@@ -49,10 +49,16 @@
 #define AM_UOFF		0		/* [base] or [base, #uimm] */
 #define AM_PRE		1		/* [base, #simm9]! */
 #define AM_POST		2		/* [base], #simm9 */
+#define AM_REG		3		/* [base, Xm [, lsl #shift]] */
+
+#define SYSREG(op0,op1,crn,crm,op2) \
+	((((op0) & 1) << 14) | (((op1) & 7) << 11) | (((crn) & 15) << 7) | (((crm) & 15) << 3) | ((op2) & 7))
 
 struct a64_mem {
 	int	mode;
 	int	base;
+	int	index;
+	int	shift;
 	int	mod;
 	expr_t	exp;
 };
@@ -84,9 +90,18 @@ void emit_tbz(int is_nz, int rt, int bit, expr_t target);
 void emit_br(int opc, int rn);
 void emit_adr(int is_page, int rd, expr_t target, int mod);
 void emit_ldst(int flags, int rt, const struct a64_mem *m);
+void emit_ldst_fp(int flags, int ft, const struct a64_mem *m);
 void emit_ldur(int flags, int rt, const struct a64_mem *m);
 void emit_ldr_lit(int rt, expr_t target);
 void emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m);
+void emit_mull(int is_unsigned, int rd, int rn, int rm);
+void emit_mrs_msr(int is_mrs, int rt, int sysreg);
+void emit_fp_bin(int opc, int fd, int fn, int fm);
+void emit_fp_un(int opc, int fd, int fn);
+void emit_fmov_fp(int fd, int fn);
+void emit_fmov_gpr_to_fp(int fd, int rn);
+void emit_fmov_fp_to_gpr(int rd, int fn);
+void emit_fcmp(int fn, int fm);
 void emit_sys_imm(int opc, int64_t imm16);
 void emit_p2align(int64_t p2);
 void ignore_ident(item_t *ip);

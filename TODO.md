@@ -15,27 +15,8 @@
 
 ## Per-Target Outstanding Work
 
-### `68k`
-- Fix `moveq #imm, dN` defaulting to word size (`move.w #imm, dN`) instead of 2-byte `moveq` (`0x7000`).
-- Resolve remaining 3 s/r + 3 r/r `FMOVEM`/`fcregs` yacc conflicts.
-
 ### `aarch64`
-- Add register-offset loads/stores (`ldr x0, [x1, x2, lsl #3]`), `smull`/`umull`, `mrs`/`msr` system registers, and scalar FP/NEON (`s0`–`s31`, `d0`–`d31`, `v0`–`v31`) for full compiler output.
-
-### `arm`
-- Set the `U=1` bit (`0x01800000`) on zero-offset `[Rn]` loads/stores to match GNU `as` (`ldr r0, [r1]` -> `00 00 91 e5` instead of `00 00 11 e5`).
+- Add NEON / Advanced SIMD vector registers (`v0`–`v31`) and vector instructions if needed for vectorised compiler output.
 
 ### `avr`
 - Add proper AVR 22-bit relocation type (`R_AVR_CALL`) in `avr/mach.c` once ELF relocation types are supported (currently uses `RELO4` placeholder).
-
-### `csky`
-- Implement 32-bit `mfhi`/`mflo`/`mfhis`/`mflos` and clean up remaining placeholder `BRANCH`/`XXX`/`ITYPE5_1` keywords in `csky/keywords.inc`.
-
-### `pic`
-- Add Intel HEX record decoding in `tests/run_isa.py` (ignoring config-word padding at `2 * config_addr`) so `pic/isa.test` can cover positive PIC12/PIC14 instruction encodings.
-
-### `thumb`
-- Add missing `neg` (alias for `rsbs`) and `sxtb`/`sxth` sign-extend mnemonics to `thumb/keywords.inc`.
-
-### `xtensa`
-- Add 24-bit `nop` (`f0 20 00`) to `xtensa/keywords.inc` (currently only 16-bit `nop.n` is defined).

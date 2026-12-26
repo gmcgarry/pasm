@@ -583,7 +583,17 @@ emit_ldst(int flags, int rt, const struct a64_mem *m)
 	int64_t off = m->exp.val;
 
 	decode_ldst_size_opc(flags, rt, &size, &opc);
-	if (m->mode == AM_UOFF) {
+	if (m->mode == AM_REG) {
+		uint32_t sbit = 0;
+		if (m->shift != 0) {
+			if (m->shift != (int)size)
+				serror("register-offset shift must be 0 or element size shift");
+			sbit = 1;
+		}
+		emit4((size << 30) | (0x38U << 24) | (opc << 22) | (1U << 21) |
+		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt));
+	} else if (m->mode == AM_UOFF) {
 		int64_t scale = 1LL << size;
 		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
 			off &= 0xFFF;
@@ -660,6 +670,113 @@ emit_ldpstp(int is_load, int rt1, int rt2, const struct a64_mem *m)
 	      (((uint32_t)(off >> shift) & 0x7FU) << 15) |
 	      ((uint32_t)REG_NUM(rt2) << 10) |
 	      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(rt1));
+}
+
+void
+emit_ldst_fp(int flags, int ft, const struct a64_mem *m)
+{
+	uint32_t size = IS_64(ft) ? 3U : 2U;
+	uint32_t opc = (flags & LDST_LOAD) ? 1U : 0U;
+	int64_t off = m->exp.val;
+
+	if ((flags & 0xF) != 0 || (flags & (LDST_SIGNED | LDST_SW)))
+		serror("invalid load/store mnemonic for FP register");
+	if (m->mode == AM_REG) {
+		uint32_t sbit = 0;
+		if (m->shift != 0) {
+			if (m->shift != (int)size)
+				serror("register-offset shift must be 0 or element size shift");
+			sbit = 1;
+		}
+		emit4((size << 30) | (0x3CU << 24) | (opc << 22) | (1U << 21) |
+		      ((uint32_t)REG_NUM(m->index) << 16) | (3U << 13) | (sbit << 12) | (2U << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
+	} else if (m->mode == AM_UOFF) {
+		int64_t scale = 1LL << size;
+		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF)
+			off &= 0xFFF;
+		if (off < 0 || (off & (scale - 1)) != 0 || (off >> size) > 4095)
+			serror("unsigned FP load/store offset out of range or misaligned");
+		emit4((size << 30) | (0x3DU << 24) | (opc << 22) |
+		      (((uint32_t)(off >> size) & 0xFFFU) << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
+	} else {
+		uint32_t idx = (m->mode == AM_PRE) ? 3U : 1U;
+		if (off < -256 || off > 255)
+			serror("pre/post-indexed FP offset out of range (-256..255)");
+		emit4((size << 30) | (0x3CU << 24) | (opc << 22) |
+		      (((uint32_t)off & 0x1FFU) << 12) | (idx << 10) |
+		      ((uint32_t)REG_NUM(m->base) << 5) | (uint32_t)REG_NUM(ft));
+	}
+}
+
+void
+emit_mull(int is_unsigned, int rd, int rn, int rm)
+{
+	emit4((is_unsigned ? 0x9BA07C00U : 0x9B207C00U) |
+	      ((uint32_t)REG_NUM(rm) << 16) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_mrs_msr(int is_mrs, int rt, int sysreg)
+{
+	emit4((is_mrs ? 0xD5300000U : 0xD5100000U) |
+	      (((uint32_t)sysreg & 0x7FFFU) << 5) | (uint32_t)REG_NUM(rt));
+}
+
+void
+emit_fp_bin(int opc, int fd, int fn, int fm)
+{
+	uint32_t is64 = IS_64(fd) ? 1U : 0U;
+	check_same_width(fd, fn);
+	check_same_width(fd, fm);
+	emit4(0x1E200800U | (is64 << 22) | ((uint32_t)REG_NUM(fm) << 16) |
+	      ((uint32_t)opc << 12) | ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(fd));
+}
+
+void
+emit_fp_un(int opc, int fd, int fn)
+{
+	uint32_t is64 = IS_64(fd) ? 1U : 0U;
+	check_same_width(fd, fn);
+	emit4(0x1E204000U | (is64 << 22) | ((uint32_t)opc << 15) |
+	      ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(fd));
+}
+
+void
+emit_fmov_fp(int fd, int fn)
+{
+	uint32_t is64 = IS_64(fd) ? 1U : 0U;
+	check_same_width(fd, fn);
+	emit4(0x1E204000U | (is64 << 22) | ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(fd));
+}
+
+void
+emit_fmov_gpr_to_fp(int fd, int rn)
+{
+	uint32_t is64 = IS_64(fd) ? 1U : 0U;
+	check_same_width(fd, rn);
+	emit4(0x1E270000U | (is64 << 31) | (is64 << 22) |
+	      ((uint32_t)REG_NUM(rn) << 5) | (uint32_t)REG_NUM(fd));
+}
+
+void
+emit_fmov_fp_to_gpr(int rd, int fn)
+{
+	uint32_t is64 = IS_64(rd) ? 1U : 0U;
+	check_same_width(rd, fn);
+	emit4(0x1E260000U | (is64 << 31) | (is64 << 22) |
+	      ((uint32_t)REG_NUM(fn) << 5) | (uint32_t)REG_NUM(rd));
+}
+
+void
+emit_fcmp(int fn, int fm)
+{
+	uint32_t is64 = IS_64(fn) ? 1U : 0U;
+	check_same_width(fn, fm);
+	emit4(0x1E202000U | (is64 << 22) | ((uint32_t)REG_NUM(fm) << 16) |
+	      ((uint32_t)REG_NUM(fn) << 5));
 }
 
 void
