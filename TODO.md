@@ -56,15 +56,6 @@
 - Fix operand order for `cmphs`/`cmplt`/`cmpne` (separate from `TWOOP`).
 - Implement `mfhi`/`mflo`/`mfhis`/`mflos` (currently `IMPL` `0x0000`) and clean up duplicate/unimplemented keywords (`addc`/`subc`/`jbf`/`RTYPE2`/`RTYPE3`/`ITYPE5_1`/`BRANCH`).
 
-### `i386` (and x86-64 WIP)
-- Complete x86-64 `REX` prefix generation in `opprefix()` (`REXB`, `REXR`, `REXX`, `REX.W` for both operands and `*q` memory+immediate ops) and support `%r8`–`%r15` in `bases`/SIB without overflowing `regindex_ind[8][8]`.
-- Fix `expr(%rip)` to compute displacement relative to instruction end (next-RIP) and avoid colliding with `moffs` (`0xA0..0xA3`).
-- Fix `*w` (`0x66`) and `*q` (`REX.W`) operand-size prefixes and `movslq` (`0x48 0x63`, currently under `EXTEND` emitting `0x0F 0x63`).
-- Classify `%r8b`–`%r15b` as 8-bit `R8` instead of `R32X`.
-- Fix `shld`/`shrd` (`extshft`) operand order and 2-operand form.
-- Fix `fcomi`/`fcomip`/`fucomi`/`fucomip` classification (currently `FST_ST2`).
-- Allow `R16` (`%ax`) in `fstsw` and `arpl`, remove stray `printf` in `ebranch()`, fix `saving` (`operand_long` vs `address_long`), and restore `is_expr(reg_1)` guard in `callop()`.
-
 ### `mips`
 - Add the 16 missing `fcond` keywords (`OP__DOT_F` .. `OP__DOT_NGT`) and fix `JALR_DOT_HB` / `JR_DOT_HB` dotted syntax.
 - Fix `HI16()`/`HA16()` (`>> 16` + distinct `RELO2HI`/`RELO2HISAD`) and `extmsblsb`/`insmsblsb` (`size` range `1..32`).

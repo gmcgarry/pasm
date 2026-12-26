@@ -97,6 +97,32 @@ check_bin i386  "basic" ".sect .text
 nop
 ret" "90c3"
 
+# i386 32-bit: operand sizes, shld/shrd, imul, FPU fcomi/fstsw, arpl
+check_bin i386  "x86-32" ".sect .text
+movw \$0x1234, (%ebx)
+shldl \$3, %eax, %ebx
+imull \$5, %ecx, %eax
+fcomip %st(1), %st
+fnstsw %ax
+arpl %ax, %bx" "66c70334120fa4c3036bc105dff1dfe063c3"
+
+# x86-64 (.code64): REX.W/R/X/B, R8..R15, r12/r13 SIB/disp, RIP-relative, imm64, inc/dec, movslq, syscall
+check_bin i386  "x86-64" ".sect .text
+.code64
+pushq %r8
+movq \$0x123456789abcdef0, %rax
+movq 0x40(%r8,%r12,8), %r15
+movq (%r13), %r9
+movb %r9b, %sil
+incq %rax
+movslq %r8d, %r9
+leaq target(%rip), %rdi
+addq \$1, target(%rip)
+syscall
+popq %r8
+retq
+target:" "415048b8f0debc9a785634124f8b7ce0404d8b4d004488ce48ffc04d63c8488d3d0d00000048830505000000010f054158c3"
+
 # Core directives & expression evaluation (including '*' in combine)
 check_bin 6502  "directives" ".byte 2*3+1
 .asciz \"HI\"" "07484900"
