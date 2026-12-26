@@ -40,10 +40,10 @@ operation
 	| OP_INS gpr ',' gpr ',' insmsblsb					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21) | ($6 << 6)); }
 	| OP_J abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JAL abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
-	| OP_JALR gpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
-	| OP_JALR gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
-	| OP_JALR_DOT_HB gpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
-	| OP_JALR_DOT_HB gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
+	| OP_JALR gpr ',' gpr					{ emit4(0x00000009 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
+	| OP_JALR gpr					{ emit4(0x0000f809 | (($2 & 0x1f) << 21)); }
+	| OP_JALR_DOT_HB gpr ',' gpr					{ emit4(0x00000409 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
+	| OP_JALR_DOT_HB gpr					{ emit4(0x0000fc09 | (($2 & 0x1f) << 21)); }
 	| OP_JALX abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JR gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
 	| OP_JR_DOT_HB gpr					{ emit4($1 | (($2 & 0x1f) << 21)); }
@@ -143,42 +143,42 @@ operation
 	| OP_XOR gpr ',' gpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21) | (($6 & 0x1f) << 16)); }
 	| OP_XORI gpr ',' gpr ',' e16					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21) | (($6 & 0xffff) << 0)); }
 	| OP_ABS fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
-	| OP_ADD fmt fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_ADD fmt fpr ',' fpr ',' fpr					{ emit4(0x44000000 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
 	| OP_ALNV OP__DOT_PS fpr ',' fpr ',' fpr ',' gpr					{ emit4($1 | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16) | (($9 & 0x1f) << 21)); }
 	| OP_C fcond fmt u3 ',' fpr ',' fpr					{ emit4($1 | (($2 & 0xf) << 0) | (($3 & 0x1f) << 21) | (($4 & 0x7) << 8) | (($6 & 0x1f) << 11) | (($8 & 0x1f) << 16)); }
-	| OP_CEIL OP__DOT_L fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_CEIL OP__DOT_W fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CEIL OP__DOT_L fmt fpr ',' fpr					{ emit4(0x4400000a | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CEIL OP__DOT_W fmt fpr ',' fpr					{ emit4(0x4400000e | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
 	| OP_CFC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
 	| OP_CTC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
-	| OP_CVT OP__DOT_D fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_CVT OP__DOT_L fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_CVT OP__DOT_PS OP__DOT_S fpr ',' fpr ',' fpr					{ emit4($1 | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11) | (($8 & 0x1f) << 16)); }
-	| OP_CVT OP__DOT_S fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_CVT OP__DOT_S OP__DOT_PL fpr ',' fpr					{ emit4($1 | (($4 & 0x1f) << 11) | (($6 & 0x1f) << 6)); }
-	| OP_CVT OP__DOT_S OP__DOT_PU fpr ',' fpr					{ emit4($1 | (($4 & 0x1f) << 11) | (($6 & 0x1f) << 6)); }
-	| OP_CVT OP__DOT_W fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_DIV fmt fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
-	| OP_FLOOR OP__DOT_L fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_FLOOR OP__DOT_W fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_D fmt fpr ',' fpr					{ emit4(0x44000021 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_L fmt fpr ',' fpr					{ emit4(0x44000025 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_PS OP__DOT_S fpr ',' fpr ',' fpr					{ emit4(0x46000026 | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11) | (($8 & 0x1f) << 16)); }
+	| OP_CVT OP__DOT_S fmt fpr ',' fpr					{ emit4(0x44000020 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_S OP__DOT_PL fpr ',' fpr					{ emit4(0x46c00028 | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_S OP__DOT_PU fpr ',' fpr					{ emit4(0x46c00020 | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_CVT OP__DOT_W fmt fpr ',' fpr					{ emit4(0x44000024 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_DIV fmt fpr ',' fpr ',' fpr					{ emit4(0x44000003 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_FLOOR OP__DOT_L fmt fpr ',' fpr					{ emit4(0x4400000b | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_FLOOR OP__DOT_W fmt fpr ',' fpr					{ emit4(0x4400000f | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
 	| OP_LDC1 fpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
 	| OP_LDXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
 	| OP_LUXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
 	| OP_LWC1 fpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
 	| OP_LWXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
-	| OP_MADD fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
+	| OP_MADD fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4(0x4c000020 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
 	| OP_MFC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
 	| OP_MFHC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
-	| OP_MOV fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
-	| OP_MOVF gpr ',' gpr ',' u3					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21) | (($6 & 0x7) << 18)); }
-	| OP_MOVF fmt fpr ',' fpr ',' u3					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x7) << 18)); }
-	| OP_MOVN fmt fpr ',' fpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
-	| OP_MOVT gpr ',' gpr ',' u3					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21) | (($6 & 0x7) << 18)); }
-	| OP_MOVT fmt fpr ',' fpr ',' u3					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x7) << 18)); }
-	| OP_MOVZ fmt fpr ',' fpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
-	| OP_MSUB fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
+	| OP_MOV fmt fpr ',' fpr					{ emit4(0x44000006 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
+	| OP_MOVF gpr ',' gpr ',' u3					{ emit4(0x00000001 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21) | (($6 & 0x7) << 18)); }
+	| OP_MOVF fmt fpr ',' fpr ',' u3					{ emit4(0x44000011 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x7) << 18)); }
+	| OP_MOVN fmt fpr ',' fpr ',' gpr					{ emit4(0x44000013 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_MOVT gpr ',' gpr ',' u3					{ emit4(0x00010001 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21) | (($6 & 0x7) << 18)); }
+	| OP_MOVT fmt fpr ',' fpr ',' u3					{ emit4(0x44010011 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x7) << 18)); }
+	| OP_MOVZ fmt fpr ',' fpr ',' gpr					{ emit4(0x44000012 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_MSUB fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4(0x4c000028 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
 	| OP_MTC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
 	| OP_MTHC1 gpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 11)); }
-	| OP_MUL fmt fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_MUL fmt fpr ',' fpr ',' fpr					{ emit4(0x44000002 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
 	| OP_NEG fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
 	| OP_NMADD fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
 	| OP_NMSUB fmt3 fpr ',' fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x7) << 0) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 21) | (($7 & 0x1f) << 11) | (($9 & 0x1f) << 16)); }
@@ -187,18 +187,18 @@ operation
 	| OP_PUL OP__DOT_PS fpr ',' fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
 	| OP_PUU OP__DOT_PS fpr ',' fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
 	| OP_RECIP_DOT_ fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
-	| OP_ROUND OP__DOT_L fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_ROUND OP__DOT_W fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_ROUND OP__DOT_L fmt fpr ',' fpr					{ emit4(0x44000008 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_ROUND OP__DOT_W fmt fpr ',' fpr					{ emit4(0x4400000c | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
 	| OP_RSQRT fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
 	| OP_SDC1 fpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
-	| OP_SDXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
+	| OP_SDXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
 	| OP_SQRT fmt fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11)); }
-	| OP_SUB fmt fpr ',' fpr ',' fpr					{ emit4($1 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
-	| OP_SUXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
+	| OP_SUB fmt fpr ',' fpr ',' fpr					{ emit4(0x44000001 | (($2 & 0x1f) << 21) | (($3 & 0x1f) << 6) | (($5 & 0x1f) << 11) | (($7 & 0x1f) << 16)); }
+	| OP_SUXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
 	| OP_SWC1 fpr ',' e16 '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0xffff) << 0) | (($6 & 0x1f) << 21)); }
-	| OP_SWXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 6) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
-	| OP_TRUNC OP__DOT_L fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
-	| OP_TRUNC OP__DOT_W fmt fpr ',' fpr					{ emit4($1 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_SWXC1 fpr ',' gpr '(' gpr ')'					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 16) | (($6 & 0x1f) << 21)); }
+	| OP_TRUNC OP__DOT_L fmt fpr ',' fpr					{ emit4(0x44000009 | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
+	| OP_TRUNC OP__DOT_W fmt fpr ',' fpr					{ emit4(0x4400000d | (($3 & 0x1f) << 21) | (($4 & 0x1f) << 6) | (($6 & 0x1f) << 11)); }
 	| OP_BC1F u3 ',' offset16					{ emit4($1 | (($2 & 0x7) << 18) | (($4 & 0xffff) << 0)); }
 	| OP_BC1F offset16					{ emit4($1 | (($2 & 0xffff) << 0)); }
 	| OP_BC1FL u3 ',' offset16					{ emit4($1 | (($2 & 0x7) << 18) | (($4 & 0xffff) << 0)); }
