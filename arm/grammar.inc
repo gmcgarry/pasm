@@ -43,7 +43,7 @@ operation
 	| PSEUDOOP_SYNTAX IDENT					{ warning("ignoring .syntax directive"); }
 	| BRANCH optcond optlink expr				{ branch($1|$2,$3,$4); }
 	| DATA1 optcond opts optp REG ',' REG ',' operand	{ data($1,$2|$3|$4|$5<<12|$7<<16,$9.val,$9.typ); }
-#ifdef notyet
+#ifdef COMPAT_GAS
 	| DATA1 optcond opts optp REG ',' operand		{ data($1,$2|$3|$4|$5<<12|$5<<16,$7.val,$7.typ); }
 #endif
 	| DATA2 optcond opts optp REG ',' operand		{ word_t c = ($1 & 0xF0000000) ? 0 : $2; data($1,c|$3|$4|$5<<12,$7.val,$7.typ); }

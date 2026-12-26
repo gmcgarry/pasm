@@ -42,7 +42,7 @@ operation
 	| LRW LOREG ',' expr			{
 							ADDR_T addr = add_literal($4.val);
 							ADDR_T off = addr - (DOTVAL & ~3);
-							if (pass != PASS_1) {
+							if (pass == PASS_3) {
 								if (off < 0 || (off & 3) != 0)
 									serror("invalid lrw literal offset");
 								fit(fitx(off >> 2, 7));

@@ -53,6 +53,7 @@ void
 machfinish(int passno)
 {
 	(void)passno;
+	emit_literals();
 }
 
 ADDR_T

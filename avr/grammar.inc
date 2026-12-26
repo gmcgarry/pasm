@@ -88,7 +88,7 @@ imm3:	expr					{ $$ = $1.val; fit(fitx($$, 3)); }
 imm6:	expr					{ $$ = $1.val; fit(fitx($$, 6)); }
 	;
 
-imm8:	expr					{ $$ = $1.val; fit(fitx($$, 8)); }
+imm8:	expr					{ $$ = $1.val; fit(fitx($$, 8) || fitx($$ + 128, 8)); }
 	| SHIFTFUNC '(' expr ')'		{ $$ = ($3.val >> $1) & 0xFF; }
 	;
 

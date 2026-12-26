@@ -910,6 +910,7 @@ bittestop(int opc)
 void
 imul(int opc, int reg)
 {
+	regsize(1);
 	if (reg < 0) {
 		/* 1-operand: imul r/m */
 		emit_prefixes(opc, -1, &op_2, 0);
