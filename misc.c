@@ -45,6 +45,7 @@
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 
 #include "y.tab.h"
 
@@ -63,6 +64,12 @@ load(const item_t* ip)
 		}
 		return 0;
 	}
+#ifdef OBJECT_FORMAT
+	if (pass == PASS_3 && (ip->i_type & S_WEAK) && obj_is_active()) {
+		relosymname = ip->i_name;
+		return 0;
+	}
+#endif
 	return ip->i_valu;
 }
 

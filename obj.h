@@ -32,11 +32,12 @@
 #ifdef OBJECT_FORMAT
 
 struct obj_relo {
-	ADDR_T	 offset;	/* byte offset within section */
-	ADDR_T	 sym_ref;	/* sym handle (!is_sect) or sectno (is_sect) */
-	int	 is_sect;	/* 1 = section symbol, 0 = symbol handle */
-	int	 reltype;	/* RELO1/2/4/8 | RELPC | RELBR | RELWR */
-	int64_t	 addend;	/* explicit addend (RELA / Mach-O) */
+	ADDR_T		 offset;	/* byte offset within section */
+	ADDR_T		 sym_ref;	/* sym handle (!is_sect) or sectno (is_sect) */
+	const char	*sym_name;	/* optional named symbol target (e.g. STB_WEAK) */
+	int		 is_sect;	/* 1 = section symbol, 0 = symbol handle */
+	int		 reltype;	/* RELO1/2/4/8 | RELPC | RELBR | RELWR */
+	int64_t		 addend;	/* explicit addend (RELA / Mach-O) */
 };
 
 struct obj_sym {
@@ -94,7 +95,7 @@ int	 obj_is_active(void);
 int	 obj_uses_rela(void);
 void	 obj_start(const char *fmt);
 void	 obj_emit1(int sectno, int byte);
-void	 obj_add_relo(int sectno, ADDR_T offset, ADDR_T sym_ref, int is_sect, int reltype, int64_t addend);
+void	 obj_add_relo(int sectno, ADDR_T offset, ADDR_T sym_ref, const char *sym_name, int is_sect, int reltype, int64_t addend);
 void	 obj_add_sym(int handle, const char *name, int type, VALUE_T valu, VALUE_T size);
 void	 obj_set_sym_size(const char *name, VALUE_T size);
 void	 obj_finish(const char *path);

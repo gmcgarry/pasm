@@ -11,6 +11,8 @@ relo_needed(int s, int typ)
 {
 	int iscomm;
 
+	if (relosymname != NULL || (s & S_WEAK))
+		return 1;
 	s &= ~(S_DOT | S_EXTERN | S_WEAK | S_USED);
 	iscomm = ((s & S_TYPEMASK) == S_COMMON);
 	s &= ~S_TYPEMASK;
@@ -33,6 +35,8 @@ newrelo_addend(int s, int typ, int64_t addend)
 	if (!relo_needed(s, typ)) {
 		if (pass == PASS_3 && (s & S_SCTMASK) == S_UND)
 			relonami = RELO_UNDEF;
+		if (pass == PASS_3)
+			relosymname = NULL;
 		return;
 	}
 
@@ -44,10 +48,15 @@ newrelo_addend(int s, int typ, int64_t addend)
 
 #ifdef OBJECT_FORMAT
 	if (obj_is_active()) {
-		ADDR_T sym_ref;
-		int is_sect;
+		ADDR_T sym_ref = 0;
+		const char *sname = relosymname;
+		int is_sect = 0;
 
-		if (sct == S_UND || iscomm) {
+		relosymname = NULL;
+		if (sname != NULL) {
+			sym_ref = 0;
+			is_sect = 0;
+		} else if (sct == S_UND || iscomm) {
 			assert(relonami != RELO_UNDEF);
 			sym_ref = relonami;
 			relonami = RELO_UNDEF;
@@ -59,11 +68,12 @@ newrelo_addend(int s, int typ, int64_t addend)
 			sym_ref = (ADDR_T)sct;
 			is_sect = 1;
 		}
-		obj_add_relo(DOTSCT, DOTVAL - sect[DOTSCT].s_base, sym_ref, is_sect, typ, addend);
+		obj_add_relo(DOTSCT, DOTVAL - sect[DOTSCT].s_base, sym_ref, sname, is_sect, typ, addend);
 		return;
 	}
 #endif
 	(void)addend;
+	relosymname = NULL;
 	if (sct == S_UND || iscomm)
 		relonami = RELO_UNDEF;
 }

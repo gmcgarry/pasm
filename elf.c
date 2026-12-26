@@ -219,23 +219,37 @@ elf_write(const char *path, const struct obj *obj)
 	memset(rela_sect_for, 0, sizeof(rela_sect_for));
 
 	/* 1. User sections [1 .. num_user] */
-	for (i = 1; i <= num_user; i++) {
-		const sect_t *sp = &sect[i];
-		const char *sname = sp->s_item ? sp->s_item->i_name : ".text";
-		uint32_t stype = sp->s_type ? (uint32_t)sp->s_type : SHT_PROGBITS;
-		uint64_t sflags = sp->s_item ? (uint64_t)sp->s_eflags : (SHF_ALLOC | SHF_EXECINSTR);
-		uint64_t salign = sp->s_align > 0 ? (uint64_t)sp->s_align : 1;
-		uint64_t ssize = (uint64_t)sp->s_size + (uint64_t)sp->s_comm;
+	{
+		int has_gnu_stack = 0;
 
-		if (obj->sects[i].len > ssize)
-			ssize = (uint64_t)obj->sects[i].len;
+		for (i = 1; i <= num_user; i++) {
+			const sect_t *sp = &sect[i];
+			const char *sname = sp->s_item ? sp->s_item->i_name : ".text";
+			uint32_t stype = sp->s_type ? (uint32_t)sp->s_type : SHT_PROGBITS;
+			uint64_t sflags = sp->s_item ? (uint64_t)sp->s_eflags : (SHF_ALLOC | SHF_EXECINSTR);
+			uint64_t salign = sp->s_align > 0 ? (uint64_t)sp->s_align : 1;
+			uint64_t ssize = (uint64_t)sp->s_size + (uint64_t)sp->s_comm;
 
-		shdrs[nsh].sh_name = obj_strtab_add(&shstrtab, sname);
-		shdrs[nsh].sh_type = stype;
-		shdrs[nsh].sh_flags = sflags;
-		shdrs[nsh].sh_size = ssize;
-		shdrs[nsh].sh_addralign = salign;
-		nsh++;
+			if (strcmp(sname, ".note.GNU-stack") == 0)
+				has_gnu_stack = 1;
+			if (obj->sects[i].len > ssize)
+				ssize = (uint64_t)obj->sects[i].len;
+
+			shdrs[nsh].sh_name = obj_strtab_add(&shstrtab, sname);
+			shdrs[nsh].sh_type = stype;
+			shdrs[nsh].sh_flags = sflags;
+			shdrs[nsh].sh_size = ssize;
+			shdrs[nsh].sh_addralign = salign;
+			nsh++;
+		}
+		if (!has_gnu_stack) {
+			shdrs[nsh].sh_name = obj_strtab_add(&shstrtab, ".note.GNU-stack");
+			shdrs[nsh].sh_type = SHT_PROGBITS;
+			shdrs[nsh].sh_flags = 0;
+			shdrs[nsh].sh_size = 0;
+			shdrs[nsh].sh_addralign = 1;
+			nsh++;
+		}
 	}
 
 	/* 2. Per-section relocation tables */
@@ -343,7 +357,17 @@ elf_write(const char *path, const struct obj *obj)
 			uint32_t symidx = 0;
 			int rtype;
 
-			if (r->is_sect) {
+			if (r->sym_name != NULL) {
+				size_t j;
+				for (j = 0; j < so.count; j++) {
+					const struct obj_sym *s = &obj->syms[so.order[j]];
+					if (s->name && strcmp(s->name, r->sym_name) == 0 &&
+					    (s->type & S_TYPEMASK) != S_SECTION) {
+						symidx = (uint32_t)(j + 1);
+						break;
+					}
+				}
+			} else if (r->is_sect) {
 				if (r->sym_ref > 0 && r->sym_ref < SECTMAX)
 					symidx = (uint32_t)so.sect_map[r->sym_ref];
 			} else if (r->sym_ref > 0 && (int)r->sym_ref <= so.max_handle) {
@@ -396,8 +420,8 @@ elf_write(const char *path, const struct obj *obj)
 
 		if (stype == S_COMMON) {
 			shndx = SHN_COMMON;
-			ssz = (uint64_t)s->valu;
-			sval = ALIGNSECT;
+			sval = s->valu ? (uint64_t)s->valu : ALIGNSECT;
+			ssz = (uint64_t)s->size;
 		} else if (stype == S_FILE || sct == S_ABS) {
 			shndx = SHN_ABS;
 		} else if (sct == S_UND) {

@@ -141,7 +141,7 @@ static item_t	*last_it;
 %type <y_valu> optelfshtype
 #endif
 %type <y_expr> expr sexpr
-%type <y_item> id_fb
+%type <y_item> id_fb sectident
 
 /* ========== Machine dependent Yacc definitions ========== */
 
@@ -179,7 +179,7 @@ operation: /* empty */
 	| PSEUDOOP_LIST				{ if ($1) listtemp = listmode; else if ((dflag & 01000) == 0) listtemp = 0; }
 #endif
 	| PSEUDOOP_MESSAGE STRING		{ puts(stringbuf); }
-	| PSEUDOOP_SECTION IDENT		{ newsect($2, 0, NULL); }
+	| PSEUDOOP_SECTION sectident		{ newsect($2, 0, NULL); }
 #ifdef COMPAT_GAS
 	| PSEUDOOP_STDSECT			{
 							static const char *const stdsects[] = {
@@ -221,7 +221,7 @@ operation: /* empty */
 	| PSEUDOOP_RES absexp ',' absexp	{ int i; for (i = 0; i < $2; i++) emitx($4, 1); }
 #endif
 #ifdef COMPAT_ELF
-	| PSEUDOOP_SECTION IDENT ',' STRING optelfshtype	{ newsect($2, $<y_word>5, stringbuf); }
+	| PSEUDOOP_SECTION sectident ',' STRING optelfshtype	{ newsect($2, $<y_word>5, stringbuf); }
 #endif
 	| PSEUDOOP_END				{ }
 	| PSEUDOOP_RADIX NUMBER8		{ extern int default_radix; default_radix = $2; }
@@ -236,8 +236,8 @@ operation: /* empty */
 #ifdef COMPAT_ELF
 	| PSEUDOOP_TYPE IDENT ',' ELF_SYMTYPE	{ if (PASS_SYMB) $2->i_type |= $4; }
 #endif
-	| PSEUDOOP_IDENT datalist		{ }
-	| PSEUDOOP_COMMON IDENT ',' absexp optsize 	{ newcomm($2, $4);}
+	| PSEUDOOP_IDENT STRING			{ }
+	| PSEUDOOP_COMMON IDENT ',' absexp optsize 	{ newcomm($2, $4, $5); }
 	| PSEUDOOP_BASE absexp			{ if (pass == PASS_1) newbase($2); }
 	| PSEUDOOP_ORG absexp			{
 							if (DOTSCT == S_UND)
@@ -277,7 +277,7 @@ operation: /* empty */
 							}
 						}
 #endif
-	| PSEUDOOP_FILE STRING			{ if ((sflag & SYM_LIN) && PASS_SYMB) newsymb(stringbuf, (S_ABS | S_FILE), (ADDR_T)DOTVAL); }
+	| PSEUDOOP_FILE STRING			{ if ((sflag & SYM_LIN) && PASS_SYMB) newsymb(remember(stringbuf), (S_ABS | S_FILE), (ADDR_T)DOTVAL); }
 	| IDENT '=' expr
 						{
 #ifdef LISTING
@@ -354,6 +354,17 @@ operation: /* empty */
 externlist
 	: IDENT					{ $1->i_type |= S_EXTERN; }
 	| externlist ',' IDENT			{ $3->i_type |= S_EXTERN; }
+	;
+
+sectident
+	: IDENT					{ $$ = $1; }
+	| sectident '-' IDENT			{
+							char buf[NAMEMAX];
+							snprintf(buf, sizeof(buf), "%s-%s", $1->i_name, $3->i_name);
+							ignore_ident($1);
+							ignore_ident($3);
+							$$ = find_sect_sym(buf);
+						}
 	;
 
 #ifdef COMPAT_SDCC

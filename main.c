@@ -73,6 +73,7 @@ int	uflag;
 int	dflag;
 #endif
 ADDR_T	relonami = RELO_UNDEF;
+const char *relosymname = NULL;
 #ifdef THREE_PASS
 int	bflag;
 #endif
@@ -189,7 +190,18 @@ main(int argc, char **argv)
 			continue;
 		switch (*p++) {
 		case '-':
-		case 'm':
+#ifdef ELF
+			if (strcmp(p, "64") == 0 || strcmp(p, "32") == 0) {
+				output_format = "elf";
+				uflag = 1;
+				mflag(p);
+				break;
+			}
+			if (strcmp(p, "noexecstack") == 0 ||
+			    strncmp(p, "gdwarf", 6) == 0) {
+				break;
+			}
+#endif
 			if (*p != '\0') {
 				mflag(p);
 				break;
@@ -199,6 +211,28 @@ main(int argc, char **argv)
 				fatal("-m needs argument");
 			mflag(argv[i]);
 			break;
+		case 'm':
+#ifdef ELF
+			if (strncmp(p, "x86-used-note=", 14) == 0 ||
+			    strncmp(p, "arch=", 5) == 0 ||
+			    strncmp(p, "tune=", 5) == 0)
+				break;
+#endif
+			if (*p != '\0') {
+				mflag(p);
+				break;
+			}
+			argv[i] = 0;
+			if (++i >= argc)
+				fatal("-m needs argument");
+			mflag(argv[i]);
+			break;
+#ifdef ELF
+		case 'Q':
+		case 'V':
+			/* Tolerate GNU as driver flags (-Qy, -Qn, -V) */
+			break;
+#endif
 		case 'D':
 			if (*p != '\0') {
 				macro_define_sym(p);
@@ -530,7 +564,9 @@ commfinish(void)
 			if (pass != PASS_3 && (ip->i_type & S_EXTERN)) {
 				ip->i_valu = nsymb;
 			}
-			newsymb(ip->i_name, ip->i_type, cp->c_size);
+			newsymb_sized(ip->i_name, ip->i_type,
+				      (ip->i_type & S_EXTERN) ? cp->c_align : ip->i_valu,
+				      cp->c_size);
 		}
 	}
 	if (!PASS_SYMB)

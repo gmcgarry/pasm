@@ -43,7 +43,7 @@
 sect_t sect[SECTMAX];
 int nsect = 1;		/* skip S_UND */
 
-static void new_common(item_t *);
+static void new_common(item_t *, ADDR_T);
 
 
 void
@@ -81,7 +81,7 @@ newident(item_t *ip, int typ)
 
 	if (pass == PASS_1) {
 		/* DPRINTF(("declare %s: %o\n", ip->i_name, typ)); */
-		if (ip->i_type & ~(S_EXTERN | S_USED))
+		if (ip->i_type & ~(S_EXTERN | S_WEAK | S_USED))
 			serror("%s multiple declared", ip->i_name);
 		else
 			--unresolved;
@@ -139,7 +139,7 @@ parse_sect_flags(const char *flags)
 }
 
 static void
-default_sect_attrs(const char *name, int *typep, long *flagsp)
+default_sect_attrs(const char *name, int *typep, long *flagsp, int has_flags)
 {
 	if (*typep == 0) {
 		if (strcmp(name, ".bss") == 0 || strncmp(name, ".bss.", 5) == 0)
@@ -147,15 +147,16 @@ default_sect_attrs(const char *name, int *typep, long *flagsp)
 		else
 			*typep = SHT_PROGBITS;
 	}
-	if (*flagsp == 0) {
+	if (!has_flags && *flagsp == 0) {
 		if (strcmp(name, ".text") == 0 || strncmp(name, ".text.", 6) == 0)
 			*flagsp = SHF_ALLOC | SHF_EXECINSTR;
 		else if (strcmp(name, ".data") == 0 || strncmp(name, ".data.", 6) == 0 ||
 			 strcmp(name, ".bss") == 0 || strncmp(name, ".bss.", 5) == 0)
 			*flagsp = SHF_ALLOC | SHF_WRITE;
-		else if (strcmp(name, ".rodata") == 0 || strncmp(name, ".rodata.", 8) == 0 ||
-			 strncmp(name, ".comment", 8) == 0)
-			*flagsp = (strncmp(name, ".comment", 8) == 0) ? 0 : SHF_ALLOC;
+		else if (strcmp(name, ".rodata") == 0 || strncmp(name, ".rodata.", 8) == 0)
+			*flagsp = SHF_ALLOC;
+		else if (strncmp(name, ".comment", 8) == 0 || strncmp(name, ".note", 5) == 0)
+			*flagsp = 0;
 		else
 			*flagsp = SHF_ALLOC;
 	}
@@ -179,7 +180,7 @@ newsect(item_t *ip, int type, const char* flags)
 		sectno = nsect++;
 		if (nsect > SECTMAX)
 			fatal("too many sections");
-		default_sect_attrs(ip->i_name, &type, &eflags);
+		default_sect_attrs(ip->i_name, &type, &eflags, flags != NULL);
 		sp = &sect[sectno];
 		sp->s_type = type;
 		sp->s_eflags = eflags;
@@ -225,7 +226,7 @@ newbase(ADDR_T base)
  *   -	i_valu is used for relocation info during PASS_3
  */
 void
-newcomm(item_t *ip, ADDR_T val)
+newcomm(item_t *ip, ADDR_T val, ADDR_T calign)
 {
 	if (pass == PASS_1) {
 		if (DOTSCT == S_UND)
@@ -237,7 +238,7 @@ newcomm(item_t *ip, ADDR_T val)
 			--unresolved;
 			ip->i_type = S_COMMON|DOTSCT|(ip->i_type&S_EXTERN);
 			ip->i_valu = val;
-			new_common(ip);
+			new_common(ip, calign);
 		} else if ((ip->i_type & ~S_USED) == (S_COMMON|DOTSCT|(ip->i_type&S_EXTERN))) {
 			if (ip->i_valu < val)
 				ip->i_valu = val;
@@ -320,7 +321,7 @@ align(int bytes, int padding, int maxpadding)
 
 
 static void
-new_common(item_t *ip)
+new_common(item_t *ip, ADDR_T calign)
 {
 	common_t *cp;
 	static int nleft = 0;
@@ -336,6 +337,7 @@ new_common(item_t *ip)
 	cp = next++;
 	cp->c_next = commons;
 	cp->c_it = ip;
+	cp->c_align = calign > 0 ? calign : ALIGNSECT;
 	commons = cp;
 }
 

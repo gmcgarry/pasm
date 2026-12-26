@@ -118,7 +118,7 @@ obj_emit1(int sectno, int byte)
 }
 
 void
-obj_add_relo(int sectno, ADDR_T offset, ADDR_T sym_ref, int is_sect, int reltype, int64_t addend)
+obj_add_relo(int sectno, ADDR_T offset, ADDR_T sym_ref, const char *sym_name, int is_sect, int reltype, int64_t addend)
 {
 	struct obj_sect *os;
 	struct obj_relo *r;
@@ -137,6 +137,7 @@ obj_add_relo(int sectno, ADDR_T offset, ADDR_T sym_ref, int is_sect, int reltype
 	r = &os->relos[os->nrelos++];
 	r->offset = offset;
 	r->sym_ref = sym_ref;
+	r->sym_name = sym_name;
 	r->is_sect = is_sect;
 	r->reltype = reltype;
 	r->addend = addend;

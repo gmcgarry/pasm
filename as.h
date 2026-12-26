@@ -185,6 +185,7 @@ struct common {
 	struct common *c_next;
 	item_t *c_it;
 	ADDR_T c_size;
+	ADDR_T c_align;
 };
 typedef struct common common_t;
 
@@ -294,6 +295,7 @@ extern int	dflag;		/* -d option (list mode) */
 
 #define RELO_UNDEF	0
 extern ADDR_T relonami;
+extern const char *relosymname;
 
 #ifdef THREE_PASS
 extern int	bflag;		/* -b option (no optimizations) */
@@ -363,7 +365,7 @@ void	 newsect(item_t *, int, const char*);
 item_t	*find_sect_sym(const char *);
 void	 switch_named_sect(const char *, int, const char *);
 void	 newbase(ADDR_T);
-void	 newcomm(item_t *, ADDR_T);
+void	 newcomm(item_t *, ADDR_T, ADDR_T);
 void	 switchsect(int);
 void	 align(int, int, int);
 void	 newrelo(int, int);
@@ -442,6 +444,7 @@ void outfinish(void);
 #define RELO4		4		/* 4 bytes */
 #define RELO8		8		/* 8 bytes */
 #define RELSIZE_MASK	0x0F
+#define RELGOT		0x0800		/* GOT-relative (e.g. @GOTPCREL) */
 #define RELPLT		0x1000		/* PLT-eligible branch/call */
 #define RELPC		0x2000		/* pc relative */
 #define RELBR		0x4000		/* High order byte lowest address. */
