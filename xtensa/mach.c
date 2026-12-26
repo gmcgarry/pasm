@@ -136,3 +136,29 @@ b4constu(ADDR_T imm4)
 	serror("invalid constant operand");
 	return 0;
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_XTENSA;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)reltype;
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 4) return 20; /* R_XTENSA_SLOT0_OP */
+	} else {
+		if (size == 4) return 1; /* R_XTENSA_32 */
+	}
+	return -1;
+}
+#endif

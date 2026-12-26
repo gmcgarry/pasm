@@ -16,6 +16,9 @@
 
 #define	THREE_PASS	/* branch and offset optimization */
 #define	COMPAT_AVRASM
+#define	COMPAT_GAS
+#define	COMPAT_ELF
+#define	ELF
 #define	LISTING		/* enable listing facilities */
 
 #define ADDR_T		int

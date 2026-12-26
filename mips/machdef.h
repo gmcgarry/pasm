@@ -1,5 +1,8 @@
 #define LISTING
 #define THREE_PASS
+#define COMPAT_GAS
+#define COMPAT_ELF
+#define ELF
 #if 0
 #define ASLD
 #endif

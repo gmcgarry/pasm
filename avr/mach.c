@@ -75,7 +75,7 @@ branch(int opc, expr_t exp)
 	} else {
 		int waddr = (int)(exp.val >> 1);
 		emit2((opc ^ 0x400) | (0x02 << 3));
-		newrelo(exp.typ, RELO4);
+		newrelo(exp.typ, RELO4 | RELPLT);
 		emit2(0x940c | ((waddr >> 13) & 0x1f0) | ((waddr >> 16) & 0x01));
 		emit2(waddr & 0xffff);
 	}
@@ -106,8 +106,37 @@ jump(int opc, expr_t exp)
 			opc = 0x940c;
 		else if (opc == 0xd000 || opc == 0x940e) /* RCALL/CALL */
 			opc = 0x940e;
-		newrelo(exp.typ, RELO4);
+		newrelo(exp.typ, RELO4 | RELPLT);
 		emit2(opc | ((waddr >> 13) & 0x1f0) | ((waddr >> 16) & 0x01));
 		emit2(waddr & 0xffff);
 	}
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_AVR;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 2) return 3; /* R_AVR_13_PCREL */
+		if (size == 1) return 2; /* R_AVR_7_PCREL */
+	} else {
+		if (size == 4 && (reltype & RELPLT))
+			return 18; /* R_AVR_CALL */
+		if (size == 4) return 1; /* R_AVR_32 */
+		if (size == 2) return 4; /* R_AVR_16 */
+	}
+	return -1;
+}
+#endif

@@ -688,3 +688,33 @@ check_fsize(int sz, int size)
 {
 	if (sz != size) serror("bad size");
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2MSB;
+	info->e_machine = EM_68K;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)reltype;
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 4) return 4; /* R_68K_PC32 */
+		if (size == 2) return 5; /* R_68K_PC16 */
+		if (size == 1) return 6; /* R_68K_PC8 */
+	} else {
+		if (size == 4) return 1; /* R_68K_32 */
+		if (size == 2) return 2; /* R_68K_16 */
+		if (size == 1) return 3; /* R_68K_8 */
+	}
+	return -1;
+}
+#endif

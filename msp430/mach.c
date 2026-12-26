@@ -76,3 +76,31 @@ constant(expr_t exp)
 	/* encoded as @PC+ val */
 	return ((unsigned int)exp.val << 16) | (0x0U << 8) | 0x30U;
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_MSP430;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)reltype;
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 2) return 2; /* R_MSP430_10_PCREL */
+	} else {
+		if (size == 4) return 1; /* R_MSP430_32 */
+		if (size == 2) return 3; /* R_MSP430_16 */
+		if (size == 1) return 5; /* R_MSP430_16_BYTE */
+	}
+	return -1;
+}
+#endif

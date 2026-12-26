@@ -34,6 +34,8 @@
  */
 
 #define COMPAT_GAS
+#define COMPAT_ELF
+#define ELF
 
 #define LISTING
 #define THREE_PASS

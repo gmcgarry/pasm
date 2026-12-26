@@ -589,3 +589,31 @@ oursmall(int fitsmall, int gain)
 	}
 	/*NOTREACHED*/
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_ARM;
+	info->e_flags = 0x05000000; /* EF_ARM_EABI_VER5 */
+	info->use_rela = 0;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 4)
+			return (reltype & RELPLT) ? R_ARM_CALL : R_ARM_PC24;
+	} else {
+		if (size == 4) return R_ARM_ABS32;
+		if (size == 2) return R_ARM_ABS16;
+		if (size == 1) return R_ARM_ABS8;
+	}
+	return -1;
+}
+#endif

@@ -84,3 +84,29 @@ emit_literals(void)
 		emit4(literals[i]);
 	nliterals = 0;
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_CSKY;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)reltype;
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 2) return 3; /* R_CKCORE_PCREL_IMM11BY2 */
+	} else {
+		if (size == 4) return 1; /* R_CKCORE_ADDR32 */
+	}
+	return -1;
+}
+#endif

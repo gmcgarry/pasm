@@ -692,5 +692,112 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+# i386/x86-64 GCC features: .note.GNU-stack, .file/.ident, .comm align, weak reloc, movabsq, @GOTPCREL, endbr64
+cat << 'EOF' > "$TMPDIR/elf64_gcc.s"
+.file "elf64_gcc.c"
+.text
+.weak weak_fn
+weak_fn:
+	endbr64
+	ret
+.globl caller
+.type caller, @function
+caller:
+	call weak_fn
+	movabsq $ext_sym, %rax
+	movq ext_sym@GOTPCREL(%rip), %rcx
+	ret
+.size caller, . - caller
+.comm ext_buf, 32, 16
+.globl ext_buf
+.ident "GCC: test"
+.section .note.GNU-stack,"",@progbits
+EOF
+if ./pasm-i386 -m64 -u -F elf -o "$TMPDIR/elf64_gcc.o" "$TMPDIR/elf64_gcc.s" 2>"$TMPDIR/err"; then
+	if command -v readelf >/dev/null 2>&1 && \
+	   readelf -W -S "$TMPDIR/elf64_gcc.o" | grep -q '\.note\.GNU-stack' && \
+	   readelf -W -s "$TMPDIR/elf64_gcc.o" | grep -q 'FILE.*elf64_gcc\.c' && \
+	   readelf -W -s "$TMPDIR/elf64_gcc.o" | grep -q '0000000000000010.*32.*COM.*ext_buf' && \
+	   readelf -W -r "$TMPDIR/elf64_gcc.o" | grep -q 'R_X86_64_PLT32.*weak_fn' && \
+	   readelf -W -r "$TMPDIR/elf64_gcc.o" | grep -q 'R_X86_64_64.*ext_sym' && \
+	   readelf -W -r "$TMPDIR/elf64_gcc.o" | grep -q 'R_X86_64_GOTPCREL.*ext_sym'; then
+		echo "PASS [i386/elf64-gcc-features]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/elf64-gcc-features]: unexpected readelf output"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [i386/elf64-gcc-features]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+# End-to-end gcc -B drop-in assembler test on x86_64 hosts
+if [ "$(uname -m)" = "x86_64" ] && command -v gcc >/dev/null 2>&1; then
+	mkdir -p "$TMPDIR/pasm-bin"
+	ln -sf "$(pwd)/pasm-i386" "$TMPDIR/pasm-bin/as"
+	cat << 'EOF' > "$TMPDIR/gcc_hw.c"
+#include <stdio.h>
+int main(void) { puts("pasm-gcc-ok"); return 0; }
+EOF
+	if gcc -B "$TMPDIR/pasm-bin" "$TMPDIR/gcc_hw.c" -o "$TMPDIR/gcc_hw" 2>"$TMPDIR/err" && \
+	   [ "$("$TMPDIR/gcc_hw")" = "pasm-gcc-ok" ]; then
+		echo "PASS [i386/gcc-dropin-as]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [i386/gcc-dropin-as]: $(cat "$TMPDIR/err")"
+		FAIL=$((FAIL + 1))
+	fi
+fi
+
+# aarch64 PIE/GOT relocations (:got: and :got_lo12:)
+cat << 'EOF' > "$TMPDIR/a64_got.s"
+.text
+.globl get_ext
+get_ext:
+	adrp x0, :got:ext_var
+	ldr x0, [x0, :got_lo12:ext_var]
+	ret
+EOF
+if ./pasm-aarch64 -u -F elf -o "$TMPDIR/a64_got.o" "$TMPDIR/a64_got.s" 2>"$TMPDIR/err"; then
+	if command -v readelf >/dev/null 2>&1 && \
+	   readelf -W -r "$TMPDIR/a64_got.o" | grep -q 'R_AARCH64_ADR_GOT_PAGE' && \
+	   readelf -W -r "$TMPDIR/a64_got.o" | grep -q 'R_AARCH64_LD64_GOT_LO12_NC'; then
+		echo "PASS [aarch64/elf64-got]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [aarch64/elf64-got]: unexpected readelf output"
+		FAIL=$((FAIL + 1))
+	fi
+else
+	echo "FAIL [aarch64/elf64-got]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
+# Cross-target ELF header verification for all newly enabled ELF targets
+for spec in \
+	"riscv:-m64:RISC-V" \
+	"arm::ARM" \
+	"thumb::ARM" \
+	"68k::68000" \
+	"mips::MIPS" \
+	"msp430::MSP430" \
+	"avr::AVR" \
+	"xtensa::Xtensa" \
+	"csky::C-SKY"; do
+	arch=$(printf '%s' "$spec" | cut -d: -f1)
+	flag=$(printf '%s' "$spec" | cut -d: -f2)
+	want=$(printf '%s' "$spec" | cut -d: -f3)
+	printf '.text\n.byte 0x00, 0x00, 0x00, 0x00\n' > "$TMPDIR/elf_$arch.s"
+	if ./pasm-"$arch" $flag -F elf -o "$TMPDIR/elf_$arch.o" "$TMPDIR/elf_$arch.s" 2>"$TMPDIR/err" && \
+	   readelf -h "$TMPDIR/elf_$arch.o" | grep -qi "$want"; then
+		echo "PASS [$arch/elf-header]"
+		PASS=$((PASS + 1))
+	else
+		echo "FAIL [$arch/elf-header]: $(cat "$TMPDIR/err")"
+		FAIL=$((FAIL + 1))
+	fi
+done
+
 echo "Summary: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

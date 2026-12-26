@@ -78,3 +78,30 @@ emit_li(int rd, int64_t val)
 			emit4(0x13 | RD(rd) | RS1(rd) | IMM12I(lo12 & 0xFFF));
 	}
 }
+
+#ifdef ELF
+int
+mach_elf_info(struct elf_target_info *info)
+{
+	info->elf_class = rv64 ? ELFCLASS64 : ELFCLASS32;
+	info->elf_data = ELFDATA2LSB;
+	info->e_machine = EM_RISCV;
+	info->e_flags = 0;
+	info->use_rela = 1;
+	return 1;
+}
+
+int
+mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
+{
+	(void)reltype;
+	(void)addend;
+	if (is_pcrel) {
+		if (size == 4) return R_RISCV_32_PCREL;
+	} else {
+		if (size == 8) return R_RISCV_64;
+		if (size == 4) return R_RISCV_32;
+	}
+	return -1;
+}
+#endif
