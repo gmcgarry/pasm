@@ -40,14 +40,14 @@ operation
 	: PSEUDOOP_LITERALS			{ emit_literals(); }
 	| IMPL					{ emit2($1); }
 	| LRW LOREG ',' expr			{
-							ADDR_T addr = add_literal($4.val);	
-							ADDR_T off = addr - (DOTVAL - 2);
-							fit(fitx(off+0x100, 10));
-							// if (pass == PASS_2 && off & 0x3) serror("alignment error");
-							if (off < 0)
-								emit2(ITYPE7(0,$2,~(off>>2)));
-							else
-								emit2(ITYPE7(4,$2,off>>2));
+							ADDR_T addr = add_literal($4.val);
+							ADDR_T off = addr - (DOTVAL & ~3);
+							if (pass != PASS_1) {
+								if (off < 0 || (off & 3) != 0)
+									serror("invalid lrw literal offset");
+								fit(fitx(off >> 2, 7));
+							}
+							emit2(ITYPE7(4, $2, (off >> 2) & 0x7f));
 						}
 	| MTCR reg ',' CREG			{
 							if ($1 == 1) {
@@ -59,6 +59,7 @@ operation
 							}
 						}
 	| TWOOP reg ',' reg 			{ emit2($1|RTYPE2(0,$2,$4,0)); }
+	| CMPOP reg ',' reg			{ emit2($1|RTYPE2(0,$4,$2,0)); }
 	| TWOOPI LOREG ',' expr			{ fit(fitx($2,3)); fit(fitx($4.val,8)); emit2($1|ITYPE8_1(0,$2,$4.val)); }
 	| TWOOPIO LOREG ',' expr		{ fit(fitx($2,3)); fit(fitx($4.val-1,8)); emit2($1|ITYPE8_1(0,$2,$4.val-1)); }
 	| JSR reg				{ emit2(RTYPE2($1,0xF,$2,0x1)); }

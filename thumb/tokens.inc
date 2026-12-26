@@ -31,11 +31,11 @@
 %token <y_word> IMPL
 %token <y_word> STACK
 %token <y_word> SHIFT
-%token <y_word> ADD
+%token <y_word> ADD SUB
 %token <y_word> MOV
 %token <y_word> CMP
 %token <y_word> DATA1
-%token <y_word> SVC SWI IT MSR
+%token <y_word> SVC SWI IT MSR MRS CPS
 %token <y_word> LDST LDSTB LDSTH LDRS
 
 %token <y_word> COND

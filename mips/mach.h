@@ -1,4 +1,4 @@
 #define FIXUPFLAGS	0
 #define RELOMIPS	1
-#define RELO2HI		2
-#define RELO2HISAD	2
+#define RELO2HI		(RELO2 | 0x100)
+#define RELO2HISAD	(RELO2 | 0x200)

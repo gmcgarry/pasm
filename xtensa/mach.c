@@ -55,17 +55,32 @@ void
 literal(item_t *ident, expr_t e)
 {
 	int sct = DOTSCT;
-	if (use_litbase) {
-		printf("=====> DOTSCT = %d\n", DOTSCT);
+	if (use_litbase)
 		newsect(&literals, SHT_PROGBITS, "ax");
-		printf("<===== DOTSCT = %d\n", DOTSCT);
-	}
-	align(4,0,0);
-	newident(ident, sct);
+	align(4, 0, 0);
+	newident(ident, DOTSCT);
 	newlabel(ident);
 	if (PASS_RELO)
-		newrelo(e.typ, WORDSIZE);
+		newrelo(e.typ, RELO4);
 	emit4(e.val);
+	switchsect(sct);
+}
+
+void
+literal2(item_t *ident, expr_t e1, expr_t e2)
+{
+	int sct = DOTSCT;
+	if (use_litbase)
+		newsect(&literals, SHT_PROGBITS, "ax");
+	align(4, 0, 0);
+	newident(ident, DOTSCT);
+	newlabel(ident);
+	if (PASS_RELO)
+		newrelo(e1.typ, RELO4);
+	emit4(e1.val);
+	if (PASS_RELO)
+		newrelo(e2.typ, RELO4);
+	emit4(e2.val);
 	switchsect(sct);
 }
 

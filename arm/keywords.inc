@@ -85,10 +85,7 @@
 { 0,	LINK,		0x01000000,	".L"	},
 { 0,	EXCHANGE,		1,		".X"	},
 
-#if 0
-{ 0,	BRANCH,		0xEA000000,	"B"	},
-#endif
-{ 0,	DATA1,		0x0A000000,	"B"	},
+{ 0,	BRANCH,		0x0A000000,	"B"	},
 
 #if 0
 { 0,	BX,			0xEA000000,	"BX"	},

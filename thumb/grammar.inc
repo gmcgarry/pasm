@@ -45,10 +45,14 @@ operation
 #endif
 
 	| ADD format_02				{ emit2($1|$2); }
-	| ADD format_03				{ ISA(ARMv6); emit2(0x3000|BITS($1>>9,1,11)|$2); }		/* XXXGJM: thumb2 */
+	| ADD format_03				{ emit2(0x3000|BITS($1>>9,1,11)|$2); }
 	| ADD format_13				{ emit2(0xB000|BITS($1>>9,1,7)|$2); }
 	| ADD format_05b			{ emit2(0x4400|$2); }
 	| ADD format_12b			{ emit2(0xa000|$2); }
+
+	| SUB format_02				{ emit2($1|$2); }
+	| SUB format_03				{ emit2(0x3800|$2); }
+	| SUB format_13				{ emit2(0xB080|$2); }
 
 	| MOV format_03				{ emit2(0x2000|$2); }
 	| MOV format_04				{ emit2(0x0000|$2); }
@@ -76,7 +80,14 @@ operation
 
 	| LDRS format_08			{ emit2(0x5600|BITS($1,1,11)|$2); }
 
-	| STACK format_14			{ emit2($1|$2); }
+	| STACK format_14			{
+							int is_pop = ($1 & 0x0800) != 0;
+							if (!is_pop && ($2 & (1 << 9)))
+								serror("cannot push PC");
+							if (is_pop && ($2 & (1 << 8)))
+								serror("cannot pop LR");
+							emit2($1 | ($2 & 0xFF) | (($2 & 0x300) ? (1 << 8) : 0));
+						}
 
 	| LDM format_15				{ emit2($1|$2); }
 
@@ -117,8 +128,21 @@ operation
 							emit2(opc);
 						}
 
-	| MSR PSR ',' REG			{ ISA(ARMv6M); if ($1&0x8000) ISA(ARMv6M); emit2(0xF380|BITS($2>>15,1,4)|BITS($4,4,0)); emit2(0x8800|BITS($2,8,0)); }
-	| MSR REG ',' PSR			{ ISA(ARMv6M); if ($1&0x8000) ISA(ARMv6M); emit2(0xF3EF|BITS($4>>15,1,4)|BITS($4,0,0)); emit2(0x8000|BITS($2,4,8)|BITS($4,8,0)); }
+	| CPS IDENT				{
+							const char *p = $2->i_name;
+							int flags = 0;
+							for (; *p; p++) {
+								if (*p == 'a' || *p == 'A') flags |= 4;
+								else if (*p == 'i' || *p == 'I') flags |= 2;
+								else if (*p == 'f' || *p == 'F') flags |= 1;
+								else serror("invalid CPS flag");
+							}
+							emit2($1 | flags);
+						}
+	| MSR PSR ',' REG			{ ISA(ARMv6M); emit2(0xF380|BITS($4,4,0)); emit2(0x8800|BITS($2,8,0)); }
+	| MSR APSR ',' REG			{ ISA(ARMv6M); emit2(0xF380|BITS($4,4,0)); emit2(0x8800); }
+	| MRS REG ',' PSR			{ ISA(ARMv6M); emit2(0xF3EF); emit2(0x8000|BITS($2,4,8)|BITS($4,8,0)); }
+	| MRS REG ',' APSR			{ ISA(ARMv6M); emit2(0xF3EF); emit2(0x8000|BITS($2,4,8)); }
 
 	| CBNZ format_20			{ ISA(ARMv6T2); emit2($1|$2); }
 	;
@@ -248,7 +272,7 @@ format_13
 	;
 
 format_14
-	: reg					{ if ($1 == 14 || $1 == 15) $1 = 8; $$ = (1<<$1); }
+	: reg					{ if ($1 == 14) $1 = 8; else if ($1 == 15) $1 = 9; $$ = (1<<$1); }
 	| reglist				{ $$ = $1; }
 	;
 
@@ -270,7 +294,8 @@ format_18
 	;
 
 format_20
-	: REG ',' '#' absexp			{ $$ = BITS($4>>6,1,9)|BITS($4,5,3)|BITS($1,3,0); }
+	: REG ',' offset			{ int off = $3 >> 1; fit(fitx(off, 6)); $$ = BITS(off>>5,1,9)|BITS(off,5,3)|BITS($1,3,0); }
+	;
 
 offset	: expr					{ $$ = ($1.val - (DOTVAL+4)); }
 	;
@@ -292,8 +317,8 @@ reglist
 	;
 
 rlist
-	: reg					{ if ($1 == 14 || $1 == 15) $1 = 8; $$ = 1<<$1; }
-	| rlist ',' reg				{ if ($3 == 14 || $3 == 15) $3 = 8; $$ = $1|1<<$3; }
+	: reg					{ if ($1 == 14) $1 = 8; else if ($1 == 15) $1 = 9; $$ = 1<<$1; }
+	| rlist ',' reg				{ if ($3 == 14) $3 = 8; else if ($3 == 15) $3 = 9; $$ = $1|1<<$3; }
 	| REG '-' REG				{ for ($$ = 0; $1 <= $3; $1++) { $$ |= (1<<$1); } }
 	;
 

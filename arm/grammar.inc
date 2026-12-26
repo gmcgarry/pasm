@@ -41,15 +41,12 @@ operation
 	| PSEUDOOP_MODE						{ warning("ignoring .arm directive"); }
 	| PSEUDOOP_CODE NUMBER8					{ warning("ignoring .code directive"); }
 	| PSEUDOOP_SYNTAX IDENT					{ warning("ignoring .syntax directive"); }
-#ifdef COMPAT_GAS
-	| BRANCH optlink expr					{ branch($1,$2,$3.val); }
-#endif
-	| DATA1 optcond optlink expr				{ branch($1|$2,$3,$4.val); }
+	| BRANCH optcond optlink expr				{ branch($1|$2,$3,$4.val); }
 	| DATA1 optcond opts optp REG ',' REG ',' operand	{ data($1,$2|$3|$4|$5<<12|$7<<16,$9.val,$9.typ); }
 #ifdef notyet
 	| DATA1 optcond opts optp REG ',' operand		{ data($1,$2|$3|$4|$5<<12|$5<<16,$7.val,$7.typ); }
 #endif
-	| DATA2 optcond opts optp REG ',' operand		{ data($1,$2|$3|$4|$5<<12,$7.val,$7.typ); }
+	| DATA2 optcond opts optp REG ',' operand		{ word_t c = ($1 & 0xF0000000) ? 0 : $2; data($1,c|$3|$4|$5<<12,$7.val,$7.typ); }
 	| DATA3 optcond opts optp REG ',' operand		{ data($1,$2|$3|$4|$5<<16,$7.val,$7.typ); }
 	| SDT optcond optb optt REG ',' address			{ strldr($1,$2|$3|$4|$5<<12,$7); }
 #if 0
@@ -105,7 +102,7 @@ optshift: ',' SHIFT shftcnt	{ $$ = $2|$3; }
 	|			{ $$ = 0; }
 	;
 
-aoptshift: ',' SHIFT '#' expr	{ $$ = $2|calcshft($4.val, $4.typ, $<y_word>0); }
+aoptshift: ',' SHIFT '#' expr	{ $$ = $2|calcshft($4.val, $4.typ, $2); }
 	| ',' RRX		{ $$ = $2; }
 	|			{ $$ = 0; }
 	;

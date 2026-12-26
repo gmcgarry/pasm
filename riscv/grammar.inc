@@ -1,5 +1,6 @@
 operation
 	: RTYPE REG ',' REG ',' REG		{ emit4($1|RD($2)|RS1($4)|RS2($6)); }
+	| RTYPE REG ',' REG ',' '(' REG ')'	{ emit4($1|RD($2)|RS2($4)|RS1($7)); }
 	| ITYPE REG ',' imm12 '(' REG ')'	{ emit4($1|RD($2)|RS1($6)|IMM12I($4.val)); }
 	| ITYPE REG ',' '(' REG ')'		{ emit4($1|RD($2)|RS1($5)|IMM12I(0)); }
 	| ITYPE REG ',' REG ',' imm12		{ emit4($1|RD($2)|RS1($4)|IMM12I($6.val)); }
@@ -19,9 +20,9 @@ operation
 							emit4(0x17|RD($2)|hi);
 							emit4(0x13|RD($2)|RS1($2)|IMM12I(off&0xFFF));
 						}
-	| CSR REG				{ /* csrrs($2, $2, x0) */ }
-
 	| IMPLICIT				{ emit4($1); }
+	| CSROP REG ',' CSR ',' REG		{ emit4($1|RD($2)|RS1($6)|IMM12I($4)); }
+	| CSROPI REG ',' CSR ',' imm5		{ emit4($1|RD($2)|RS1($6.val)|IMM12I($4)); }
 	| CSRW CSR ',' imm5			{ emit4($1|FUNC3(4)|RS1($4.val)|IMM12I($2)); }
 	| CSRW CSR ',' REG			{ emit4($1|RS1($4)|IMM12I($2)); }
 	| CSRR REG ',' CSR			{ emit4($1|RD($2)|IMM12I($4)); }
@@ -42,18 +43,18 @@ operation
 	| NEG REG ',' REG			{ emit4($1|RD($2)|RS2($4)); }
 	;
 
-imm5	: expr		{ $$ = $1; }
+imm5	: expr		{ $$ = $1; fit(fitx($$.val, 5)); }
 	;
 
-imm12	: expr		{ $$ = $1; }
+imm12	: expr		{ $$ = $1; fit(fitx($$.val + 2048, 12)); }
 	;
 
-imm13	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); }
+imm13	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); if (pass != PASS_1) { if ($$.val & 1) serror("misaligned branch"); fit(fitx($$.val + 4096, 13)); } }
 	;
 
-imm21	: expr		{ $$ = $1; /* LSB must be 0 */}
+imm21	: expr		{ $$ = $1; fit(fitx($$.val, 20)); }
 	;
 
 offset21
-	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); }
+	: expr		{ $$.typ = S_ABS; $$.val = ($1.val - DOTVAL); if (pass != PASS_1) { if ($$.val & 1) serror("misaligned jump"); fit(fitx($$.val + 1048576, 21)); } }
 	;

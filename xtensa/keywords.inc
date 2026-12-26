@@ -159,8 +159,8 @@
 { 0,	FORMAT_BRI8_RSI,	0x000066,	"bnei" },	/* iirs66	as,imm4,label	*/
 { 0,	FORMAT_BRI8_RSI,	0x0000e6,	"bgei" },	/* iirsE6	as,imm4,label	*/
 { 0,	FORMAT_BRI8_RSI,	0x0000A6,	"blti" },	/* iirsA6	as,imm4,label	*/
-{ 0,	FORMAT_BRI8_RSI,	0x0000F6,	"bgeui" },	/* iirsF6	as,imm4,label	*/
-{ 0,	FORMAT_BRI8_RSI,	0x0000B6,	"bltui" },	/* iirsB6	as,imm4,label	*/
+{ 0,	FORMAT_BRI8_RSIU,	0x0000F6,	"bgeui" },	/* iirsF6	as,imm4,label	*/
+{ 0,	FORMAT_BRI8_RSIU,	0x0000B6,	"bltui" },	/* iirsB6	as,imm4,label	*/
 { 0,	FORMAT_RRI8_ST5I,	0x006007,	"bbci" },	/* ii(6,7)st7	as,0..31,label - t is 5-bits */
 { 0,	FORMAT_RRI8_ST5I,	0x00E007,	"bbsi" },	/* ii(E,F)st7	as,0.31,label - t is 5-bits */
 
@@ -444,7 +444,7 @@
 { 0,	SREG,			236,		"icount" },	/* instruction count */
 { 0,	SREG,			237,		"icountlevel" },
 { 0,	SREG,			238,		"excvaddr" },
-{ 0,	SREG,			240,		"ccompore0" },	/* compare CPU cycle counter */
+{ 0,	SREG,			240,		"ccompare0" },	/* compare CPU cycle counter */
 { 0,	SREG,			244,		"misc0" },
 { 0,	SREG,			245,		"misc1" },
 { 0,	SREG,			246,		"misc2" },

@@ -355,7 +355,6 @@
 { 0,	PLOAD,		0020000,	"ploadw" },
 { 0,	PTEST,		0101000,	"ptestr" },
 { 0,	PTEST,		0100000,	"ptestw" },
-{ 0,	PMOVE,		0000000,	"pmove" },
 { 0,	PMOVE,		0000400,	"pmovefd" },
 
 /* floating point coprocessor ... */

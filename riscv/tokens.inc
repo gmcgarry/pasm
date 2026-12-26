@@ -1,4 +1,4 @@
-%token <y_word> CSRR CSRW
+%token <y_word> CSRR CSRW CSROP CSROPI
 %token <y_word> IMPLICIT
 %token <y_word> JALR JR
 %token <y_word> JAL JUMP

@@ -551,7 +551,7 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 			{	if ((mrg_2&070) == ($1&070))
 					badoperand();
 				emit2((0170000|co_id|($1&0700)|mrg_2));
-				ea_2(0, $1&07);
+				ea_2(0, $1&037);
 			}
 	| FTRAPCC
 			{	emit2(0170174|co_id);
@@ -587,7 +587,7 @@ frrange	: FPREG
 	;
 
 mask	: '#' absexp
-			{	fit(fit3($2));
+			{	fit(fitx($2, 3));
 				$$ = low3($2);
 			}
 	;

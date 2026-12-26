@@ -30,6 +30,12 @@ mflag(const char* flag)
 {
 }
 
+#define MAX_POOLS 64
+static ADDR_T pool_addrs[MAX_POOLS];
+static int pool_idx;
+static ADDR_T literals[1024];
+static int nliterals;
+
 void
 machstart(int pass)
 {
@@ -37,6 +43,8 @@ machstart(int pass)
 		item_insert(&cseg, H_GLOBAL+hash(cseg.i_name));
 		unresolved++;
 	}
+	pool_idx = 0;
+	nliterals = 0;
 	newsect(&cseg, 0, NULL);
 }
 
@@ -45,23 +53,18 @@ machfinish(int pass)
 {
 }
 
-
-static ADDR_T literals_address;
-static ADDR_T literals[1024];
-static int nliterals;
-
 ADDR_T
 add_literal(ADDR_T v)
 {
 	int i;
+	ADDR_T base = (pool_idx < MAX_POOLS) ? pool_addrs[pool_idx] : 0;
 
-	DPRINTF(("pass %d, adding literal[%d]=0x%x @ 0x%x\n", pass, nliterals, v, literals_address+nliterals*4));
 	for (i = 0; i < nliterals; i++) {
 		if (literals[i] == v)
-			return literals_address + i * 4;
+			return base + i * 4;
 	}
 	literals[nliterals] = v;
-	return literals_address + nliterals++ * 4;
+	return base + nliterals++ * 4;
 }
 
 void
@@ -72,11 +75,10 @@ emit_literals()
 	if (nliterals == 0)
 		return;
 
-	align(4,0,0);
-	literals_address = DOTVAL;
-	for (i = 0; i < nliterals; i++) {
-		DPRINTF(("pass %d, emitting literal[%d]=0x%x @ 0x%x\n", pass, i, literals[i], literals_address+(i*4)));
+	align(4, 0, 0);
+	if (pool_idx < MAX_POOLS)
+		pool_addrs[pool_idx++] = DOTVAL;
+	for (i = 0; i < nliterals; i++)
 		emit4(literals[i]);
-	}
 	nliterals = 0;
 }

@@ -61,7 +61,7 @@
 { 0,	SHIFT,			0x0800,		"LSR"		},	/* register or immediate */
 { 0,	SHIFT,			0x1000,		"ASR"		},	/* register or immediate */
 { 0,	ADD,			0x1800,		"ADD"		},	/* register or immediate */
-{ 0,	ADD,			0x1a00,		"SUB"		},	/* register or immediate */
+{ 0,	SUB,			0x1a00,		"SUB"		},	/* register or immediate */
 
 { 0,	MOV,			0,		"MOV"		},	/* register or immediate */
 { 0,	MOV,			0,		"CPY"		},	/* alias in pre-UAL */
@@ -138,11 +138,11 @@
 { 0,	DATA1,			0xBA00,		"REV"		},	/* ARMv6 */
 { 0,	DATA1,			0xBA40,		"REV16"		},	/* ARMv6 */
 { 0,	DATA1,			0xBAC0,		"REVSH"		},	/* ARMv6 */
-{ 0,	DATA1,			0xB662,		"CPSIE"		},	/* ARMv6 */
-{ 0,	DATA1,			0xB672,		"CPSID"		},	/* ARMv6 */
+{ 0,	CPS,			0xB660,		"CPSIE"		},	/* ARMv6 */
+{ 0,	CPS,			0xB670,		"CPSID"		},	/* ARMv6 */
 
 { 0,	MSR,			0,		"MSR"		},	/* ARMv6T2 */
-{ 0,	MSR,			0,		"MRS"		},	/* ARMv6T2 */
+{ 0,	MRS,			0,		"MRS"		},	/* ARMv6T2 */
 
 { 0,	APSR,			0x0000,		"APSR"		},	/* application psr */ /* ARMv6M */
 { 0,	APSR,			0x8000,		"SPSR"		},	/* system psr */ /* ARMv6M */
@@ -155,9 +155,9 @@
 { 0,	PSR,			0x0008,		"MSP"		},	/* main stack pointer */ /* ARMv6M */
 { 0,	PSR,			0x0009,		"PSP"		},	/* process stack pointer */ /* ARMv6M */
 { 0,	PSR,			0x0010,		"PRIMASK"	},	/* mask out configurable exceptions */ /* ARMv6M */
-{ 0,	PSR,			0x0000,		"BASEPRI"	},	/* ARMv6M */
-{ 0,	PSR,			0x0000,		"BASEPRI_MAX"	},	/* ARMv6M */
-{ 0,	PSR,			0x0000,		"FAULTMASK"	},	/* ARMv6M */
+{ 0,	PSR,			0x0011,		"BASEPRI"	},	/* ARMv6M */
+{ 0,	PSR,			0x0012,		"BASEPRI_MAX"	},	/* ARMv6M */
+{ 0,	PSR,			0x0013,		"FAULTMASK"	},	/* ARMv6M */
 { 0,	PSR,			0x0014,		"CONTROL"	},	/* ARMv6M */
 { 0,	PSR,			0x0000,		"SCTLR"		},	/* CP15 register */ /* ARMv6M */
 
@@ -191,6 +191,7 @@
 { 0,	COND,			10,		"GE"		},
 { 0,	COND,			11,		"LT"		},
 { 0,	COND,			12,		"GT"		},
+{ 0,	COND,			13,		"LE"		},
 
 #if 0
 /* signal processing */
@@ -212,7 +213,7 @@
 { 0,	SHIFT,			0x0800,		"LSRS"		},	/* register or immediate */
 { 0,	SHIFT,			0x1000,		"ASRS"		},	/* register or immediate */
 { 0,	ADD,			0x1800,		"ADDS"		},	/* register or immediate */
-{ 0,	ADD,			0x1a00,		"SUBS"		},	/* register or immediate */
+{ 0,	SUB,			0x1a00,		"SUBS"		},	/* register or immediate */
 { 0,	MOV,			0,		"MOVS"		},	/* register or immediate */
 { 0,	DATA1,			0x4140,		"ADCS"		},	/* add with carry */
 { 0,	DATA1,			0x4180,		"SBCS"		},	/* subtract with carry */

@@ -156,12 +156,12 @@
 { 0,	IMPLICIT,	itype(0x001,0,0,0,0x73),	"ebreak"	},	/* DONE */
 
 /* op rd, csr, rs1 */
-{ 0,	ITYPE,		itype(0x000,0,1,0,0x73),	"csrrw"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,2,0,0x73),	"csrrs"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,3,0,0x73),	"csrrc"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,5,0,0x73),	"csrrwi"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,6,0,0x73),	"csrcsi"	},	/* DONE */
-{ 0,	ITYPE,		itype(0x000,0,7,0,0x73),	"csrcci"	},	/* DONE */
+{ 0,	CSROP,		itype(0x000,0,1,0,0x73),	"csrrw"	},
+{ 0,	CSROP,		itype(0x000,0,2,0,0x73),	"csrrs"	},
+{ 0,	CSROP,		itype(0x000,0,3,0,0x73),	"csrrc"	},
+{ 0,	CSROPI,		itype(0x000,0,5,0,0x73),	"csrrwi"	},
+{ 0,	CSROPI,		itype(0x000,0,6,0,0x73),	"csrrsi"	},
+{ 0,	CSROPI,		itype(0x000,0,7,0,0x73),	"csrrci"	},
 
 /* op rd, imm12(rs1) */
 /* op rd, symbol - pseudo op */
@@ -230,13 +230,20 @@
 
 /* op rd, rs1, rs2 */
 { 0,	RTYPE,		rtype((0x03<<2)|3,0,0,2,0,0x2F),	"sr"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax"	},	/* DONE */
+{ 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap"	},
+{ 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap.w"	},
+{ 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd"	},
+{ 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd.w"	},
+{ 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand"	},
+{ 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand.w"	},
+{ 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor"		},
+{ 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor.w"	},
+{ 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor"	},
+{ 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor.w"	},
+{ 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin"	},
+{ 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin.w"	},
+{ 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax"	},
+{ 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax.w"	},
 
 /*
  * pseudo instructions

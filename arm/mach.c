@@ -275,7 +275,14 @@ strldr(ADDR_T opc, long ins, ADDR_T val)
 
 	/* If the expression was a register, then just output it and save 24 bytes */
 
-	if (success) { 
+	if (success) {
+		if ((opc & 0x04000000) == 0 && (val & 0x02000000) == 0) {
+			/* Halfword/doubleword split 8-bit immediate: bits[7:4] in 11:8, bits[3:0] in 3:0 */
+			long off = val & 0xFFF;
+			if (off > 0xFF)
+				serror("halfword offset out of range");
+			val = (val & ~0xFFF) | 0x00400000 | ((off & 0xF0) << 4) | (off & 0x0F);
+		}
 		emit4(opc|ins|val);
 		return;
 	}
@@ -468,10 +475,12 @@ putaddr(ADDR_T opc, long ins, long val, int count)
 	if (opc == MVN)
 		opc = SUB;
 
+	ins &= ~0x000F0000;		/* Clear Rn before setting Rn = Rd */
+
 	if ((tmpval & 0x000000FF) != 0)
 		emit4(opc|ins|reg<<4|tmpval);
 	else
-		emit4(0xF0000000);	/* No-op if a zero argument */
+		emit4(0xE1A00000);	/* ARM NOP (mov r0, r0) */
 
 	if (count == 3 || count == 4) {	/* Must use three or more instructions */
 		if ((val & 0xFFFF0000) != 0) {
@@ -479,7 +488,7 @@ putaddr(ADDR_T opc, long ins, long val, int count)
 			emit4(opc|ins|reg<<4|tmpval);
 		}
 		else 
-			emit4(0xF0000000);		/* No-op */
+			emit4(0xE1A00000);		/* ARM NOP */
 	}
 
 	if (count == 4) {	/* Must use four instructions */
@@ -488,7 +497,7 @@ putaddr(ADDR_T opc, long ins, long val, int count)
 			emit4(opc|ins|reg<<4|tmpval);
 		}
 		else 
-			emit4(0xF0000000);		/* No-op */
+			emit4(0xE1A00000);		/* ARM NOP */
 	}
 
 	return;

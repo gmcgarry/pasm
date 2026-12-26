@@ -33,7 +33,8 @@
 %token <y_word> JSR
 %token <y_word> LDST
 %token <y_word> BIT BITO
-%token <y_word> TWOOP TWOOPI TWOOPIO
+%token <y_word> TWOOP
+%token <y_word> CMPOP TWOOPI TWOOPIO
 
 %token <y_word> BRANCH
 

@@ -126,8 +126,8 @@
 
 { 0,	XXX,		0,		"ixh"		},	/* 32-bit */
 
-{ 0,	RTYPE2,		0x6001,		"addc"		},	/* addc REG,REG */
-{ 0,	XXX,		0x6003,		"subc"		},	/* subc REG,REG */
+/* { 0,	RTYPE2,		0x6001,		"addc"		}, duplicate */
+/* { 0,	XXX,		0x6003,		"subc"		}, duplicate */
 
 /* op r1,imm */
 { 0,	XXX,		0,		"lr"		},
@@ -148,9 +148,9 @@
 { 0,	TWOOP,		0x6002,		"subu"		},	/* subu REG,REG */
 { 0,	TWOOP,		0x6003,		"subc"		},	/* subc REG,REG */
 
-{ 0,	TWOOP,		0x6400,		"cmphs"		}, 
-{ 0,	TWOOP,		0x6401,		"cmplt"		}, 
-{ 0,	TWOOP,		0x6402,		"cmpne"		}, 
+{ 0,	CMPOP,		0x6400,		"cmphs"		},
+{ 0,	CMPOP,		0x6401,		"cmplt"		},
+{ 0,	CMPOP,		0x6402,		"cmpne"		}, 
 
 { 0,	TWOOP,		0x6800,		"and"		},	/* and REG,REG */
 { 0,	TWOOP,		0x6801,		"andn"		},	/* andn REG,REG */

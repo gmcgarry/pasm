@@ -9,9 +9,10 @@
 %type <y_word> rel8		/* -127 .. 128 */
 
 %type <y_word> imm4		/* 0..15 */
-%type <y_word> imm4_n1		/* 0=-1, 1..15 */
-%type <y_word> imm4_p1		/* 1..16 */
+%type <y_word> imm_4n1		/* 0=-1, 1..15 */
+%type <y_word> imm_4p1		/* 1..16 */
 %type <y_word> b4const
+%type <y_word> b4constu
 %type <y_word> imm5
 %type <y_word> imm5_p		/* 1..31 */
 %type <y_word> imm7_m32		/* (0..127) - 32 */
@@ -33,6 +34,7 @@
 %token <y_word> FORMAT_BRI12
 %token <y_word> FORMAT_BRI12_SI
 %token <y_word> FORMAT_BRI8_RSI
+%token <y_word> FORMAT_BRI8_RSIU
 %token <y_word> FORMAT_RI6
 %token <y_word> FORMAT_RII6_TI
 %token <y_word> FORMAT_RI7

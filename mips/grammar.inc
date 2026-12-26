@@ -234,15 +234,17 @@ operation
 	{
 		word_t reg = $2;
 		uint32_t val = $4;
+		int fits_signed = ((int32_t)val >= -0x8000) && ((int32_t)val <= 0x7fff);
+		int fits_unsigned = (val <= 0xffff);
 
-		if (((int32_t)val >= -0x8000) && ((int32_t)val <= 0x7fff))
-			emit4(0x24000000 | (reg<<16) | (val & 0xffff)); 
-		else if (val <= 0xffff)
-			emit4(0x34000000 | (reg<<16) | val); 
-		else
-		{
-			emit4(0x3c000000 | (reg<<16) | (val>>16)); 
-			emit4(0x34000000 | (reg<<16) | (reg<<21) | (val & 0xffff)); 
+		if (small(fits_signed || fits_unsigned, 4)) {
+			if (fits_signed)
+				emit4(0x24000000 | (reg<<16) | (val & 0xffff));
+			else
+				emit4(0x34000000 | (reg<<16) | val);
+		} else {
+			emit4(0x3c000000 | (reg<<16) | (val>>16));
+			emit4(0x34000000 | (reg<<16) | (reg<<21) | (val & 0xffff));
 		}
 	}
 
@@ -251,21 +253,17 @@ extabsexp
 	| LO16 '(' expr ')'
 	{
 		newrelo($3.typ, RELO2 | FIXUPFLAGS);
-		$$ = $3.val;
+		$$ = $3.val & 0xffff;
 	}
 	| HI16 '(' expr ')'
 	{
 		newrelo($3.typ, RELO2HI | FIXUPFLAGS);
-		if ($3.val & 0xffff0000)
-			fatal("relocation offset in hi16[] too big");
-		$$ = $3.val;
+		$$ = ($3.val >> 16) & 0xffff;
 	}
 	| HA16 '(' expr ')'
 	{
 		newrelo($3.typ, RELO2HISAD | FIXUPFLAGS);
-		if ($3.val & 0xffff0000)
-			fatal("relocation offset in ha16[] too big");
-		$$ = $3.val;
+		$$ = (($3.val + 0x8000) >> 16) & 0xffff;
 	}
 	;
 
@@ -397,19 +395,21 @@ abs26
 	;
 
 extmsblsb
-	: u5 ',' u5
+	: u5 ',' absexp
 	{
 		int pos = $1;
 		int size = $3;
+		if (size < 1 || size > 32) serror("bitfield size out of range (1..32)");
 		$$ = ((size-1) << 5) | pos;
 	}
 	;
 
 insmsblsb
-	: u5 ',' u5
+	: u5 ',' absexp
 	{
 		int pos = $1;
 		int size = $3;
+		if (size < 1 || size > 32 || pos + size > 32) serror("bitfield size out of range");
 		$$ = ((pos+size-1) << 5) | pos;
 	}
 	;
