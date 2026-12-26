@@ -44,7 +44,7 @@ operation
 #ifdef COMPAT_GAS
 	| BRANCH optlink expr					{ branch($1,$2,$3.val); }
 #endif
-	| DATA1 optcond optlink expr				{ branch($1|$2,$2,$4.val); }
+	| DATA1 optcond optlink expr				{ branch($1|$2,$3,$4.val); }
 	| DATA1 optcond opts optp REG ',' REG ',' operand	{ data($1,$2|$3|$4|$5<<12|$7<<16,$9.val,$9.typ); }
 #ifdef notyet
 	| DATA1 optcond opts optp REG ',' operand		{ data($1,$2|$3|$4|$5<<12|$5<<16,$7.val,$7.typ); }

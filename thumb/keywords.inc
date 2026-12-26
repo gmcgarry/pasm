@@ -79,7 +79,7 @@
 { 0,	DATA1,			0x42c0,		"CMN"		},	/* compare negative */
 { 0,	DATA1,			0x4200,		"TST"		},	/* test bits */
 { 0,	DATA1,			0x4340,		"MUL"		},	/* multiply */
-{ 0,	DATA1,			0xB240,		"UXTH"		},	/* unsigned extend */ /* ARMv6 */
+{ 0,	DATA1,			0xB280,		"UXTH"		},	/* unsigned extend */ /* ARMv6 */
 { 0,	DATA1,			0xB2C0,		"UXTB"		},	/* unsigned extend */ /* ARMv6 */
 
 { 0,	BREXCH,			0x4700,		"BX"		},
@@ -94,7 +94,7 @@
 { 0,	BRANCH,			0xD300,		"BCC"		},
 { 0,	BRANCH,			0xD400,		"BMI"		},
 { 0,	BRANCH,			0xD500,		"BPL"		},
-{ 0,	BRANCH,			0xD6A0,		"BVS"		},
+{ 0,	BRANCH,			0xD600,		"BVS"		},
 { 0,	BRANCH,			0xD700,		"BVC"		},
 { 0,	BRANCH,			0xD800,		"BHI"		},
 { 0,	BRANCH,			0xD900,		"BLS"		},	/* less or same */
@@ -123,7 +123,7 @@
 { 0,	SWI,			0xDF00,		"SWI"		},
 { 0,	SVC,			0xDF00,		"SVC"		},
 
-{ 0,	SVC,			0xBF00,		"BKPT"		},	/* ARMv5T */
+{ 0,	SVC,			0xBE00,		"BKPT"		},	/* ARMv5T */
 { 0,	CBNZ,			0xB900,		"CBNZ"		},	/* ARMv6T2, except ARMv6-M */
 { 0,	CBNZ,			0xB100,		"CBZ"		},	/* ARMv6T2, except ARMv6-M */
 
@@ -162,8 +162,8 @@
 { 0,	PSR,			0x0000,		"SCTLR"		},	/* CP15 register */ /* ARMv6M */
 
 /* 1 0 1 1  1 1 1 1  firstcond(3) mask(5) */
-{ 0,	IT,			0x4,		"IT"		},	/* ARMv6T2 */
-{ 0,	IT,			0x2,		"ITT"		},	/* ARMv6T2, except ARMV6-M */
+{ 0,	IT,			0x8,		"IT"		},	/* ARMv6T2 */
+{ 0,	IT,			0x4,		"ITT"		},	/* ARMv6T2, except ARMV6-M */
 { 0,	IT,			0xC,		"ITE"		},	/* ARMv6T2, except ARMV6-M */
 { 0,	IT,			0x2,		"ITTT"		},	/* ARMv6T2, except ARMV6-M */
 { 0,	IT,			0xA,		"ITET"		},	/* ARMv6T2, except ARMV6-M */

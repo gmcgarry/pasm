@@ -158,6 +158,55 @@ else
 	PASS=$((PASS + 1))
 fi
 
+# Scanner binary suffix & 8051 XCHD / register alias fixes
+check_bin 8051  "scanner-xchd" "mov a, #10000000b
+mov a, #00001000b
+xchd a, @r1" "74807408d7"
+
+# 8080 HEXPREFIX '$' and ASC_DOT '$'
+check_bin 8080  "hex-dot" "mvi a, \$ff
+jmp \$" "3effc30200"
+
+# AVR BITSET, BITLOAD, CBR (~K), MULS, BINPREFIX '%'
+check_bin avr   "fixes" "bset 2
+cbr r16, 0x0f
+muls r16, r17
+ldi r16, %10100101" "2894007f010205ea"
+
+# MSP430 emulated Format-I CLR &abs, &0, and >=0x8000 flash
+check_bin msp430 "fixes" ".sect .text
+.org 0xc000
+clr &0x0200
+mov &0, r4" "8243000214420000"
+
+# STM8 signed branches, sra/sraw, swap, tnz, wfe
+check_bin stm8  "fixes" ".sect .text
+lbl:
+jrsge lbl
+sra a
+swap a
+tnz a
+wfe" "2cfe474e4d728f"
+
+# RISC-V x7, sub, li sign-ext compensation (+0x800)
+check_bin riscv "fixes" ".sect .text
+sub x7, x1, x2
+li x7, 0x800" "b3832040b713000093830380"
+
+# Thumb UXTH, BKPT, IT EQ
+check_bin thumb "fixes" ".sect .text
+uxth r0, r1
+bkpt #1
+it eq" "88b201be08bf"
+
+# Xtensa MOVI negative 12-bit immediate
+check_bin xtensa "movi-neg" ".sect .text
+movi a2, -1" "22afff"
+
+# Z8 (SAM88RC) big-endian CALL (0xF6) and unconditional JP (0x8D)
+check_bin z8    "fixes" "call 0x1234
+jp 0x5678" "f612348d5678"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"

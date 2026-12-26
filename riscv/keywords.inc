@@ -7,7 +7,7 @@
 { 0,	REG,		4,			"x4"	},
 { 0,	REG,		5,			"x5"	},
 { 0,	REG,		6,			"x6"	},
-{ 0,	REG,		8,			"x7"	},
+{ 0,	REG,		7,			"x7"	},
 { 0,	REG,		8,			"x8"	},
 { 0,	REG,		9,			"x9"	},
 { 0,	REG,		10,			"x10"	},
@@ -84,7 +84,7 @@
 { 0,	CSR,		0x300,			"mstatus"	},
 { 0,	CSR,		0x301,			"misa"	},
 { 0,	CSR,		0x302,			"medeleg"	},
-{ 0,	CSR,		0x302,			"mideleg"	},
+{ 0,	CSR,		0x303,			"mideleg"	},
 { 0,	CSR,		0x304,			"mie"	},
 { 0,	CSR,		0x305,			"mtvec"	},
 { 0,	CSR,		0x320,			"mcountinhibit"	},
@@ -112,13 +112,13 @@
 
 /* op rd, rs1, rs2 */
 { 0,	RTYPE,		rtype(0x00,0,0,0,0,0x33),	"add"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x10,0,0,0,0,0x33),	"sub"	},	/* DONE */
+{ 0,	RTYPE,		rtype(0x20,0,0,0,0,0x33),	"sub"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,1,0,0x33),	"sll"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,2,0,0x33),	"slt"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,3,0,0x33),	"sltu"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,4,0,0x33),	"xor"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,5,0,0x33),	"srl"	},	/* DONE */
-{ 0,	RTYPE,		rtype(0x10,0,0,5,0,0x33),	"sra"	},	/* DONE */
+{ 0,	RTYPE,		rtype(0x20,0,0,5,0,0x33),	"sra"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,6,0,0x33),	"or"	},	/* DONE */
 { 0,	RTYPE,		rtype(0x00,0,0,7,0,0x33),	"and"	},	/* DONE */
 
@@ -233,7 +233,7 @@
 { 0,	RTYPE,		rtype((0x01<<2)|3,0,0,2,0,0x2F),	"amoswap"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x00<<2)|3,0,0,2,0,0x2F),	"amoadd"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x0C<<2)|3,0,0,2,0,0x2F),	"amoand"	},	/* DONE */
-{ 0,	RTYPE,		rtype((0x0A<<2)|3,0,0,2,0,0x2F),	"amoor"	},	/* DONE */
+{ 0,	RTYPE,		rtype((0x08<<2)|3,0,0,2,0,0x2F),	"amoor"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x04<<2)|3,0,0,2,0,0x2F),	"amoxor"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x10<<2)|3,0,0,2,0,0x2F),	"amomin"	},	/* DONE */
 { 0,	RTYPE,		rtype((0x14<<2)|3,0,0,2,0,0x2F),	"amomax"	},	/* DONE */
@@ -265,4 +265,4 @@
 /* op rd, rs */
 { 0,	LOGICOP,	itype(0x000,0,0,0,0x13),	"mv"	},	/* DONE */
 { 0,	LOGICOP,	itype(0xFFF,0,4,0,0x13),	"not"	},	/* DONE */
-{ 0,	NEG,		rtype(0x10,0,0,0,0,0x33),	"neg"	},	/* DONE */
+{ 0,	NEG,		rtype(0x20,0,0,0,0,0x33),	"neg"	},	/* DONE */

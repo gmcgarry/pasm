@@ -8,8 +8,17 @@ operation
 
 	| UTYPE REG ',' imm21			{ emit4($1|RD($2)|IMM20U($4.val)); }
 
-	| LI REG ',' expr			{ emit4(0x37|RD($2)|($4.val&0xFFFFF000)); emit4(0x13|RD($2)|RS1($2)|IMM12I($4.val&0xFFF)); }
-	| LA REG ',' expr			{ emit4(0x17|RD($2)|($4.val&0xFFFFF000)); emit4(0x13|RD($2)|RS1($2)|IMM12I($4.val&0xFFF)); }
+	| LI REG ',' expr			{
+							int32_t hi = ($4.val + 0x800) & 0xFFFFF000;
+							emit4(0x37|RD($2)|hi);
+							emit4(0x13|RD($2)|RS1($2)|IMM12I($4.val&0xFFF));
+						}
+	| LA REG ',' expr			{
+							int32_t off = $4.val - DOTVAL;
+							int32_t hi = (off + 0x800) & 0xFFFFF000;
+							emit4(0x17|RD($2)|hi);
+							emit4(0x13|RD($2)|RS1($2)|IMM12I(off&0xFFF));
+						}
 	| CSR REG				{ /* csrrs($2, $2, x0) */ }
 
 	| IMPLICIT				{ emit4($1); }

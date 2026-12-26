@@ -116,14 +116,6 @@ data(ADDR_T opc, long ins, ADDR_T val, short typ)
 		return;
 	}
 
-/* Do a bit of optimisation here, since the backend might produce instructions
-   of the type    MOV R0, R0, #0.   We can ignore these. */
-
-	if (((opc == ADD) || (opc == SUB)) && (val == 0)) {	/* ADD or SUB 0 ? */
-		if (PASS_RELO && (ins & 0x000F0000) == ((ins & 0x0000F000) << 4)) /* Same reg ? */
-			return;		/* Don't emit anything */
-	}
-
 /* No optimisation, so carry on ... */
 
 	ins |= 0x02000000;	/* The argument is an immediate value */

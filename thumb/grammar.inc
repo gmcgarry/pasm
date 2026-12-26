@@ -96,7 +96,7 @@ operation
 	| SWI absexp				{ emit2($1|BITS($2,8,0)); }
 	| IT					{ emit2(0xBF08); }
 	| IT COND				{
-							int opc = 0xBF00|BITS($2&0xe,4,4);
+							int opc = 0xBF00|BITS($2,4,4);
 							int mask = 0x1;
 							int v = $2&mask;
 							while (($1&mask) == 0) {
@@ -111,6 +111,7 @@ operation
 								mask <<= 1;
 								v <<= 1;
 							}
+							emit2(opc);
 						}
 
 	| MSR PSR ',' REG			{ ISA(ARMv6M); if ($1&0x8000) ISA(ARMv6M); emit2(0xF380|BITS($2>>15,1,4)|BITS($4,4,0)); emit2(0x8800|BITS($2,8,0)); }
@@ -135,7 +136,7 @@ format_03
 format_04
 	: REG ',' REG				{ $$ = BITS($3,3,3)|BITS($1,3,0); }
 #ifdef COMPAT_GAS
-	| REG ',' REG ',' zero			{ $$ = BITS($5,3,3)|BITS($1,3,0); }
+	| REG ',' REG ',' zero			{ $$ = BITS($3,3,3)|BITS($1,3,0); }
 	| REG ',' REG ',' REG			{ $$ = BITS($5,3,3)|BITS($1,3,0); if ($1 != $3) serror("bad operands"); }
 #endif
 	;
@@ -170,11 +171,11 @@ format_05
 format_05b
 #ifdef COMPAT_GAS
 	: format_05 optimm			{ $$ = $1; if ($2 != 0) serror("bad syntax"); }
-	| REGHI ',' format_05			{ $$ = $1; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| SP ',' format_05			{ $$ = $1; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| LR ',' format_05			{ $$ = $1; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| PC ',' format_05			{ $$ = $1; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
-	| REG ',' format_05			{ $$ = $1; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
+	| REGHI ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
+	| SP ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
+	| LR ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
+	| PC ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
+	| REG ',' format_05			{ $$ = $3; if ($1 != (BITS($3>>7,1,3)|BITS($3,3,0))) serror("bad syntax"); }
 #else
 	: format_05				{ $$ = $1; }
 #endif
@@ -185,7 +186,7 @@ format_06
 							ADDR_T addr = add_literal($4.val);
 							if (pass == PASS_3 && (addr&3))
 								serror("bad alignment");
-							ADDR_T offset = addr - DOTVAL;
+							ADDR_T offset = addr - ((DOTVAL + 4) & ~3);
 							$$ = BITS($1,3,8)|BITS(offset>>2,8,0);
 						}
 	;

@@ -192,7 +192,7 @@
 
 { 0,	FORMAT_RRI8_TSIx4,	0x00B002,	"l32ai" }, 	/* iiBst2	at,as,4*(0..255)*/
 { 0,	FORMAT_RRI8_TSIx4,	0x00F002,	"s32ri" },	/* iifst2	at,as,4*(0..255) */
-{ 0,	FORMAT_RRI8_TSIx2,	0x00E002,	"s32c1i" },	/* iiEst2	at,as,4*(0..255)*/
+{ 0,	FORMAT_RRI8_TSIx4,	0x00E002,	"s32c1i" },	/* iiEst2	at,as,4*(0..255)*/
 
 { 0,	FORMAT_RRR_MS,		0x900004,	"lddec" },	/* 90(0|w)s04	mw,as		*/
 { 0,	FORMAT_RRR_MS,		0x800004,	"ldinc" },	/* 80(0|w)s04	mw,as		*/
@@ -234,7 +234,7 @@
 
 { 0,	FORMAT_RRR_RST,		0x1B0000,	"un.s" },	/* 1Brst0	br,fs,ft	*/ 
 { 0,	FORMAT_RRR_RST,		0x2B0000,	"oeq.s" },	/* 2Brst0	br,fs,ft	*/
-{ 0,	FORMAT_RRR_RST,		0x3D0000,	"ueq.s" },	/* 3Drst0	br,fs,ft	*/
+{ 0,	FORMAT_RRR_RST,		0x3B0000,	"ueq.s" },	/* 3Drst0	br,fs,ft	*/
 { 0,	FORMAT_RRR_RST,		0x5B0000,	"ult.s" },	/* 5Brst0	br,fs,ft	*/
 { 0,	FORMAT_RRR_RST,		0x6B0000,	"ole.s" },	/* 6Brst0	br,fs,ft	*/
 { 0,	FORMAT_RRR_RST,		0x7B0000,	"ule.s" },	/* 7Brst0	br,fs,ft	*/

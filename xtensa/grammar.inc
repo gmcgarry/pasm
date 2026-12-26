@@ -47,7 +47,7 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RRR_RT		REG ',' REG		{ $$ = encodeRRR($1, $2, 0, $4); }			/* __r_t_ */
 	| FORMAT_RRR_RST	REG ',' REG ',' REG	{ $$ = encodeRRR($1, $2, $4, $6); }			/* __rst_ */
 	| FORMAT_RSR		REG ',' SREG 		{ $$ = encodeRRR($1, $2, $2, $4); }			/* __sst_ */
-	| FORMAT_RRI8_TI	REG ',' imm12		{ $$ = encodeRRR($1, 0, ($4>>16)&0xf, $2) | (($4&0xff)<< 16); }		/* ii_xt_ */
+	| FORMAT_RRI8_TI	REG ',' imm12		{ $$ = encodeRRR($1, 0, ($4>>8)&0xf, $2) | (($4&0xff)<< 16); }		/* ii_xt_ */
 	/* this rule is only used for branches */
 	| FORMAT_BRI12_SI	REG ',' expr		{
 				int rel  = $4.val - (DOTVAL + 4);
@@ -68,25 +68,24 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 			int rel;
 			if (use_litbase) {
 				item_t *ip = item_search(".litbase");
- 				rel = $4.val + 4 - ip->i_valu;
+				rel = ($4.val - ip->i_valu) >> 2;
 			} else {
-				rel = ($4.val - DOTVAL) >> 2;
+				rel = ($4.val - ((DOTVAL + 3) & ~3)) >> 2;
 			}
-			printf("L32R (): %lx %lx rel=%x\n", $4.val, DOTVAL, rel);
 			$$ = encodeRRR($1, 0, 0, $2) | ((rel&0x00ff) << 8) | ((rel&0xff00) << 8);
 		 }	/* iiiit_ */
 		
-	| FORMAT_RRR_SI		REG ',' imm8		{ $$ = encodeRRR($1, 0, $2, 0) | ($4 << 16); }		/* ii_s__ */
+	| FORMAT_RRR_SI		REG ',' rel8		{ $$ = encodeRRR($1, 0, $2, 0) | ($4 << 16); }		/* ii_s__ */
 	| FORMAT_RRI8_TSIx2	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $4, $2) | (($6 / 2) << 16); }	/* ii_st_ */
 
 	| FORMAT_RRI8_TSIx4	REG ',' REG ',' imm8_x4	{ $$ = encodeRRR($1, 0, $4, $2) | ($6 << 16); }		/* ii2xt2 */
 	| FORMAT_RRI8_TSI	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $4, $2) | ($6 << 16); }		/* ii_st_ */
 	| FORMAT_BRI8_RSI	REG ',' b4const ',' rel8	{ $$ = encodeRRR($1, $4, $2, 0) | ($6 << 16); }	/* iirs__ */
 
-	| FORMAT_RRI8_STI	REG ',' REG ',' imm8	{ $$ = encodeRRR($1, 0, $2, $4) | ($6 << 16); }		/* ii_st_ */
+	| FORMAT_RRI8_STI	REG ',' REG ',' rel8	{ $$ = encodeRRR($1, 0, $2, $4) | ($6 << 16); }		/* ii_st_ */
 	| FORMAT_RRR_STmm	REG ',' REG ',' imm5 ',' imm4_p1	{ $$ = encodeRRR($1, $2, $6&0xf, $4) | (($6&0x10)<<12) | ($8<<20); }	/* o_rst_ */
 
-	| FORMAT_RRI8_ST5I	REG ',' imm5 ',' imm8	{ $$ =encodeRRR($1, $4>>4, $2, $4) | ($6  << 16); }	/* ii(E,F)st7 */
+	| FORMAT_RRI8_ST5I	REG ',' imm5 ',' rel8	{ $$ = encodeRRR($1, $4>>4, $2, $4&0xf) | ($6 << 16); }	/* ii(E,F)st7 */
 
 	| FORMAT_BRI12		REG ',' imm12_x8	{ $$ = encodeRRR($1, $4>>8, $2, 0) | (($4 & 0xff) << 16); }	/* iixs__ */
 	| FORMAT_RRI8_TSIx256	REG ',' REG ',' imm8_x256	{ $$ = encodeRRR($1, 0, $4, $2) | ($6 << 16); }	/* ii_st_ */

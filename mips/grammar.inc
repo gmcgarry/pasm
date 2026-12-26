@@ -36,8 +36,8 @@ operation
 	| OP_EHB					{ emit4($1); }
 	| OP_EI gpr					{ emit4($1 | (($2 & 0x1f) << 16)); }
 	| OP_EI					{ emit4($1); }
-	| OP_EXT gpr ',' gpr ',' extmsblsb					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21)); }
-	| OP_INS gpr ',' gpr ',' insmsblsb					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21)); }
+	| OP_EXT gpr ',' gpr ',' extmsblsb					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21) | ($6 << 6)); }
+	| OP_INS gpr ',' gpr ',' insmsblsb					{ emit4($1 | (($2 & 0x1f) << 16) | (($4 & 0x1f) << 21) | ($6 << 6)); }
 	| OP_J abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JAL abs26					{ emit4($1 | (($2 & 0x3ffffff) << 0)); }
 	| OP_JALR gpr ',' gpr					{ emit4($1 | (($2 & 0x1f) << 11) | (($4 & 0x1f) << 21)); }
@@ -372,7 +372,7 @@ offset16
 	: expr
 	{
 		int dist = $1.val - DOTVAL - 4;
-		fit(fitx(dist, 18));
+		fit(fitx(dist + 0x20000, 18));
 
 		if (dist & 0x3)
 			serror("jump targets must be 4-aligned");
