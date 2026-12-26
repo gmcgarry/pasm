@@ -48,6 +48,11 @@
 	{ 0,	PSEUDOOP_USE16,	0,		".code16" },
 	{ 0,	PSEUDOOP_USE32,	0,		".code32" },
 	{ 0,	PSEUDOOP_USE64,	0,		".code64" },
+	{ 0,	GOTPCREL,	0,		"@GOTPCREL" },
+	{ 0,	MOVABS,		0,		"movabs" },
+	{ 0,	MOVABS,		0,		"movabsq" },
+	{ 0,	ENDBR,		0xFA,		"endbr64" },
+	{ 0,	ENDBR,		0xFB,		"endbr32" },
 
 	{ 0,	R16,		0,		"%ax" },
 	{ 0,	R16,		1,		"%cx" },

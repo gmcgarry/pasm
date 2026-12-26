@@ -86,6 +86,7 @@ struct operand {
 	int	base_hi;	/* REX.B for memory base register (r8..r15) */
 	int	index_hi;	/* REX.X for memory index register (r8..r15) */
 	int	rip_rel;	/* 1 if expr(%rip) */
+	int	got_rel;	/* 1 if expr@GOTPCREL(%rip) */
 	expr_t	exp;
 };
 

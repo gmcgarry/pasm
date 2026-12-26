@@ -41,6 +41,9 @@
 %token PSEUDOOP_USE16
 %token PSEUDOOP_USE32
 %token PSEUDOOP_USE64
+%token GOTPCREL
+%token MOVABS
+%token <y_word> ENDBR
 
 %token <y_word> ATOGGLE OTOGGLE
 

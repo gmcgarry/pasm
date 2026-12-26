@@ -89,6 +89,8 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 	case A64_RELO_ADD_LO12: return R_AARCH64_ADD_ABS_LO12_NC;
 	case A64_RELO_LD_LIT19: return R_AARCH64_LD_PREL_LO19;
 	case A64_RELO_LDST128:  return R_AARCH64_LDST128_ABS_LO12_NC;
+	case A64_RELO_GOT_PAGE: return R_AARCH64_ADR_GOT_PAGE;
+	case A64_RELO_GOT_LO12: return R_AARCH64_LD64_GOT_LO12_NC;
 	case A64_RELO_LDST_LO12:
 		if (size == 1) return R_AARCH64_LDST8_ABS_LO12_NC;
 		if (size == 2) return R_AARCH64_LDST16_ABS_LO12_NC;
@@ -598,7 +600,8 @@ emit_adr(int is_page, int rd, expr_t target, int mod)
 #ifdef OBJECT_FORMAT
 	if (obj_is_active()) {
 		if (is_page && (target.typ & S_SCTMASK) != S_ABS) {
-			newrelo_addend(target.typ, RELO4 | A64_RELO_ADRP21, (int64_t)target.val);
+			int rtag = (mod == MOD_GOTPAGE) ? A64_RELO_GOT_PAGE : A64_RELO_ADRP21;
+			newrelo_addend(target.typ, RELO4 | rtag, (int64_t)target.val);
 			imm = 0;
 			goto emit;
 		}
@@ -673,7 +676,8 @@ emit_ldst(int flags, int rt, const struct a64_mem *m)
 		if (m->mod == MOD_PAGEOFF || m->mod == MOD_GOTPAGEOFF) {
 #ifdef OBJECT_FORMAT
 			if (obj_is_active() && (m->exp.typ & S_SCTMASK) != S_ABS) {
-				newrelo_addend(m->exp.typ, (int)scale | A64_RELO_LDST_LO12, (int64_t)m->exp.val);
+				int rtag = (m->mod == MOD_GOTPAGEOFF) ? (RELO4 | A64_RELO_GOT_LO12) : ((int)scale | A64_RELO_LDST_LO12);
+				newrelo_addend(m->exp.typ, rtag, (int64_t)m->exp.val);
 				off = 0;
 			} else
 #endif

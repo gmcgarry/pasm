@@ -24,12 +24,14 @@
 { 0,	PSEUDOOP_BUILDVER,	0,	".build_version" },
 { 0,	PSEUDOOP_PRIVATE_EXTERN,0,	".private_extern" },
 
-/* Apple Mach-O (@PAGE/@PAGEOFF) and ELF (:lo12:) relocation modifiers */
+/* Apple Mach-O (@PAGE/@PAGEOFF) and ELF (:lo12:/:got:/:got_lo12:) relocation modifiers */
 { 0,	RELOC_MOD,	MOD_PAGE,	"page"		},
 { 0,	RELOC_MOD,	MOD_PAGEOFF,	"pageoff"	},
 { 0,	RELOC_MOD,	MOD_PAGEOFF,	"lo12"		},
 { 0,	RELOC_MOD,	MOD_GOTPAGE,	"gotpage"	},
+{ 0,	RELOC_MOD,	MOD_GOTPAGE,	"got"		},
 { 0,	RELOC_MOD,	MOD_GOTPAGEOFF,	"gotpageoff"	},
+{ 0,	RELOC_MOD,	MOD_GOTPAGEOFF,	"got_lo12"	},
 
 /* 64-bit general purpose registers */
 { 0,	XREG,	0  | REG_64,	"x0"	},

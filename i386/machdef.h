@@ -48,7 +48,7 @@
 #define ALIGNWORD	1
 #define ALIGNSECT	1
 
-#define IGNORECASE	1
+#define IGNORECASE_KEYWORDS
 
 /* ========== Machine independent type declarations ========== */
 

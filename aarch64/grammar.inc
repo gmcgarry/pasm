@@ -22,11 +22,11 @@ operation
 		{
 			switch_named_sect(".const", 0, NULL);
 		}
-	| PSEUDOOP_SECTION IDENT ',' IDENT
+	| PSEUDOOP_SECTION sectident ',' IDENT
 		{ ignore_ident($2); newsect($4, 0, NULL); }
-	| PSEUDOOP_SECTION IDENT ',' IDENT ',' IDENT
+	| PSEUDOOP_SECTION sectident ',' IDENT ',' IDENT
 		{ ignore_ident($2); ignore_ident($6); newsect($4, 0, NULL); }
-	| PSEUDOOP_SECTION IDENT ',' IDENT ',' IDENT ',' IDENT
+	| PSEUDOOP_SECTION sectident ',' IDENT ',' IDENT ',' IDENT
 		{ ignore_ident($2); ignore_ident($6); ignore_ident($8); newsect($4, 0, NULL); }
 	| PSEUDOOP_SUBSECTIONS
 		{ }
@@ -194,6 +194,8 @@ operation
 		{ emit_adr($1, $2, $4, MOD_NONE); }
 	| ADROP XREG ',' expr '@' RELOC_MOD
 		{ emit_adr($1, $2, $4, $6); }
+	| ADROP XREG ',' ':' RELOC_MOD ':' expr
+		{ emit_adr($1, $2, $7, $5); }
 
 	/* Loads & Stores */
 	| LDSTOP gpr ',' mem

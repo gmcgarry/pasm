@@ -122,6 +122,14 @@ oper	: NOOP_1			{ emit1($1); }
 	| BSWAP R32X			{ if (use32 != 2) serror("bad register"); emit1(0x41); emit1(0x0F); emit1($1 | ($2 & 7)); }
 	| BSWAP R64			{ if (use32 != 2) serror("bad register"); emit1(0x48 | (($2 & 8) ? 1 : 0)); emit1(0x0F); emit1($1 | ($2 & 7)); }
 	| EXTOPBW ea_ea			{ regsize($1); if (!is_reg(reg_2)) serror("register error"); emit_prefixes($1, reg_2, &op_1, 0); emit1(0x0F); emit1($1 & OP_MASK); ea_1((reg_2 & 7) << 3); }
+	| MOVABS '$' expr ',' R64
+	  {
+		if (use32 != 2) serror("movabsq requires 64-bit mode");
+		emit1(0x48 | (($5 & 8) ? 1 : 0));
+		emit1(0xB8 | ($5 & 7));
+		emit_reloc_val($3, RELO8, 8, 0);
+	  }
+	| ENDBR				{ emit1(0xF3); emit1(0x0F); emit1(0x1E); emit1($1); }
 	;
 
 st_i	: ST '(' absexp ')'		{ if (!fit3($3)) { serror("illegal index in FP stack"); } $$ = $3; }
@@ -129,7 +137,7 @@ st_i	: ST '(' absexp ')'		{ if (!fit3($3)) { serror("illegal index in FP stack")
 
 mem	: expr optPLT
 	  {
-		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 0;
+		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 0; op_2.got_rel = 0;
 		exp_2 = $1;
 		RELOMOVE(rel_2, relonami);
 		if (use32 == 2) {
@@ -139,13 +147,21 @@ mem	: expr optPLT
 			reg_2 = (address_long ? 05 : 06); mod_2 = 0; rm_2 = 05; sib_2 = 0;
 		}
 	  }
-	| bases				{ exp_2.val = 0; exp_2.typ = S_ABS; indexed(); }
-	| expr bases			{ exp_2 = $1; indexed(); RELOMOVE(rel_2, relonami); }
+	| bases				{ exp_2.val = 0; exp_2.typ = S_ABS; op_2.got_rel = 0; indexed(); }
+	| expr bases			{ exp_2 = $1; op_2.got_rel = 0; indexed(); RELOMOVE(rel_2, relonami); }
 	| expr '(' RIP ')'
 	  {
 		if (use32 != 2) serror("bad register");
 		reg_2 = 5; mod_2 = 0; rm_2 = 05; sib_2 = 0;
-		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 1;
+		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 1; op_2.got_rel = 0;
+		exp_2 = $1;
+		RELOMOVE(rel_2, relonami);
+	  }
+	| expr GOTPCREL '(' RIP ')'
+	  {
+		if (use32 != 2) serror("bad register");
+		reg_2 = 5; mod_2 = 0; rm_2 = 05; sib_2 = 0;
+		base_hi_2 = 0; index_hi_2 = 0; rip_rel_2 = 1; op_2.got_rel = 1;
 		exp_2 = $1;
 		RELOMOVE(rel_2, relonami);
 	  }

@@ -216,8 +216,11 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 	(void)addend;
 	if (use32 == 2) {
 		if (is_pcrel) {
-			if (size == 4)
+			if (size == 4) {
+				if (reltype & RELGOT)
+					return R_X86_64_GOTPCREL;
 				return (reltype & RELPLT) ? R_X86_64_PLT32 : R_X86_64_PC32;
+			}
 			if (size == 2)
 				return R_X86_64_PC16;
 			if (size == 1)
@@ -287,7 +290,7 @@ ea_1_imm(int param, int imm_bytes)
 	if ((mod_1 == 0 && (reg_1 & 07) == 5) || mod_1 == 2) {
 		RELOMOVE(relonami, rel_1);
 		if (rip_rel_1)
-			emit_reloc_val(exp_1, RELO4 | RELPC, 4, imm_bytes);
+			emit_reloc_val(exp_1, RELO4 | RELPC | (op_1.got_rel ? RELGOT : 0), 4, imm_bytes);
 		else
 			emit_reloc_val(exp_1, RELO4, 4, 0);
 	} else if (mod_1 == 1) {

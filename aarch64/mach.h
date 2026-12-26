@@ -59,6 +59,8 @@
 #define A64_RELO_LDST_LO12	(8 << 4)
 #define A64_RELO_LD_LIT19	(9 << 4)
 #define A64_RELO_LDST128	(10 << 4)
+#define A64_RELO_GOT_PAGE	(11 << 4)
+#define A64_RELO_GOT_LO12	(12 << 4)
 
 /* Apple Mach-O / ELF relocation modifier tags */
 #define MOD_NONE	0
