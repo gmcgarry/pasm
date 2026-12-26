@@ -99,7 +99,6 @@ static void parse(const char *);
 static void pass_23(int);
 static void commfinish(void);
 
-extern item_t *hashtab[H_TOTAL];
 
 const char *aoutpath = "a.out";
 

@@ -289,6 +289,11 @@ delay:
 MOV #DELAY, r4
 jmp delay" "34403412fd3f"
 
+check_bin aarch64 "text-data-const" ".data
+.const
+.text
+nop" "1f2003d5"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"

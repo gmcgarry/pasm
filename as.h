@@ -320,6 +320,7 @@ extern short	DOTSCT;
 #define FB_FORW         (3*FB_SIZE)
 
 extern item_t	*fb_ptr[4*FB_SIZE];
+extern item_t	*hashtab[H_TOTAL];
 extern sect_t	sect[SECTMAX];
 extern short	hashindex;
 
