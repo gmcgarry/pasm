@@ -32,7 +32,6 @@ operation
 
 insn16	: FORMAT_RRRN					{ $$ = $1; }
 	| FORMAT_RRRN_RST	REG ',' REG ',' REG	{ $$ = encodeRRRN($1, $2, $4, $6); }
-	| FORMAT_RRRN_S		REG			{ $$ = encodeRRRN($1, 0, $2, 0); }
 	| FORMAT_RRRN_I4	imm4			{ $$ = encodeRRRN($1, 0, $2, 0); }
 	| FORMAT_RRRN_TS	REG ',' REG		{ $$ = encodeRRRN($1, 0, $4, $2); }			/* _st_ */
 	| FORMAT_RRRN_TSIx4	REG ',' REG ',' absexp	{
@@ -60,6 +59,7 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 	| FORMAT_RRR_I4		imm4			{ $$ = encodeRRR($1, 0, $2, 0); }			/* waiti */
 	| FORMAT_RRR_L		imm4			{ $$ = encodeRRR($1, 0, $2, 0); }			/* rfi */
 	| FORMAT_RRR_TI4	REG ',' imm4		{ $$ = encodeRRR($1, 0, $4, $2); }			/* rsil */
+	| FORMAT_RRR_ST		imm4 ',' imm4		{ $$ = encodeRRR($1, 0, $2, $4); }			/* break */
 	| FORMAT_RRR_RSIp7	REG ',' REG ',' absexp	{
 			if ($6 < 7 || $6 > 22)
 				serror("sext/clamps immediate out of range (7..22)");

@@ -77,6 +77,9 @@ clamps a2, a3, 7        => 00 23 33
 trunc.s a2, f3, 0       => 00 23 9a
 ceil.s a2, f3, 1        => 10 23 ba
 float.s f2, a3, 2       => 20 23 ca
+break 1, 2              => 20 41 00
+all4 b1, b2             => 10 92 00
+bt b2, target\nnop.n\ntarget: => 76 12 01 3d f0
 
 # Negative tests (range & operand errors)
 @error slli a2, a3, 32
