@@ -32,7 +32,7 @@
 #define fit6(z)	(low6(z) == (z))
 #define fit8(z)	(lowb(z) == (z))
 
-#define fitb(x)	fitx((ADDR_T)(x)+0x7F,8)
+#define fitb(x)	fitx((ADDR_T)(x)+0x80,8)
 #define lowb(x)	((ADDR_T)(x) & 0x00FFL)
 
 

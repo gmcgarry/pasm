@@ -34,7 +34,7 @@ operation
 
 	| LD REG ',' imm8		{ emit1($2<<4|0x0C); emit1($4); }
 	| LD REG ',' reg		{ emit1($2<<4|0x08); emit1($4); }
-	| LD REG ',' '@' REG		{ emit1(0xC7); emit1($1<<4|$5); }
+	| LD REG ',' '@' REG		{ emit1(0xC7); emit1($2<<4|$5); }
 	| LD REG ',' '@' direct		{ emit1(0xE5); emit1($5); emit1($2); }
 	| LD REG ',' imm8 '[' REG ']'	{ emit1(0x87); emit1($2<<4|$6); emit1($4); }
 
@@ -45,29 +45,29 @@ operation
 
 	| LD '@' REG ',' imm8		{ emit1(0xD6); emit1($3); emit1($5); }
 	| LD '@' REG ',' REG		{ emit1(0xD7); emit1($3<<4|$5); }
-	| LD '@' REG ',' direct		{ emit1(0xF5); emit1($3); emit1($5); }
+	| LD '@' REG ',' direct		{ emit1(0xF5); emit1($5); emit1($3); }
 
 	| LD '@' direct ',' imm8	{ emit1(0xD6); emit1($3); emit1($5); }
-	| LD '@' direct ',' reg		{ emit1(0xF5); emit1($3); emit1($5); }
+	| LD '@' direct ',' reg		{ emit1(0xF5); emit1($5); emit1($3); }
 
 	| LD imm8 '[' REG ']' ',' REG	{ emit1(0x97); emit1($7<<4|$4); emit1($2); }
 
 	| LDC REG ',' '@' REGW		{ emit1(0xC3); emit1($2<<4|$5); }
 	| LDC REG ',' imm '[' REGW ']'	{
 						if (fitb($4)) {
-							emit1(0xE7); emit1($1<<4|$6); emit1($4);
+							emit1(0xE7); emit1($2<<4|$6); emit1($4);
 						} else {
-							emit1(0xA7); emit1($1<<4|$6); emit2($4);
+							emit1(0xA7); emit1($2<<4|$6); emit2($4);
 						}
 					}
 	| LDC REG ',' directw		{ emit1(0xA7); emit1($2<<4|$1); emit2($4); }
 	| LDC directw ',' REG		{ emit1(0xB7); emit1($4<<4|$1); emit2($2); }
 	| LDC '@' REGW ',' REG		{ emit1(0xD3); emit1($5<<4|$3); }
 	| LDC imm '[' REGW ']' ',' REG	{
-						if (fitb($1)) {
-							emit1(0xE7); emit1($4<<4|$7); emit1($2);
+						if (fitb($2)) {
+							emit1(0xF7); emit1($7<<4|$4); emit1($2);
 						} else {
-							emit1(0xA7); emit1($4<<4|$7); emit2($2);
+							emit1(0xB7); emit1($7<<4|$4); emit2($2);
 						}
 					}
 
@@ -117,9 +117,9 @@ imm	: '#' absexp	{ $$ = $2; }
 address	: expr		{ $$ = $1.val; }
 	;
 
-offset	: expr		{ $$ = $1.val - DOT; fit(fitw($$+32768)); }
+offset	: expr		{ $$ = $1.val - (DOTVAL + 2); fit(fitb($$+128)); }
 	;
 
-optcond	:		{ $$ = 0; }
+optcond	:		{ $$ = 8; }
 	| COND ','	{ $$ = $1; }
 	;

@@ -54,8 +54,8 @@
 #define	fit8(z)		(((ADDR_T)(z) & ~((int)0xFF)) == 0)
 #define	fit16(z)	(((ADDR_T)(z) & ~(0xFFFFL)) == 0)
 
-#define fitw(x)		fitx((ADDR_T)(x)+0x7FFFL,16)
-#define fitb(x)		fitx((ADDR_T)(x)+0x7F,8)
+#define fitw(x)		fitx((ADDR_T)(x)+0x8000L,16)
+#define fitb(x)		fitx((ADDR_T)(x)+0x80,8)
 #define loww(x)		((ADDR_T)(x) & 0xFFFFL)
 #define lowb(x)		((ADDR_T)(x) & 0x00FFL)
 

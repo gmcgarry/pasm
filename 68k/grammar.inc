@@ -399,7 +399,7 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 			}
 	| FMOVE fsize FPCR ',' ea
 			{	check_fsize($2, FSIZE_L);
-				if ((mrg_2&070) == 010 && $3 == 001)
+				if ((mrg_2&070) == 010 && $3 != 001)
 					badoperand();
 				emit2((0170000|co_id|mrg_2));
 				emit2((0120000|($3<<10)));
@@ -460,7 +460,7 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 			}
 	| FMOVEM SIZE fcregs ',' ea
 			{	checksize($2, 4);
-				if ((mrg_2&070) && $3 != 02000)
+				if ((mrg_2&070) == 010 && $3 != 02000)
 					serror("bad addressing category");
 				if ((mrg_2 & 070) == 0 && $3 != 02000 && $3 != 04000 && $3 != 010000)
 					serror("bad addressing category");
@@ -470,7 +470,7 @@ fp_op1	: FMOVE fsize ea ',' FPCR
 			}
 	| FMOVEM SIZE ea ',' fcregs
 			{	checksize($2, 4);
-				if ((mrg_2&070) && $5!= 02000)
+				if ((mrg_2&070) == 010 && $5 != 02000)
 					serror("bad addressing category");
 				if ((mrg_2 & 070) == 0 && $5 != 02000 && $5 != 04000 && $5 != 010000)
 					serror("bad addressing category");

@@ -49,7 +49,15 @@ operation
 							else
 								emit2(ITYPE7(4,$2,off>>2));
 						}
-	| MTCR reg ',' CREG			{ emit2(0xC000|($4&0x3e0)|$2); emit2(0x6420|($4&0x1F)); }
+	| MTCR reg ',' CREG			{
+							if ($1 == 1) {
+								emit2(0xC000|($4&0x3e0)|($4&0x1F));
+								emit2(0x6020|$2);
+							} else {
+								emit2(0xC000|($4&0x3e0)|$2);
+								emit2(0x6420|($4&0x1F));
+							}
+						}
 	| TWOOP reg ',' reg 			{ emit2($1|RTYPE2(0,$2,$4,0)); }
 	| TWOOPI LOREG ',' expr			{ fit(fitx($2,3)); fit(fitx($4.val,8)); emit2($1|ITYPE8_1(0,$2,$4.val)); }
 	| TWOOPIO LOREG ',' expr		{ fit(fitx($2,3)); fit(fitx($4.val-1,8)); emit2($1|ITYPE8_1(0,$2,$4.val-1)); }
@@ -69,7 +77,6 @@ operation
 						}
 	| BIT LOREG ',' expr			{ fit(fitx($4.val, 5)); fit(fitx($2,3)); emit2($1|ITYPE5_3(0,$2,0,$4.val)); }
 	| BITO LOREG ',' expr			{ fit(fitx($4.val-1, 5)); fit(fitx($2,3)); emit2($1|ITYPE5_3(0,$2,0,$4.val-1)); }
-	| TWOOP reg ',' reg			{ emit2($1|RTYPE2(0,$2,$4,0)); }
 	;
 
 offset

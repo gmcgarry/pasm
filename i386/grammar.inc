@@ -98,12 +98,12 @@ oper	: NOOP_1			{ emit1($1); }
 	| XCHG ea_ea			{ opprefix(); xchg($1); }
 	| TEST ea_ea			{ opprefix(); test($1); }
 	| MOV ea_ea			{ opprefix(); mov($1); }
-	| MOV ea_1 ',' RSYSCR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x20); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV ea_1 ',' RSYSDR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x21); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV ea_1 ',' RSYSTR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x24); emit1(0300|($4<<3)|(reg_1&07)); }
-	| MOV RSYSCR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x22); emit1(0300|($2<<3)|$4); }
-	| MOV RSYSDR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x23); emit1(0300|($2<<3)|$4); }
-	| MOV RSYSTR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x26); emit1(0300|($2<<3)|$4); }
+	| MOV ea_1 ',' RSYSCR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x22); emit1(0300|($4<<3)|(reg_1&07)); }
+	| MOV ea_1 ',' RSYSDR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x23); emit1(0300|($4<<3)|(reg_1&07)); }
+	| MOV ea_1 ',' RSYSTR		{ if ($1 != 1 || !(reg_1 & IS_R32)) serror("syntax error"); emit1(0xF); emit1(0x26); emit1(0300|($4<<3)|(reg_1&07)); }
+	| MOV RSYSCR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x20); emit1(0300|($2<<3)|$4); }
+	| MOV RSYSDR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x21); emit1(0300|($2<<3)|$4); }
+	| MOV RSYSTR ',' xreg		{ if ($1 != 1) serror("syntax error"); emit1(0xF); emit1(0x24); emit1(0300|($2<<3)|$4); }
 /* Intel 80[23]87 coprocessor instructions */
 	| FNOOP				{ emit1($1); emit1($1>>8); }
 	| FMEM mem			{ emit1($1); ea_2(($1>>8)&070); }

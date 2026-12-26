@@ -37,7 +37,7 @@
  * PDP 11 keywords,
  */
 
-{ 0,	PSEUDOOP_ZERO,	2,		".blkb" },
+{ 0,	PSEUDOOP_ZERO,	1,		".blkb" },
 { 0,	PSEUDOOP_ZERO,	2,		".blkw" },
 { 0, 	PSEUDOOP_EVEN,	0,		".even" },
 

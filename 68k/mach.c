@@ -530,14 +530,14 @@ branch(int opc, expr_t exp)
 	int sm;
 
 	exp.val -= (DOTVAL + 2);
-	if ((pass == PASS_2) && (exp.val > 0) && ((exp.typ & S_SCTMASK) != DOTSCT))
+	if ((pass == PASS_2) && (exp.val > 0) && ((exp.typ & S_SCTMASK) == DOTSCT))
 		exp.val -= sect[DOTSCT].s_gain;
 	sm = fitb(exp.val);
 	if ((exp.typ & S_SCTMASK) != DOTSCT)
 		sm = 0;
 	if (small(sm,2)) {
 		fit(fitb(exp.val));
-		if (exp.val == 0)
+		if (exp.val == 0 && opc != 060400)
 			emit2(047161);	/* NOP */
 		else
 			emit2(opc | lowb(exp.val));

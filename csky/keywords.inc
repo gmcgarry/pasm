@@ -84,7 +84,7 @@
 { 0,	CREG,		28,		"cr28",		},
 { 0,	CREG,		29,		"cr29",		},
 { 0,	CREG,		30,		"cr30",		},
-{ 0,	CREG,		30,		"cr31",		},
+{ 0,	CREG,		31,		"cr31",		},
 
 /* instructions */
 { 0,	MTCR,		0xc006,		"mtcr"		},	/* 32-bit */
