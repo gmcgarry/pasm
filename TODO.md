@@ -3,7 +3,7 @@
 ## Core / Cross-Target
 
 ### Minimal ELF Backend
-- Implement a minimal ELF object file backend to restore proper multi-section/segment handling and relocations, replacing the previously removed ACK `a.out` and complex ELF work.
+- Implement a minimal relocatable ELF32/ELF64 (`ET_REL`) backend (building on or replacing `elf.c`) supporting `.text`, `.data`, `.rodata`, `.bss`, `.symtab`, `.strtab`, `.shstrtab`, and `.rela.*`/`.rel.*`, verified end-to-end with `pasm-i386 -F elf` + `readelf`/`objdump`/host `ld`.
 - Add 64-bit relocation support (`RELO8` in `as.h` / `reloc.c`) for 64-bit targets (e.g., x86-64 `.quad sym` and `movabsq $sym, %rax`).
 - Add GAS/GCC directive compatibility gated behind ELF/target macros (`COMPAT_ELF` or per-target where appropriate): `.globl`, `.string`, standalone `.text`/`.data`/`.bss`/`.rodata`, `.section name,"flags",@type`, `.type`, `.size`, `.file`, and `.ident`.
 
@@ -97,6 +97,7 @@
 - Remove bogus `ISA(ARMv6)` gate on `ADD format_03`.
 
 ### `xtensa`
+- Rename `m4_n1`/`m4_p1` identifiers to eliminate GNU Bison `suspicious sequence in the output` warnings.
 - Add `b4constu` rule for `bgeui`/`bltui` (currently using signed `b4const`).
 - Fix `FIT(x, b)` macro for both signed and unsigned range checks.
 - Add missing grammar rules for active keywords (`ssai`, `all4`/`all8`/`any4`/`any8`, `bf`/`bt`/`loopgtz`/`loopnez`, `break`, `lddec`/`ldinc`, `ssi`/`ssiu`).
