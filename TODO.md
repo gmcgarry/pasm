@@ -5,14 +5,17 @@
 ### Minimal ELF Backend
 - Implement a minimal ELF object file backend to restore proper multi-section/segment handling and relocations, replacing the previously removed ACK `a.out` and complex ELF work.
 
-### Scanner & Keyword Architecture
-- **Keyword shadowing (`scanner.c`):** `item_insert()` prepends to hash buckets so later entries with the same name silently shadow earlier ones (blocks architectures like `mips` where integer and FP mnemonics share names).
-- **Target-specific literal syntaxes:** Add support for MPASM radix literals (`B'...'`, `H'...'`, `D'...'`, `O'...'`) and configurable default hex radix (e.g., for `pic` MPASM compatibility).
-- **Dotted instruction suffixes (`arm`):** Resolve conflict between `'.'` in `ISALNUM` and ACK-style dotted suffixes (`.EQ`, `.L`, `.S`, `.B`).
+### Scanner, Hooks & Core Cleanup
+- **Keyword shadowing (`scanner.c`):** Consider diagnosing duplicate keyword insertions in `lexinit()` so accidental shadowing is caught immediately.
+- **Default `ISALPHA`/`ISALNUM` in `as.h`:** Provide `#ifndef ISALPHA` / `#ifndef ISALNUM` defaults in `as.h` to reduce boilerplate across target `machdef.h` files.
+- **Decouple target names from core code:**
+  - Move `OUTPUT_FORMAT` defaults out of `main.c` (`#if defined(mach_*)`) into each target's `machdef.h` (with `#ifndef OUTPUT_FORMAT #define OUTPUT_FORMAT "bin"` in `main.c`).
+  - Replace `#if defined(mach_pdp11)` in `out.c` with a capability macro (`#define LISTING_OCTAL` in `pdp11/machdef.h`).
+- **Configurable default hex radix (MPASM):** Support optional hex default radix for `pic` MPASM files (e.g. `test/pic_ex4.asm`).
 - **Case sensitivity vs. `IGNORECASE`:** Review targets where `IGNORECASE` causes case-only symbol collisions (e.g., `msp430` `DELAY` vs `delay:` in `test/msp_blink.asm`).
 
 ### Test Coverage
-- Expand [`tests/smoke.sh`](tests/smoke.sh) to cover all 20 targets (still missing dedicated byte-level tests for `1802`, `6800`, `arm`, `csky`, `mips`).
+- Expand [`tests/smoke.sh`](tests/smoke.sh) to cover all 20 targets (still missing dedicated byte-level tests for `1802`, `6800`, `csky`).
 
 ---
 
@@ -75,9 +78,8 @@
 - Allow `R16` (`%ax`) in `fstsw` and `arpl`, remove stray `printf` in `ebranch()`, fix `saving` (`operand_long` vs `address_long`), and restore `is_expr(reg_1)` guard in `callop()`.
 
 ### `mips`
-- Separate integer vs. FP mnemonics (`ADD`/`SUB`/`MUL`/`DIV`/`MOV`/`MADD`/`MSUB`/`MOVN`/`MOVZ`/`MOVF`/`MOVT`) and 1-op vs. 2-op `JALR` so they don't shadow each other in `keywords.inc`.
-- Replace literal `_DOT_` keywords (`_DOT_S`, `JALR_DOT_HB`, etc.) with real dotted syntax and add the 16 missing `fcond` keywords.
-- Fix `CVT.S.PL`/`CVT.S.PU` (`fd`/`fs` swap), `SDXC1`/`SUXC1`/`SWXC1` (`fs << 11`), `HI16()`/`HA16()` (`>> 16` + distinct `RELO2HI`/`RELO2HISAD`), and `extmsblsb`/`insmsblsb` (`size` range `1..32`).
+- Add the 16 missing `fcond` keywords (`OP__DOT_F` .. `OP__DOT_NGT`) and fix `JALR_DOT_HB` / `JR_DOT_HB` dotted syntax.
+- Fix `HI16()`/`HA16()` (`>> 16` + distinct `RELO2HI`/`RELO2HISAD`) and `extmsblsb`/`insmsblsb` (`size` range `1..32`).
 - Use `small()` for variable-size `OP_LI`.
 
 ### `msp430`

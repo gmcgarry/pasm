@@ -207,6 +207,21 @@ movi a2, -1" "22afff"
 check_bin z8    "fixes" "call 0x1234
 jp 0x5678" "f612348d5678"
 
+# MPASM B'...' / H'...' / D'...' / O'...' radix literals in PIC
+check_format pic hex ":0800000038305A3010300F30" "movlw B'00111000'
+movlw H'5A'
+movlw D'16'
+movlw O'17'"
+
+# ARM dotted suffixes (.EQ, .L)
+check_bin arm   "dotted" ".sect .text
+add.eq r0, r1, r2" "02008100"
+
+# MIPS integer ADD and FP ADD.S (no keyword shadowing)
+check_bin mips  "int-fp" ".sect .text
+add r1, r2, r3
+add.s f0, f2, f4" "2008430000100446"
+
 # Output format checks (Intel HEX and Motorola S-Record)
 check_format avr  hex   ":"  "nop"
 check_format 68k  srec2 "S0" "nop"
