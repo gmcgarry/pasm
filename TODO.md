@@ -31,9 +31,12 @@ Design notes: macro expansion must be character/line level in pass 1 (pass 1 wri
 - Full survey and rationale: see the macro syntax proposal written for this task (survey of GAS, Motorola/vasm, Intel/MASM, MPASM, AVRASM, ca65 and cpp).
 
 ### Driver, Tooling & Infrastructure
-- Decide the fate of untracked local files: `68020/`, `6805/` (looks like a half-started target), `doc/`, `test/`, `stm8/grammar.inc.new`; commit, move, or `.gitignore` them.
+- Extend `--oracle` (and `--fuzz`) in `tests/run_isa.py` to `thumb` (`thumbv7m-none-eabi`) and `mips` (`mips-linux-gnu`) to cross-verify encodings against `clang`.
+- Unlink partial/corrupt output file at `aoutpath` in `stop()` when `nerrors != 0` (e.g. after a `PASS_3` error) once output has been opened.
+- Fix `push_include()` in `pseudo.c` resetting `lineno = 0` so errors on line 1 of an `.include`d file report `line 1` instead of `line 0`.
 
 ### Code Quality & Compiler Strictness
+- Fix latent heap-overflow bug in `symtab.c:new_string()`: `malloc(sizeof(strtab))` allocates pointer size instead of `sizeof(strtab_t)`, and `strncpy(strtab->buf, s, len)` always overwrites offset 0 instead of advancing `p` (will trigger once ELF uses `strtab`).
 - Extend `-Wconversion` beyond core (`CORE_OBJ`, already enabled) to per-target backends (`MACH_OBJ`), and consider an unsigned `word_t` per target where backends compare `unsigned` against `short` in generated `parser.c`.
 
 ---
