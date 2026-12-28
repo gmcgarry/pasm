@@ -143,6 +143,7 @@ void opsize_exp(expr_t exp, int nobyte);
 void adsize_exp(expr_t exp, int relpc);
 void addop(int opc);
 void rolop(int opc);
+void rolop1(int opc);
 void incop(int opc);
 void notop(int opc);
 void callop(int opc);

@@ -65,6 +65,7 @@ oper	: NOOP_1			{ emit1($1); }
 	| BITTEST ea_ea			{ bittestop($1); }
 	| ADDOP ea_ea			{ addop($1); }
 	| ROLOP ea_ea			{ rolop($1); }
+	| ROLOP ea_1			{ rolop1($1); }
 	| INCOP ea_1			{ incop($1); }
 	| NOTOP ea_1			{ notop($1); }
 	| CALLOP ea_1 			{ callop($1 & 0xFFFF); }

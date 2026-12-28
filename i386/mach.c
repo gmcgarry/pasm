@@ -631,6 +631,17 @@ rolop(int opc)
 	}
 }
 
+/* single-operand shift/rotate (GAS): implicit shift by 1 */
+void
+rolop1(int opc)
+{
+	int base = resolve_size1(opc);
+
+	emit_prefixes(opc, -1, &op_1, 0);
+	emit1(0320 | (base & 1));
+	ea_1(base & 070);
+}
+
 void
 incop(int opc)
 {
