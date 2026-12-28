@@ -650,6 +650,25 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+cat << 'EOF' > "$TMPDIR/dseg_sym.s"
+	.text
+	.globl dseg
+	movq dseg(%rip), %rax
+	ret
+	.data
+dseg:
+	.quad 0
+EOF
+if ./pasm-i386 --64 -F elf -o "$TMPDIR/dseg_sym.o" "$TMPDIR/dseg_sym.s" 2>"$TMPDIR/err" && \
+   command -v readelf >/dev/null 2>&1 && \
+   readelf -W -s "$TMPDIR/dseg_sym.o" | grep -q "GLOBAL .* dseg$"; then
+	echo "PASS [i386/elf64-dseg-sym]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [i386/elf64-dseg-sym]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 cat << 'EOF' > "$TMPDIR/elf32.s"
 .text
 .globl f32

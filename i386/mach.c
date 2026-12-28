@@ -34,10 +34,12 @@
  */
 
 #include <assert.h>
+#include <string.h>
 #include <strings.h> /* strcasecmp() */
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 
 #include "y.tab.h"
 
@@ -85,6 +87,29 @@ mflag(const char* str)
 	} else if (strcasecmp(str, "64") == 0) {
 		use32 = address_long = operand_long = 2;
 	}
+}
+
+int
+mach_skip_keyword(const item_t *ip)
+{
+	extern const char *output_format;
+	const char *n = ip->i_name;
+
+	/*
+	 * ACK-style segment override prefix keywords (eseg/cseg/sseg/dseg/
+	 * fseg/gseg) do not exist in GAS/ELF and collide with C symbols.
+	 */
+#ifdef OBJECT_FORMAT
+	if (use32 == 2 || obj_format_exists(output_format)) {
+#else
+	if (use32 == 2) {
+#endif
+		if (strlen(n) == 4 && strcmp(n + 1, "seg") == 0 &&
+		    (n[0] == 'e' || n[0] == 'c' || n[0] == 's' ||
+		     n[0] == 'd' || n[0] == 'f' || n[0] == 'g'))
+			return 1;
+	}
+	return 0;
 }
 
 void

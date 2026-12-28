@@ -153,6 +153,7 @@ void test(int opc);
 void mov(int opc);
 void movsxd(int reg);
 void leaop(int opc, int reg, int is_two_byte);
+int mach_skip_keyword(const item_t *ip);
 void extendop(int opc, int reg);
 void extshft(int opc, int reg);
 void bittestop(int opc);

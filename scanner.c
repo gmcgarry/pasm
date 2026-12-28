@@ -70,6 +70,10 @@ lexinit(void)
 
 	item_t *ip;
 	for (ip = keytab; ip->i_type; ip++) {
+#ifdef MACH_SKIP_KEYWORD
+		if (MACH_SKIP_KEYWORD(ip))
+			continue;
+#endif
 		int h = H_KEY + hash(ip->i_name);
 		item_t *p;
 		for (p = hashtab[h]; p != 0; p = p->i_next) {

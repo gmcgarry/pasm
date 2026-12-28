@@ -42,6 +42,7 @@
 #define	COMPAT_GAS
 #define	COMPAT_ELF
 #define	ALIGN_IS_BYTES	/* .align N is a byte count, as in x86 GAS */
+#define	MACH_SKIP_KEYWORD(ip)	mach_skip_keyword(ip)
 #define	ELF
 
 #define ADDR_T		long
