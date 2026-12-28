@@ -545,6 +545,8 @@ commfinish(void)
 	 */
 	for (cp = commons; cp; cp = cp->c_next) {
 		ip = cp->c_it;
+		if (pass == PASS_1)
+			cp->c_size = (ADDR_T)ip->i_valu;
 		if (!( ip->i_type & S_EXTERN)) {
 			sp = &sect[ip->i_type & S_SCTMASK];
 			if (pass == PASS_1) {
@@ -559,8 +561,6 @@ commfinish(void)
                         }
 #endif
 		}
-		if (pass == PASS_1)
-			cp->c_size = (ADDR_T)ip->i_valu;
 		if (PASS_SYMB) {
 			if (pass != PASS_3 && (ip->i_type & S_EXTERN)) {
 				ip->i_valu = nsymb;

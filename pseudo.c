@@ -234,12 +234,12 @@ newcomm(item_t *ip, ADDR_T val, ADDR_T calign)
 		if (val == 0)
 			serror("bad size");
 		DPRINTF(("declare %s in section %d\n", ip->i_name, DOTSCT));
-		if ((ip->i_type & ~S_EXTERN) == S_UND) {
+		if ((ip->i_type & ~(S_EXTERN | S_WEAK | S_USED)) == S_UND) {
 			--unresolved;
-			ip->i_type = S_COMMON|DOTSCT|(ip->i_type&S_EXTERN);
+			ip->i_type = S_COMMON|DOTSCT|(ip->i_type&(S_EXTERN|S_WEAK|S_USED));
 			ip->i_valu = val;
 			new_common(ip, calign);
-		} else if ((ip->i_type & ~S_USED) == (S_COMMON|DOTSCT|(ip->i_type&S_EXTERN))) {
+		} else if ((ip->i_type & ~S_USED) == (S_COMMON|DOTSCT|(ip->i_type&(S_EXTERN|S_WEAK)))) {
 			if (ip->i_valu < val)
 				ip->i_valu = val;
 		} else
