@@ -41,6 +41,7 @@
 #define	LISTING		/* enable listing facilities */
 #define	COMPAT_GAS
 #define	COMPAT_ELF
+#define	ALIGN_IS_BYTES	/* .align N is a byte count, as in x86 GAS */
 #define	ELF
 
 #define ADDR_T		long

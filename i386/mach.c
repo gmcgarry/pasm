@@ -221,6 +221,8 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 					return R_X86_64_GOTPCREL;
 				return (reltype & RELPLT) ? R_X86_64_PLT32 : R_X86_64_PC32;
 			}
+			if (size == 8)
+				return R_X86_64_PC64;
 			if (size == 2)
 				return R_X86_64_PC16;
 			if (size == 1)

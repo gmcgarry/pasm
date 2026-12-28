@@ -74,6 +74,7 @@ int	dflag;
 #endif
 ADDR_T	relonami = RELO_UNDEF;
 const char *relosymname = NULL;
+long relo_pcsub_line = 0;
 #ifdef THREE_PASS
 int	bflag;
 #endif

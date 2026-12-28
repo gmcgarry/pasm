@@ -27,3 +27,5 @@
 ### 'i386'
 - (done) `cwtl`/`cbtw`/`cwtd`, single-operand shifts (`salq -32(%rbp)`), `l`/`q`/`w` suffixed shift/rotate forms, `movzwl (%rdx,%rax), %eax`.
 - Check Intel vs AT&T/GAS syntax for remaining GAS-only mnemonics against `as --64` (sweep the `gcc -O2` output of a larger corpus).
+- Branch relaxation is not iterated to a fixed point: the `gcc -O2` `parser.s` assembles to a `.text` 20 bytes larger than GNU `as` (a few `jcc rel32` that GAS shortens). Valid code, just not minimal.
+- `sym - local_label` PC-relative differences only become relocations in data directives (`.long`/`.quad`); the `relo_pcsub_line` side-channel would be cleaner carried in `expr_t`.

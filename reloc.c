@@ -88,6 +88,21 @@ void
 emit_reloc_val(expr_t exp, int rflags, int size, int pcrel_adj)
 {
 #ifdef OBJECT_FORMAT
+	if (relo_pcsub_line != 0) {
+		/*
+		 * "sym - local_label" in data: the value is
+		 * S + A - B == S + (A - B + P_off) - P, a PC-relative
+		 * relocation whose addend includes the offset of the field.
+		 */
+		int pcsub = (relo_pcsub_line == lineno) && (rflags & RELSIZE_MASK) >= 4 &&
+		    !(rflags & RELPC) && obj_is_active();
+
+		relo_pcsub_line = 0;
+		if (pcsub) {
+			rflags |= RELPC;
+			pcrel_adj = -(int)(DOTVAL - sect[DOTSCT].s_base) - size;
+		}
+	}
 	if (obj_is_active() && relo_needed(exp.typ, rflags)) {
 		int64_t addend;
 

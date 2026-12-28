@@ -49,6 +49,8 @@
 
 #include "y.tab.h"
 
+extern const char *output_format;
+
 
 
 VALUE_T
@@ -140,6 +142,20 @@ combine(int typ1, int typ2, int op)
 				return typ1;
 			if ((typ1 & S_SCTMASK) == (typ2 & S_SCTMASK) && typ1 != S_UND)
 				return (S_ABS | S_VAR);
+#ifdef OBJECT_FORMAT
+			/*
+			 * sym - label_in_current_section (e.g. a jump table entry
+			 * ".long .L1-.Ltable"): not constant, but expressible as a
+			 * PC-relative relocation against sym.  emit_reloc_val()
+			 * consumes the flag.
+			 */
+			if (obj_format_exists(output_format) && !IS_ABS(typ1) && !IS_VAR(typ1) &&
+			    (typ2 & S_SCTMASK) == DOTSCT && DOTSCT != S_UND &&
+			    !(typ2 & S_EXTERN)) {
+				relo_pcsub_line = lineno;
+				return typ1;
+			}
+#endif
 			break;
 		case '+':
 			if (IS_ABS(typ1))

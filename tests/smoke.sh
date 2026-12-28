@@ -610,6 +610,28 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+cat << 'EOF' > "$TMPDIR/jt.s"
+	.text
+.La:
+	nop
+	.section .rodata
+	.align 8
+.Lt:
+	.long .La-.Lt
+	.long .La-.Lt+4
+	.quad .La-.Lt
+EOF
+if ./pasm-i386 --64 -F elf -o "$TMPDIR/jt.o" "$TMPDIR/jt.s" 2>"$TMPDIR/err" && \
+   command -v readelf >/dev/null 2>&1 && \
+   [ "$(readelf -W -r "$TMPDIR/jt.o" | grep -c 'R_X86_64_PC32.*\.text + [08]$')" = 2 ] && \
+   readelf -W -r "$TMPDIR/jt.o" | grep -q "R_X86_64_PC64.*\.text + 8$"; then
+	echo "PASS [i386/elf64-jumptable-pcsub]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [i386/elf64-jumptable-pcsub]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 cat << 'EOF' > "$TMPDIR/elf32.s"
 .text
 .globl f32

@@ -296,6 +296,7 @@ extern int	dflag;		/* -d option (list mode) */
 #define RELO_UNDEF	0
 extern ADDR_T relonami;
 extern const char *relosymname;
+extern long relo_pcsub_line;	/* line of last "sym - local_label" (PC-relative difference) */
 
 #ifdef THREE_PASS
 extern int	bflag;		/* -b option (no optimizations) */

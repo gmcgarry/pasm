@@ -55,7 +55,11 @@ item_t	keytab[] = {
 	{ 0,	PSEUDOOP_ASCII,		0,		".ascii" },
 	{ 0,	PSEUDOOP_ASCII,		1,		".asciz" },
 	{ 0,	PSEUDOOP_ASCII,		1,		".string" },
-	{ 0,	PSEUDOOP_ALIGN,		0,		".align" },
+#ifdef ALIGN_IS_BYTES
+	{ 0,	PSEUDOOP_ALIGN,		1,		".align" },	/* x86 GAS: byte count */
+#else
+	{ 0,	PSEUDOOP_ALIGN,		0,		".align" },	/* power of two */
+#endif
 #ifdef COMPAT_GAS
 	{ 0,	PSEUDOOP_ALIGN,		0,		".p2align" },
 	{ 0,	PSEUDOOP_ALIGN,		1,		".balign" },
@@ -84,7 +88,6 @@ item_t	keytab[] = {
 	{ 0,	PSEUDOOP_WEAK,		0,		".weak" },
 	{ 0,	PSEUDOOP_SIZE,		0,		".size" },
 	{ 0,	PSEUDOOP_TYPE,		0,		".type" },
-	{ 0,	PSEUDOOP_DATA,		WORDSIZE,	".value" },
 #endif
 #ifdef COMPAT_SDCC
 	{ 0,	PSEUDOOP_DATA,		BYTESIZE,	".db" },
