@@ -95,11 +95,13 @@ setfpu(const char* fpu)
 	warning("ignoring .fpu directive (%s)", fpu);
 }
 
+#define ARM_RELO_BRANCH		0x10000
+
 void
 branch(word_t brtyp, word_t link, expr_t exp)
 {
 	ADDR_T offset;
-	int rflags = RELO4 | RELPC | (((brtyp & 0x01000000U) || link) ? RELPLT : 0);
+	int rflags = ARM_RELO_BRANCH | RELO4 | RELPC | (((brtyp & 0x01000000U) || link) ? RELPLT : 0);
 
 #ifdef OBJECT_FORMAT
 	if (obj_is_active() && relo_needed(exp.typ, rflags)) {
@@ -617,8 +619,11 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 {
 	(void)addend;
 	if (is_pcrel) {
-		if (size == 4)
-			return (reltype & RELPLT) ? R_ARM_CALL : R_ARM_PC24;
+		if (size == 4) {
+			if (reltype & ARM_RELO_BRANCH)
+				return (reltype & RELPLT) ? R_ARM_CALL : R_ARM_PC24;
+			return R_ARM_REL32;
+		}
 	} else {
 		if (size == 4) return R_ARM_ABS32;
 		if (size == 2) return R_ARM_ABS16;

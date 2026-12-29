@@ -152,10 +152,10 @@ mach_elf_info(struct elf_target_info *info)
 int
 mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 {
-	(void)reltype;
 	(void)addend;
 	if (is_pcrel) {
-		if (size == 4) return 20; /* R_XTENSA_SLOT0_OP */
+		if (size == 4)
+			return (reltype & 0x10000) ? 20 : 14; /* R_XTENSA_SLOT0_OP / R_XTENSA_32_PCREL */
 	} else {
 		if (size == 4) return 1; /* R_XTENSA_32 */
 	}

@@ -42,7 +42,9 @@
 #ifdef COMPAT_CCS
 { 0,	PSEUDOOP_CDECLS,	0,		".cdecls"	},
 { 0,	PSEUDOOP_SECT,		0,		".sect"		},
+#ifndef COMPAT_GAS
 { 0,	PSEUDOOP_DATA,		WORDSIZE,	".short"	},
+#endif
 { 0,	PSEUDOOP_EXTERN,	0,		".def"		},
 { 0,	PSEUDOOP_RETAIN,	0,		".retain"	},
 { 0,	PSEUDOOP_RETAIN,	1,		".retainrefs"	},

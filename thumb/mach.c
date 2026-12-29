@@ -181,7 +181,7 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 	(void)addend;
 	if (is_pcrel) {
 		if (size == 4)
-			return (reltype & RELPLT) ? R_ARM_THM_CALL : R_ARM_THM_JUMP24;
+			return (reltype & RELPLT) ? R_ARM_THM_CALL : R_ARM_REL32;
 		if (size == 2)
 			return R_ARM_THM_JUMP11;
 	} else {

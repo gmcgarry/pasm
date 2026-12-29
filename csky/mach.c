@@ -104,6 +104,7 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 	(void)reltype;
 	(void)addend;
 	if (is_pcrel) {
+		if (size == 4) return 5; /* R_CKCORE_PCREL32 */
 		if (size == 2) return 3; /* R_CKCORE_PCREL_IMM11BY2 */
 	} else {
 		if (size == 4) return 1; /* R_CKCORE_ADDR32 */

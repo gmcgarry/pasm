@@ -43,6 +43,7 @@
 #define COMPAT_GAS		/* for PCC */
 #define COMPAT_ELF		/* for PCC */
 #define ELF
+#define ALIGN_IS_BYTES		/* .align N is a byte count, as in m68k GAS */
 #define COMPAT_MOTOROLA
 
 #define	THREE_PASS		/* branch and offset optimization */

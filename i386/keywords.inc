@@ -54,10 +54,6 @@
 	{ 0,	ENDBR,		0xFA,		"endbr64" },
 	{ 0,	ENDBR,		0xFB,		"endbr32" },
 
-#ifdef COMPAT_GAS
-	{ 0,    PSEUDOOP_DATA,          WORDSIZE,       ".value" },
-#endif
-
 	/* Conditional moves (0x0F 0x40..0x4F) */
 #define CMOV_ENTRY(cc, op) \
 	{ 0, CMOVOP, (op), "cmov" cc }, \

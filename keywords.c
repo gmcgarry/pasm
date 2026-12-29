@@ -88,6 +88,12 @@ item_t	keytab[] = {
 	{ 0,	PSEUDOOP_WEAK,		0,		".weak" },
 	{ 0,	PSEUDOOP_SIZE,		0,		".size" },
 	{ 0,	PSEUDOOP_TYPE,		0,		".type" },
+	{ 0,	PSEUDOOP_DATA,		2,		".value" },
+	{ 0,	PSEUDOOP_DATA,		2,		".short" },
+	{ 0,	PSEUDOOP_DATA,		2,		".hword" },
+	{ 0,	PSEUDOOP_DATA,		2,		".2byte" },
+	{ 0,	PSEUDOOP_DATA,		4,		".4byte" },
+	{ 0,	PSEUDOOP_DATA8,		QUADSIZE,	".8byte" },
 #endif
 #ifdef COMPAT_SDCC
 	{ 0,	PSEUDOOP_DATA,		BYTESIZE,	".db" },

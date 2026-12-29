@@ -18,8 +18,6 @@
 
 /* Apple Mach-O / GAS compatibility directives */
 { 0,	PSEUDOOP_CONST,		0,	".const"	},
-{ 0,	PSEUDOOP_DATA,		2,	".short"	},
-{ 0,	PSEUDOOP_DATA,		2,	".hword"	},
 { 0,	PSEUDOOP_SUBSECTIONS,	0,	".subsections_via_symbols" },
 { 0,	PSEUDOOP_BUILDVER,	0,	".build_version" },
 { 0,	PSEUDOOP_PRIVATE_EXTERN,0,	".private_extern" },

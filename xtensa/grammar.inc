@@ -141,8 +141,8 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 
 	| CALLOP		expr			{
 #ifdef OBJECT_FORMAT
-		if (obj_is_active() && relo_needed($2.typ, RELO4 | RELPC)) {
-			newrelo_addend($2.typ, RELO4 | RELPC, (int64_t)$2.val);
+		if (obj_is_active() && relo_needed($2.typ, 0x10000 | RELO4 | RELPC)) {
+			newrelo_addend($2.typ, 0x10000 | RELO4 | RELPC, (int64_t)$2.val);
 			$$ = $1;
 		} else
 #endif
@@ -156,8 +156,8 @@ insn24	: FORMAT_RRR					{ $$ = encodeRRR($1, 0, 0, 0); }			/*_______ */
 
 	| JUMPOP		expr			{
 #ifdef OBJECT_FORMAT
-		if (obj_is_active() && relo_needed($2.typ, RELO4 | RELPC)) {
-			newrelo_addend($2.typ, RELO4 | RELPC, (int64_t)$2.val);
+		if (obj_is_active() && relo_needed($2.typ, 0x10000 | RELO4 | RELPC)) {
+			newrelo_addend($2.typ, 0x10000 | RELO4 | RELPC, (int64_t)$2.val);
 			$$ = $1;
 		} else
 #endif

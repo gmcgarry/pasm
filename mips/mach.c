@@ -36,6 +36,7 @@ mach_elf_reloc(int reltype, int is_pcrel, int size, int64_t *addend)
 {
 	(void)addend;
 	if (is_pcrel) {
+		if (size == 4) return 248; /* R_MIPS_PC32 */
 		if (size == 2) return R_MIPS_PC16;
 	} else {
 		if (size == 4 && (reltype & RELPLT))
