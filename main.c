@@ -215,11 +215,8 @@ main(int argc, char **argv)
 		case 'm':
 #ifdef ELF
 			if (strncmp(p, "x86-used-note=", 14) == 0 ||
-			    strncmp(p, "arch=", 5) == 0 ||
 			    strncmp(p, "tune=", 5) == 0 ||
 			    strncmp(p, "abi=", 4) == 0 ||
-			    strncmp(p, "cpu=", 4) == 0 ||
-			    strncmp(p, "fpu=", 4) == 0 ||
 			    strncmp(p, "float-abi=", 10) == 0 ||
 			    strncmp(p, "eabi=", 5) == 0)
 				break;
