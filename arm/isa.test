@@ -1,5 +1,5 @@
 # ARM (A32) Instruction Set Tests
-@oracle clang -target arm-linux-gnueabi -c
+@oracle clang -target arm-linux-gnueabi -march=armv5t -c
 
 # Data processing (reg, imm, shifted, dotted conditions)
 add r0, r1, r2          => 02 00 81 e0
@@ -34,6 +34,11 @@ b target\nmov r0, r0\ntarget:    => 00 00 00 ea 00 00 a0 e1
 b.l target\nmov r0, r0\ntarget:  => 00 00 00 eb 00 00 a0 e1 @oracle-skip
 b.eq target\nmov r0, r0\ntarget: => 00 00 00 0a 00 00 a0 e1 @oracle-skip
 swi 0                   => 00 00 00 ef
+bx lr                   => 1e ff 2f e1
+blx r3                  => 33 ff 2f e1
+bx.eq r0                => 10 ff 2f 01 @oracle-skip
+add r0, #1              => 01 00 80 e2
+sub r1, #0x41           => 41 10 41 e2
 
 # Negative tests (B is no longer DATA1)
 @error b r0, r1, r2

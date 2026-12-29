@@ -231,6 +231,27 @@ testmodel(int mdl)
 		warning("680%d0 instruction", mdl);
 }
 
+int
+checkscale(VALUE_T val)
+{
+	switch ((int)val) {
+	case 1:  return 0;
+	case 2:  return 1 << 9;
+	case 4:  return 2 << 9;
+	case 8:  return 3 << 9;
+	default: serror("bad scale"); return 0;
+	}
+}
+
+void
+bitfield(int opc, int extension)
+{
+	testmodel(MODEL_68020);
+	emit2(opc | mrg_2);
+	emit2(extension);
+	ea_2(SIZE_L, (mrg_2 < 010) ? 0 : (CTR | ALT));
+}
+
 void
 badoperand(void)
 {
@@ -629,11 +650,11 @@ ea707172(int sz)
 }
 
 void
-ea6x(int rg, int ir, int sz)
+ea6x(int rg, int ir, int sz, int sc)
 {
 	mrg_2 = 060 | rg;
 	checksize(sz, 2|4);
-	indexmode(ir<<12 | (sz&0200)<<4);
+	indexmode(ir<<12 | (sz&0200)<<4 | sc);
 }
 
 void
@@ -644,12 +665,12 @@ ea72(void)
 }
 
 void
-ea73(int ri, int sz)
+ea73(int ri, int sz, int sc)
 {
 	mrg_2 = 073;
 	exp_2.val -= (DOTVAL + extension_offset());
 	checksize(sz, 2|4);
-	indexmode(ri<<12 | (sz&0200)<<4);
+	indexmode(ri<<12 | (sz&0200)<<4 | sc);
 }
 
 void

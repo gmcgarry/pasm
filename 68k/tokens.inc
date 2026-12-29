@@ -49,6 +49,15 @@
 %token <y_word> ADD
 %token <y_word> AND
 %token <y_word> BITOP
+%token <y_word> BITFIELD
+%token <y_word> BF_TO_D
+%token <y_word> BFINS
+%token <y_word> OP_RANGE
+%token <y_word> TRAPCC
+%token <y_word> PACK
+%token <y_word> BKPT
+%token <y_word> CAS
+%token <y_word> CAS2
 %token <y_word> SHIFT
 %token <y_word> SZ_EA
 %token <y_word> OP_EA
@@ -100,5 +109,5 @@
 
 %type <y_word> cdata
 %type <y_word> bcdx op_ea regs rlist rrange 
-%type <y_word> reg sizedef sizenon creg
+%type <y_word> reg sizedef sizenon creg scale off_width off31 wid31
 %type <y_word> fsize fregs fcregs mmufc frlist frrange mask

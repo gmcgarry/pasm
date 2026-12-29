@@ -45,10 +45,12 @@
 
 #define	low3(z)		((short)(z) & 07)
 #define	low4(z)		((short)(z) & 017)
+#define	low5(z)		((short)(z) & 037)
 #define	low7(z)		((short)(z) & 0177)
 
 #define	fit3(z)		((((ADDR_T)(z)-1) & ~((int)07)) == 0)
 #define	fit4(z)		(((ADDR_T)(z) & ~((int)017)) == 0)
+#define	fit5(z)		(((ADDR_T)(z) & ~((int)037)) == 0)
 #define	fit7(z)		(((ADDR_T)(z) & ~((int)0177)) == 0)
 #define sfit7(z)	(fit7((z)+64))
 #define	fit8(z)		(((ADDR_T)(z) & ~((int)0xFF)) == 0)
@@ -112,6 +114,8 @@ void setmodel(int model);
 void badoperand(void);
 void shift_op(int opc, int sz);
 void bitop(int opc);
+void bitfield(int opc, int extension);
+int checkscale(VALUE_T val);
 void add(int opc, int sz);
 void and(int opc, int sz);
 int to_dreg(int opc, int sz, int bits);
@@ -125,9 +129,9 @@ void movep(int sz);
 void branch(int opc, expr_t exp);
 void ea5x73(int rg, int sz);
 void ea707172(int sz);
-void ea6x(int rg, int ir, int sz);
+void ea6x(int rg, int ir, int sz, int sc);
 void ea72(void);
-void ea73(int ri, int sz);
+void ea73(int ri, int sz, int sc);
 void fbranch(int opc, expr_t exp);
 void ch_sz_dreg(int size, int mode);
 void check_fsize(int sz, int size);

@@ -104,12 +104,14 @@ _operation
 					emit2($1 | mrg_2 | $5<<9);
 					ea_2($2, DTA);
 				} else {
-					if ($1 == 040600 ||model < MODEL_68020)
-						serror("illegal size");
-					emit2($1 | mrg_2 | $5<<9);
+					testmodel(MODEL_68020);
+					if ($1 == 040600) {
+						/* chk.l on 68020 uses 040400 */
+						emit2(040400 | mrg_2 | $5<<9);
+					} else {
+						emit2($1 | mrg_2 | $5<<9);
+					}
 					ea_2($2, DTA);
-// 4c 00 10 01 : 001 001 100 : 0114
-// 4c 00 24 01 : 
 				}
 			}
 
@@ -212,9 +214,15 @@ _operation
 	| STOP imm
 			{	emit2($1); ea_2(SIZE_W, 0); }
 	| LINK sizedef AREG ',' imm
-			{	if ($2 != SIZE_W)
-					serror("illegal size");
-				emit2(047120 | $3); ea_2(SIZE_W, 0);
+			{	checksize($2, 2|4);
+				if ($2 == SIZE_W) {
+					emit2(047120 | $3);
+					ea_2(SIZE_W, 0);
+				} else {
+					testmodel(MODEL_68020);
+					emit2(044010 | $3);
+					ea_2(SIZE_L, 0);
+				}
 			}
 	| UNLK AREG
 			{	emit2(047130 | $2); }
@@ -235,6 +243,57 @@ _operation
 	| RTM reg
 			{	testmodel(MODEL_68020);
 				emit2(003300 | $2);
+			}
+	| BITFIELD ea off_width
+			{	bitfield($1, $3); }
+	| BF_TO_D ea off_width ',' DREG
+			{	bitfield($1, $3 | $5<<12); }
+	| BFINS DREG ',' ea off_width
+			{	bitfield($1, $5 | $2<<12); }
+	| OP_RANGE sizedef ea ',' reg
+			{	testmodel(MODEL_68020);
+				emit2(0300 | ($2<<3) | mrg_2);
+				emit2($1 | ($5<<12));
+				ea_2($2, CTR);
+			}
+	| TRAPCC SIZE imm
+			{	testmodel(MODEL_68020);
+				checksize($2, 2|4);
+				emit2($1 | (($2>>6)+1));
+				ea_2($2, 0);
+			}
+	| TRAPCC
+			{	testmodel(MODEL_68020);
+				emit2($1 | 4);
+			}
+	| PACK '-' '(' AREG ')' ',' '-' '(' AREG ')' ',' imm
+			{	testmodel(MODEL_68020);
+				emit2($1 | 8 | $4 | $9<<9);
+				ea_2(SIZE_W, 0);
+			}
+	| PACK DREG ',' DREG ',' imm
+			{	testmodel(MODEL_68020);
+				emit2($1 | $2 | $4<<9);
+				ea_2(SIZE_W, 0);
+			}
+	| BKPT '#' absexp
+			{	testmodel(MODEL_68020);
+				fit(($3 & ~07) == 0);
+				emit2(044110 | low3($3));
+			}
+	| CAS sizedef DREG ',' DREG ',' ea
+			{	testmodel(MODEL_68020);
+				emit2(04300 | (($2+0100)<<3) | mrg_2);
+				emit2($3 | ($5<<6));
+				ea_2($2, MEM|ALT);
+			}
+	| CAS2 sizedef DREG ':' DREG ',' DREG ':' DREG ','
+					'(' reg ')' ':' '(' reg ')'
+			{	testmodel(MODEL_68020);
+				checksize($2, 2|4);
+				emit2(04374 | (($2+0100)<<3));
+				emit2($3 | ($7<<6) | ($12<<12));
+				emit2($5 | ($9<<6) | ($16<<12));
 			}
 
 	/* M68030 MMU instructions */
@@ -338,13 +397,13 @@ notimmreg
 				RELOMOVE(rel_2, relonami);
 			}
 #endif
-	| expr '(' AREG ',' reg sizedef ')'
-			{	exp_2 = $1; ea6x($3, $5, $6);
+	| expr '(' AREG ',' reg sizedef scale ')'
+			{	exp_2 = $1; ea6x($3, $5, $6, $7);
 				RELOMOVE(rel_2, relonami);
 			}
 #ifdef COMPAT
-	| '(' AREG ',' reg sizedef ')'
-			{	exp_2.val = 0; exp_2.typ = S_ABS; ea6x($2, $4, $5);
+	| '(' AREG ',' reg sizedef scale ')'
+			{	exp_2.val = 0; exp_2.typ = S_ABS; ea6x($2, $4, $5, $6);
 				RELOMOVE(rel_2, relonami);
 			}
 #endif
@@ -358,9 +417,36 @@ notimmreg
 				RELOMOVE(rel_2, relonami);
 			}
 #endif
-	| expr '(' PC ',' reg sizedef ')'
-			{	exp_2 = $1; ea73($5, $6);
+	| expr '(' PC ',' reg sizedef scale ')'
+			{	exp_2 = $1; ea73($5, $6, $7);
 				RELOMOVE(rel_2, relonami);
+			}
+	;
+scale	: /* empty */
+			{	$$ = 0; }
+	| '*' absexp
+			{	testmodel(MODEL_68020);
+				$$ = checkscale($2);
+			}
+	;
+off_width
+	: '{' off31 ':' wid31 '}'
+			{	$$ = ($2<<6) | $4; }
+	| '[' off31 ':' wid31 ']'
+			{	$$ = ($2<<6) | $4; }
+	;
+off31	: DREG
+			{	$$ = 040 | $1; }
+	| absexp
+			{	fit(fit5($1));
+				$$ = low5($1);
+			}
+	;
+wid31	: DREG
+			{	$$ = 040 | $1; }
+	| absexp
+			{	fit(fit5($1 - 1));
+				$$ = low5($1);
 			}
 	;
 imm	: '#' expr

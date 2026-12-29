@@ -96,6 +96,10 @@
 { 0,	CREG,		04001,		"vbr"	},
 { 0,	CREG,		0,		"sfc"	},
 { 0,	CREG,		00001,		"dfc"	},
+{ 0,	CREG,		00002,		"cacr"	},
+{ 0,	CREG,		04002,		"caar"	},
+{ 0,	CREG,		04003,		"msp"	},
+{ 0,	CREG,		04004,		"isp"	},
 
 { 0,	SPEC,		075,		"usp"	},
 { 0,	SPEC,		076,		"ccr"	},
@@ -126,6 +130,10 @@
 { 0,	CREG,		04001,		"%vbr"	},
 { 0,	CREG,		0,		"%sfc"	},
 { 0,	CREG,		00001,		"%dfc"	},
+{ 0,	CREG,		00002,		"%cacr"	},
+{ 0,	CREG,		04002,		"%caar"	},
+{ 0,	CREG,		04003,		"%msp"	},
+{ 0,	CREG,		04004,		"%isp"	},
 
 { 0,	SPEC,		075,		"%usp"	},
 { 0,	SPEC,		076,		"%ccr"	},
@@ -191,6 +199,38 @@
 
 { 0,	CALLM,		0003300,	"callm"	},		/* 68020 - #<data>,<ea> */
 { 0,	RTM,		0,		"rtm"	},		/* 68020 - Rn */
+/* 68020 bitfield, atomic, range, BCD, breakpoint, trapcc */
+{ 0,	BITFIELD,	0164300,	"bftst"	},
+{ 0,	BITFIELD,	0165300,	"bfchg"	},
+{ 0,	BITFIELD,	0166300,	"bfclr"	},
+{ 0,	BITFIELD,	0167300,	"bfset"	},
+{ 0,	BF_TO_D,	0164700,	"bfextu"},
+{ 0,	BF_TO_D,	0165700,	"bfexts"},
+{ 0,	BF_TO_D,	0166700,	"bfffo"	},
+{ 0,	BFINS,		0167700,	"bfins"	},
+{ 0,	PACK,		0100500,	"pack"	},
+{ 0,	PACK,		0100600,	"unpk"	},
+{ 0,	OP_RANGE,	04000,		"chk2"	},
+{ 0,	OP_RANGE,	0,		"cmp2"	},
+{ 0,	TRAPCC,		050370,		"trapt"	},
+{ 0,	TRAPCC,		050770,		"trapf"	},
+{ 0,	TRAPCC,		051370,		"traphi"},
+{ 0,	TRAPCC,		051770,		"trapls"},
+{ 0,	TRAPCC,		052370,		"trapcc"},
+{ 0,	TRAPCC,		052770,		"trapcs"},
+{ 0,	TRAPCC,		053370,		"trapne"},
+{ 0,	TRAPCC,		053770,		"trapeq"},
+{ 0,	TRAPCC,		054370,		"trapvc"},
+{ 0,	TRAPCC,		054770,		"trapvs"},
+{ 0,	TRAPCC,		055370,		"trappl"},
+{ 0,	TRAPCC,		055770,		"trapmi"},
+{ 0,	TRAPCC,		056370,		"trapge"},
+{ 0,	TRAPCC,		056770,		"traplt"},
+{ 0,	TRAPCC,		057370,		"trapgt"},
+{ 0,	TRAPCC,		057770,		"traple"},
+{ 0,	BKPT,		0,		"bkpt"	},
+{ 0,	CAS,		0,		"cas"	},
+{ 0,	CAS2,		0,		"cas2"	},
 
 { 0,	MOVE16,		0173000,	"move16"	},	/* 68040 */
 
@@ -221,8 +261,9 @@
 { 0,	OP_NOOP,	047167,		"rtr"	},
 { 0,	OP_NOOP,	045374,		"illegal"	},
 
-#if 0
 { 0,	OP_EA_D,	040600,		"chk"	},
+
+#if 0
 { 0,	OP_EA_D,	0100300,	"divu"	},
 { 0,	OP_EA_D,	0100700,	"divs"	},
 { 0,	OP_EA_D,	0140300,	"mulu"	},
