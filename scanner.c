@@ -62,6 +62,9 @@ int      hashindex;      /* see item_search() */
 int default_radix = DEFAULT_RADIX;
 
 static int maxstring;
+#ifdef MNEMONICS_AT_BOL
+static int stmt_head = 1;
+#endif
 
 void
 lexinit(void)
@@ -160,6 +163,12 @@ yylex(void)
 			}
 		}
 
+#ifdef MNEMONICS_AT_BOL
+		if (c <= 0 || c == '\n' || c == ';' || c == ':' || IS_PREFIX_TOK(c))
+			stmt_head = 1;
+		else
+			stmt_head = 0;
+#endif
 		/* produce the intermediate token file */
 		if (c <= 0)
 			return END;
@@ -439,7 +448,14 @@ inident(int c)
 	*p = '\0';
 	peekc = c;
 	DPRINTF(("looking up identifier \"%s\"\n", name));
-	ip = item_search(name);
+#ifdef MNEMONICS_AT_BOL
+	if ((!stmt_head || c == ':') &&
+	    name[0] != '.' && name[0] != '%' && name[0] != '@' &&
+	    strcompare(name, "equ") != 0)
+		ip = item_search_sym(name);
+	else
+#endif
+		ip = item_search(name);
 	DPRINTF(("%s ip=%p\n", name, ip));
 	if (ip == 0) {
 		ip = item_alloc(S_UND);

@@ -669,6 +669,30 @@ else
 	FAIL=$((FAIL + 1))
 fi
 
+cat << 'EOF' > "$TMPDIR/mnem_sym.s"
+	.text
+	.globl add
+	.type add, @function
+add:
+	call and@PLT
+	call cmp@PLT
+	call imul@PLT
+	ret
+	.size add, .-add
+EOF
+if ./pasm-i386 --64 -F elf -o "$TMPDIR/mnem_sym.o" "$TMPDIR/mnem_sym.s" 2>"$TMPDIR/err" && \
+   command -v readelf >/dev/null 2>&1 && \
+   readelf -W -s "$TMPDIR/mnem_sym.o" | grep -q "FUNC .*GLOBAL .* add$" && \
+   readelf -W -r "$TMPDIR/mnem_sym.o" | grep -q "R_X86_64_PLT32.*and" && \
+   readelf -W -r "$TMPDIR/mnem_sym.o" | grep -q "R_X86_64_PLT32.*cmp" && \
+   readelf -W -r "$TMPDIR/mnem_sym.o" | grep -q "R_X86_64_PLT32.*imul"; then
+	echo "PASS [i386/elf64-mnem-sym]"
+	PASS=$((PASS + 1))
+else
+	echo "FAIL [i386/elf64-mnem-sym]: $(cat "$TMPDIR/err")"
+	FAIL=$((FAIL + 1))
+fi
+
 cat << 'EOF' > "$TMPDIR/elf32.s"
 .text
 .globl f32

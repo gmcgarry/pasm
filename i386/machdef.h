@@ -43,6 +43,8 @@
 #define	COMPAT_ELF
 #define	ALIGN_IS_BYTES	/* .align N is a byte count, as in x86 GAS */
 #define	MACH_SKIP_KEYWORD(ip)	mach_skip_keyword(ip)
+#define	MNEMONICS_AT_BOL
+#define	IS_PREFIX_TOK(t)	((t) == PREFIX || (t) == OTOGGLE || (t) == ATOGGLE)
 #define	ELF
 
 #define ADDR_T		long
