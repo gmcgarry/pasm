@@ -273,6 +273,10 @@ check_bin 6800  "basic" "ldaa #0x42
 nop
 rts" "86420139"
 
+check_bin 6805  "basic" "lda #0x42
+nop
+rts" "a6429d81"
+
 check_bin csky  "basic" ".sect .text
 addu r1, r2
 bkpt" "48600000"

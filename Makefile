@@ -8,12 +8,13 @@ DESTDIR   ?=
 
 COPTIONS  ?= -Wall -Wextra -Wstrict-prototypes -Wmissing-prototypes \
              -Wold-style-definition -Wshadow -Wformat=2 -Wpointer-arith \
-             -Wundef -Wredundant-decls -Wwrite-strings -Wcast-qual -g
+             -Wundef -Wredundant-decls -Wwrite-strings -Wcast-qual 
+#COPTIONS  += -g
 LDOPTIONS ?=
 WERROR    ?= 0
 
 MACH      ?= i386
-TARGETS   := 1802 6502 6800 6809 68k 8051 8080 aarch64 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
+TARGETS   := 1802 6502 6800 6805 6809 68k 8051 8080 aarch64 arm avr csky i386 mips msp430 pdp11 pic riscv stm8 thumb xtensa z8
 
 ifeq ($(filter all-targets list-targets test test-isa test-coverage install-all uninstall distclean,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(MACH)/machdef.h),)

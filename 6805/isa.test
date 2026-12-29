@@ -1,0 +1,105 @@
+# Motorola MC6805 / 68HC08 Instruction Set Tests
+
+# Implied / Control
+nop             => 9d
+rti             => 80
+rts             => 81
+swi             => 83
+tax             => 97
+clc             => 98
+sec             => 99
+cli             => 9a
+sei             => 9b
+rsp             => 9c
+txa             => 9f
+nsa             => 62
+
+# Inherent accumulator & X RMW
+nega            => 40
+coma            => 43
+lsra            => 44
+rora            => 46
+asra            => 47
+lsla            => 48
+rola            => 49
+deca            => 4a
+inca            => 4c
+tsta            => 4d
+clra            => 4f
+negx            => 50
+comx            => 53
+lsrx            => 54
+rorx            => 56
+asrx            => 57
+lslx            => 58
+rolx            => 59
+decx            => 5a
+incx            => 5c
+tstx            => 5d
+clrx            => 5f
+
+# Register-Memory (immediate, direct, extended, indexed)
+lda #$42        => a6 42
+lda $20         => b6 20
+lda $1234       => c6 12 34
+lda ,x          => f6
+lda $10,x       => e6 10
+lda $1234,x     => d6 12 34
+sta $20         => b7 20
+sta $1234       => c7 12 34
+add #$05        => ab 05
+sub #$01        => a0 01
+cmp #$10        => a1 10
+and #$0f        => a4 0f
+ora #$80        => aa 80
+eor #$ff        => a8 ff
+ldx #$12        => ae 12
+stx $30         => bf 30
+jmp $1234       => cc 12 34
+jsr $1234       => cd 12 34
+
+# Read-Modify-Write (direct, indexed, SP)
+inc $20         => 3c 20
+dec $20         => 3a 20
+clr $20         => 3f 20
+asr $20         => 37 20
+ror $20         => 36 20
+inc ,x          => 7c
+inc $10,x       => 6c 10
+inc $10,sp      => 9e 6c 10
+
+# Bit manipulation & bit-test branches
+bset 0, $10     => 10 10
+bclr 3, $10     => 17 10
+bset 7, $20     => 1e 20
+brset 0, $10, target\nnop\ntarget: => 00 10 01 9d
+brclr 5, $20, target\nnop\ntarget: => 0b 20 01 9d
+
+# Branches
+bra target\nnop\ntarget:  => 20 01 9d
+bne target\nnop\ntarget:  => 26 01 9d
+beq target\nnop\ntarget:  => 27 01 9d
+bsr target\nnop\ntarget:  => ad 01 9d
+bhcc target\nnop\ntarget: => 28 01 9d
+bih target\nnop\ntarget:  => 2f 01 9d
+
+# 68HC08 stack & mov
+psha            => 87
+pula            => 86
+pshx            => 89
+pulx            => 88
+pshh            => 8b
+pulh            => 8a
+mov $10, $20    => 4e 10 20
+mov #$55, $20   => 6e 55 20
+mov $10, x+     => 5e 10
+mov x+, $20     => 6f 20
+
+# CMOS stop/wait
+.cmos\nstop     => 8e
+.cmos\nwait     => 8f
+
+# Negative tests
+@error sta #$10
+@error jmp #$10
+@error bset 8, $10
