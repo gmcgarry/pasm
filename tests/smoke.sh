@@ -636,13 +636,13 @@ cat << 'EOF' > "$TMPDIR/local_comm.s"
 	.text
 	leaq nmbuf.0(%rip), %rax
 	ret
-	.data
 	.local nmbuf.0
 	.comm nmbuf.0,200,32
 EOF
 if ./pasm-i386 --64 -F elf -o "$TMPDIR/local_comm.o" "$TMPDIR/local_comm.s" 2>"$TMPDIR/err" && \
    command -v readelf >/dev/null 2>&1 && \
-   readelf -W -s "$TMPDIR/local_comm.o" | grep -q "200 .*LOCAL .*nmbuf.0"; then
+   readelf -W -S "$TMPDIR/local_comm.o" | grep -q "\.bss .*NOBITS .* 32$" && \
+   readelf -W -s "$TMPDIR/local_comm.o" | grep -q "200 .*LOCAL .*DEFAULT .* 2 nmbuf.0"; then
 	echo "PASS [i386/elf64-local-comm]"
 	PASS=$((PASS + 1))
 else

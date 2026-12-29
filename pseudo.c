@@ -39,6 +39,7 @@
 
 #include "as.h"
 #include "error.h"
+#include "obj.h"
 
 sect_t sect[SECTMAX];
 int nsect = 1;		/* skip S_UND */
@@ -229,17 +230,27 @@ void
 newcomm(item_t *ip, ADDR_T val, ADDR_T calign)
 {
 	if (pass == PASS_1) {
-		if (DOTSCT == S_UND)
+		int target_sect = DOTSCT;
+#ifdef OBJECT_FORMAT
+		extern const char *output_format;
+		if (obj_format_exists(output_format)) {
+			int prev = DOTSCT;
+			switch_named_sect(".bss", SHT_NOBITS, "aw");
+			target_sect = DOTSCT;
+			switchsect(prev);
+		}
+#endif
+		if (target_sect == S_UND)
 			nosect();
 		if (val == 0)
 			serror("bad size");
-		DPRINTF(("declare %s in section %d\n", ip->i_name, DOTSCT));
+		DPRINTF(("declare %s in section %d\n", ip->i_name, target_sect));
 		if ((ip->i_type & ~(S_EXTERN | S_WEAK | S_USED)) == S_UND) {
 			--unresolved;
-			ip->i_type = S_COMMON|DOTSCT|(ip->i_type&(S_EXTERN|S_WEAK|S_USED));
+			ip->i_type = S_COMMON|target_sect|(ip->i_type&(S_EXTERN|S_WEAK|S_USED));
 			ip->i_valu = val;
 			new_common(ip, calign);
-		} else if ((ip->i_type & ~S_USED) == (S_COMMON|DOTSCT|(ip->i_type&(S_EXTERN|S_WEAK)))) {
+		} else if ((ip->i_type & ~S_USED) == (S_COMMON|target_sect|(ip->i_type&(S_EXTERN|S_WEAK)))) {
 			if (ip->i_valu < val)
 				ip->i_valu = val;
 		} else

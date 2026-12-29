@@ -550,8 +550,13 @@ commfinish(void)
 		if (!( ip->i_type & S_EXTERN)) {
 			sp = &sect[ip->i_type & S_SCTMASK];
 			if (pass == PASS_1) {
-				addr = sp->s_size + sp->s_comm;
-				sp->s_comm += (ADDR_T)ip->i_valu;
+				addr = (ADDR_T)(sp->s_size + sp->s_comm);
+				if (cp->c_align > 1) {
+					addr = (ADDR_T)((addr + cp->c_align - 1) & ~(cp->c_align - 1));
+					if (cp->c_align > sp->s_align)
+						sp->s_align = cp->c_align;
+				}
+				sp->s_comm = (ADDR_T)((addr - sp->s_size) + (ADDR_T)ip->i_valu);
 				ip->i_valu = addr;
 				ip->i_type &= ~S_TYPEMASK;
 			}
